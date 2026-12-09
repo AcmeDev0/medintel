@@ -1,43 +1,51 @@
-# MedIntel AI — Regulatory Intelligence for African Healthcare
+# MedIntel AI — Regulatory Decision-Support Prototype
 
-Navigate NAFDAC. Ship Compliant. Go to Market Faster.
+An experimental regulatory-readiness workbench for medical devices and AI-enabled software as a medical device (SaMD), starting with the Nigerian regulatory landscape (NAFDAC, PCN, NHREC, Nigeria Data Protection Act 2023) and international reference frameworks (WHO, IMDRF, FDA, EU MDR/AI Act).
 
-The only AI-powered regulatory intelligence platform purpose-built for Nigerian and African medical device & drug compliance.
+> **Status:** Early-stage engineering & research prototype undergoing security hardening, primary-source corpus ingestion, and benchmark evaluation. Outputs are decision support for qualified professionals only—not legal or regulatory advice, and never a compliance determination.
 
-## Quick Start
+## Quick Start (Linux / macOS / Windows)
 
 ```bash
-# 1. Create virtual environment
-python -m venv venv
-venv\Scripts\activate  # Windows
+# 1. Create and activate a virtual environment
+python -m venv .venv
+# Windows (PowerShell): .venv\Scripts\Activate.ps1
+# Linux/macOS:          source .venv/bin/activate
 
-# 2. Install dependencies
+# 2. Install pinned dependencies
 pip install -r requirements.txt
+# For tests & linting:
+pip install -r requirements-dev.txt
 
-# 3. Set up environment
-copy .env.example .env
-# Edit .env and add your GEMINI_API_KEY
+# 3. Configure environment variables
+cp .env.example .env   # On Windows cmd: copy .env.example .env
+# Edit .env and set GEMINI_API_KEY and a strong random ADMIN_API_KEY
 
-# 4. Ingest knowledge base documents
+# 4. Add primary documents to data/documents/ and ingest (idempotent)
 python -m app.ingest
 
 # 5. Run the server
 python main.py
 ```
 
-Visit `http://localhost:8000` to access MedIntel AI.
+Visit `http://127.0.0.1:8000` (or the configured `APP_HOST`/`APP_PORT`).
 
-## Features (MVP)
-- 🤖 **Intel Chat** — RAG-powered Q&A grounded in NAFDAC, FDA, WHO regulations
-- 📋 **Compliance Checklists** — Step-by-step registration workflows
-- 🔍 **Device Classification** — AI-powered medical device class suggestion
-- 📄 **Source Citations** — Every answer backed by verifiable regulatory sources
+## Development Checks
+
+```bash
+ruff check app tests main.py
+pytest -v
+```
+
+## Security & Privacy Notes
+- Corpus write endpoints (`POST /api/documents/upload`, `POST /api/documents/reindex`) fail closed when `ADMIN_API_KEY` is unset and require `X-API-Key` or `Authorization: Bearer <token>`.
+- Never commit `.env` or real API keys. Pre-commit and CI run `gitleaks`.
+- Never upload or enter real patient data.
 
 ## Tech Stack
 - **Backend**: Python + FastAPI
-- **AI**: Google Gemini API + LangChain
-- **Vector Store**: ChromaDB
-- **Frontend**: Jinja2 + Vanilla JS + CSS
+- **AI / Retrieval**: Google Gemini API + LangChain + ChromaDB
+- **Frontend**: Jinja2 + Vanilla JS + DOMPurify + Bootstrap
 
 ## License
-Proprietary — AcmeDev
+License file pending (see repository configuration).
