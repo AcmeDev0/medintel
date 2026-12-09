@@ -1,0 +1,5 @@
+# Development and CI tooling
+pytest==8.3.5
+httpx==0.28.1
+ruff==0.8.4
+pre-commit==4.0.1
