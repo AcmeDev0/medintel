@@ -3,44 +3,54 @@ MedIntel AI — Chat API Routes.
 Handles regulatory Q&A chat interactions.
 """
 
-from fastapi import APIRouter, HTTPException
+import logging
+
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
+from app.config import settings
+from app.security import rate_limit
 from app.services.rag_engine import rag_engine
 
+logger = logging.getLogger(__name__)
 router = APIRouter()
 
 
 class ChatRequest(BaseModel):
     """Chat request model."""
+
     message: str = Field(..., min_length=3, max_length=2000, description="The regulatory question")
 
 
 class ChatResponse(BaseModel):
     """Chat response model with sources."""
+
     answer: str
     sources: list
     query: str
 
 
-@router.post("/chat", response_model=ChatResponse)
+@router.post(
+    "/chat",
+    response_model=ChatResponse,
+    dependencies=[Depends(rate_limit("chat", lambda: settings.RATE_LIMIT_CHAT_PER_MINUTE))],
+)
 async def chat(request: ChatRequest):
     """
-    Send a regulatory question and get an AI-powered response
-    grounded in NAFDAC, FDA, WHO, and other regulatory documents.
+    Send a regulatory question and get a response grounded in retrieved documents.
     """
     try:
         result = await rag_engine.query(request.message)
         return ChatResponse(**result)
-    except Exception as e:
+    except Exception:
+        logger.exception("Error processing chat query")
         raise HTTPException(
             status_code=500,
-            detail=f"Error processing your question: {str(e)}"
-        )
+            detail="Unable to process your question right now. Please try again later.",
+        ) from None
 
 
 @router.get("/chat/stats")
 async def chat_stats():
     """Get knowledge base statistics."""
-    stats = rag_engine.get_collection_stats()
-    return stats
+    return rag_engine.get_collection_stats()

@@ -1,36 +1,64 @@
 """
 MedIntel AI — FastAPI Application.
-Serves the web UI and API endpoints for the regulatory intelligence platform.
+Serves the web UI and API endpoints for the regulatory decision-support prototype.
 """
 
-from pathlib import Path
+import logging
+
 from fastapi import FastAPI, Request
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
-from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import HTMLResponse
 
-from app.config import settings, BASE_DIR
 from app.api.chat import router as chat_router
 from app.api.checklists import router as checklist_router
 from app.api.classify import router as classify_router
 from app.api.documents import router as documents_router
+from app.config import BASE_DIR, settings
+
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s %(levelname)s [%(name)s] %(message)s",
+)
+logger = logging.getLogger(__name__)
 
 # --- App Initialization ---
 app = FastAPI(
     title=settings.APP_NAME,
     version=settings.APP_VERSION,
-    description="Regulatory Intelligence Platform for African Healthcare",
+    description="Regulatory decision-support prototype for medical devices and health AI.",
 )
 
 # --- Middleware ---
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_origins=settings.allowed_origins_list,
+    allow_credentials=False,
+    allow_methods=["GET", "POST"],
+    allow_headers=["Content-Type", "X-API-Key", "Authorization"],
 )
+
+
+@app.middleware("http")
+async def add_security_headers(request: Request, call_next):
+    """Attach baseline security headers to all HTTP responses."""
+    response = await call_next(request)
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("X-Frame-Options", "DENY")
+    response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+    return response
+
+
+@app.exception_handler(Exception)
+async def unhandled_exception_handler(request: Request, exc: Exception):
+    """Prevent raw internal exception strings from leaking to clients."""
+    logger.exception("Unhandled error on %s %s", request.method, request.url.path)
+    return JSONResponse(
+        status_code=500,
+        content={"detail": "An internal server error occurred."},
+    )
+
 
 # --- Static Files & Templates ---
 static_dir = BASE_DIR / "static"
@@ -55,31 +83,31 @@ app.include_router(documents_router, prefix="/api", tags=["Documents"])
 @app.get("/", response_class=HTMLResponse)
 async def landing_page(request: Request):
     """Serve the landing page."""
-    return templates.TemplateResponse("index.html", {"request": request})
+    return templates.TemplateResponse(request, "index.html")
 
 
 @app.get("/chat", response_class=HTMLResponse)
 async def chat_page(request: Request):
     """Serve the chat interface."""
-    return templates.TemplateResponse("chat.html", {"request": request})
+    return templates.TemplateResponse(request, "chat.html")
 
 
 @app.get("/checklists", response_class=HTMLResponse)
 async def checklists_page(request: Request):
     """Serve the compliance checklists page."""
-    return templates.TemplateResponse("checklists.html", {"request": request})
+    return templates.TemplateResponse(request, "checklists.html")
 
 
 @app.get("/classify", response_class=HTMLResponse)
 async def classify_page(request: Request):
     """Serve the device classification helper page."""
-    return templates.TemplateResponse("classify.html", {"request": request})
+    return templates.TemplateResponse(request, "classify.html")
 
 
 @app.get("/about", response_class=HTMLResponse)
 async def about_page(request: Request):
     """Serve the about page."""
-    return templates.TemplateResponse("about.html", {"request": request})
+    return templates.TemplateResponse(request, "about.html")
 
 
 # --- Health Check ---

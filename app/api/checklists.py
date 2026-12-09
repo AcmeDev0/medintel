@@ -9,13 +9,16 @@ from typing import Optional
 
 router = APIRouter()
 
-# --- Comprehensive Checklist Data ---
-# This is the curated knowledge base of regulatory checklists.
-# Each checklist is built from official NAFDAC guidelines and regulatory directives.
+# --- Unverified Placeholder Checklist Data ---
+# These are static draft structural templates retained from the initial prototype.
+# Costs, timelines, and tasks have NOT yet been verified against primary clauses
+# (verification happens during Step 2/5 obligation mapping).
 
 CHECKLISTS = {
     "nafdac-drug-registration": {
         "id": "nafdac-drug-registration",
+        "verification_status": "unverified_placeholder",
+        "last_verified": None,
         "title": "NAFDAC Drug Product Registration",
         "subtitle": "Complete guide to registering a pharmaceutical product with NAFDAC",
         "category": "Pharmaceutical",
@@ -129,6 +132,8 @@ CHECKLISTS = {
 
     "nafdac-medical-device": {
         "id": "nafdac-medical-device",
+        "verification_status": "unverified_placeholder",
+        "last_verified": None,
         "title": "NAFDAC Medical Device Registration",
         "subtitle": "Step-by-step guide to registering medical devices under the 2025 framework",
         "category": "Medical Device",
@@ -254,6 +259,8 @@ CHECKLISTS = {
 
     "nafdac-ivd-registration": {
         "id": "nafdac-ivd-registration",
+        "verification_status": "unverified_placeholder",
+        "last_verified": None,
         "title": "NAFDAC IVD (In-Vitro Diagnostic) Registration",
         "subtitle": "Guide for registering diagnostic test kits, reagents, and lab equipment",
         "category": "In-Vitro Diagnostics",
@@ -324,6 +331,8 @@ CHECKLISTS = {
 
     "who-gmp-compliance": {
         "id": "who-gmp-compliance",
+        "verification_status": "unverified_placeholder",
+        "last_verified": None,
         "title": "WHO GMP Compliance for Pharmaceutical Manufacturing",
         "subtitle": "Achieve Good Manufacturing Practice compliance for drug production facilities",
         "category": "Manufacturing",
@@ -417,13 +426,15 @@ class ChecklistSummary(BaseModel):
     estimated_cost: str
     icon: str
     total_steps: int
+    verification_status: str = "unverified_placeholder"
+    last_verified: Optional[str] = None
 
 
 @router.get("/checklists")
 async def list_checklists():
     """Get all available compliance checklists."""
     summaries = []
-    for key, checklist in CHECKLISTS.items():
+    for _key, checklist in CHECKLISTS.items():
         summaries.append(ChecklistSummary(
             id=checklist["id"],
             title=checklist["title"],
@@ -434,6 +445,8 @@ async def list_checklists():
             estimated_cost=checklist["estimated_cost"],
             icon=checklist["icon"],
             total_steps=len(checklist["steps"]),
+            verification_status=checklist.get("verification_status", "unverified_placeholder"),
+            last_verified=checklist.get("last_verified"),
         ))
     return {"checklists": [s.model_dump() for s in summaries]}
 

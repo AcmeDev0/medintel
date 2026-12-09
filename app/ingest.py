@@ -1,18 +1,18 @@
 """
 MedIntel AI — Document Ingestion Pipeline.
-Processes regulatory documents (PDFs, text) into the ChromaDB vector store.
+Processes regulatory documents (PDFs, text) into the ChromaDB vector store
+using deterministic chunk IDs so re-indexing is idempotent.
 Run this module to ingest documents: python -m app.ingest
 """
 
-import os
+import hashlib
+import logging
 import sys
 from pathlib import Path
 from typing import List
 
-from langchain_text_splitters import RecursiveCharacterTextSplitter
-from langchain_google_genai import GoogleGenerativeAIEmbeddings
-from langchain_chroma import Chroma
 from langchain_core.documents import Document
+from langchain_text_splitters import RecursiveCharacterTextSplitter
 from pypdf import PdfReader
 
 # Ensure utf-8 encoding on Windows consoles
@@ -23,53 +23,94 @@ if sys.stderr and hasattr(sys.stderr, "reconfigure"):
 
 # Add project root to path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from app.config import settings
+from app.config import settings  # noqa: E402
+
+logger = logging.getLogger(__name__)
 
 
-def load_pdf(file_path: str) -> List[Document]:
-    """Load a PDF file and return LangChain Documents with metadata."""
+def sha256_bytes(data: bytes) -> str:
+    """Compute SHA-256 hex digest for raw bytes."""
+    return hashlib.sha256(data).hexdigest()
+
+
+def sha256_file(file_path: Path) -> str:
+    """Compute SHA-256 hex digest for a file without loading it all at once."""
+    digest = hashlib.sha256()
+    with open(file_path, "rb") as f:
+        for block in iter(lambda: f.read(65536), b""):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+def build_chunk_id(chunk: Document, position: int) -> str:
+    """Build a deterministic chunk ID from document identity, content hash, and position."""
+    meta = chunk.metadata
+    source_key = str(meta.get("relative_path") or meta.get("source") or "unknown")
+    doc_hash = str(meta.get("doc_hash") or "")
+    page = str(meta.get("page") or 0)
+    text_hash = sha256_bytes(chunk.page_content.encode("utf-8"))
+    raw = f"{source_key}|{doc_hash}|{page}|{position}|{text_hash}"
+    return sha256_bytes(raw.encode("utf-8"))
+
+
+def load_pdf(file_path: str, base_dir: Path | None = None) -> List[Document]:
+    """Load a PDF file and return LangChain Documents with provenance metadata."""
     documents = []
-    filename = Path(file_path).name
+    path_obj = Path(file_path)
+    filename = path_obj.name
+    rel_path = str(path_obj.relative_to(base_dir)) if base_dir else filename
 
     try:
+        doc_hash = sha256_file(path_obj)
         reader = PdfReader(file_path)
         for i, page in enumerate(reader.pages):
             text = page.extract_text()
             if text and text.strip():
-                documents.append(Document(
-                    page_content=text,
-                    metadata={
-                        "source": filename,
-                        "page": i + 1,
-                        "total_pages": len(reader.pages),
-                        "file_path": str(file_path),
-                    }
-                ))
+                documents.append(
+                    Document(
+                        page_content=text,
+                        metadata={
+                            "source": filename,
+                            "relative_path": rel_path,
+                            "doc_hash": doc_hash,
+                            "page": i + 1,
+                            "total_pages": len(reader.pages),
+                            "status": "status_unverified",
+                        },
+                    )
+                )
     except Exception as e:
-        print(f"  ⚠️  Error reading {filename}: {e}")
+        logger.warning("Error reading %s: %s", filename, e)
 
     return documents
 
 
-def load_text(file_path: str) -> List[Document]:
+def load_text(file_path: str, base_dir: Path | None = None) -> List[Document]:
     """Load a text/markdown file and return LangChain Documents."""
-    filename = Path(file_path).name
+    path_obj = Path(file_path)
+    filename = path_obj.name
+    rel_path = str(path_obj.relative_to(base_dir)) if base_dir else filename
 
     try:
-        with open(file_path, "r", encoding="utf-8") as f:
-            content = f.read()
+        raw_bytes = path_obj.read_bytes()
+        doc_hash = sha256_bytes(raw_bytes)
+        content = raw_bytes.decode("utf-8")
 
         if content.strip():
-            return [Document(
-                page_content=content,
-                metadata={
-                    "source": filename,
-                    "page": 1,
-                    "file_path": str(file_path),
-                }
-            )]
+            return [
+                Document(
+                    page_content=content,
+                    metadata={
+                        "source": filename,
+                        "relative_path": rel_path,
+                        "doc_hash": doc_hash,
+                        "page": 1,
+                        "status": "status_unverified",
+                    },
+                )
+            ]
     except Exception as e:
-        print(f"  ⚠️  Error reading {filename}: {e}")
+        logger.warning("Error reading %s: %s", filename, e)
 
     return []
 
@@ -79,7 +120,6 @@ def load_all_documents(docs_dir: str) -> List[Document]:
     docs_path = Path(docs_dir)
 
     if not docs_path.exists():
-        print(f"📁 Creating documents directory: {docs_path}")
         docs_path.mkdir(parents=True, exist_ok=True)
         return []
 
@@ -87,22 +127,22 @@ def load_all_documents(docs_dir: str) -> List[Document]:
     supported_extensions = {".pdf", ".txt", ".md"}
 
     for file_path in sorted(docs_path.rglob("*")):
-        if file_path.suffix.lower() in supported_extensions:
-            print(f"  📄 Loading: {file_path.name}")
+        if file_path.is_file() and file_path.suffix.lower() in supported_extensions:
+            print(f"  Loading: {file_path.name}")
 
             if file_path.suffix.lower() == ".pdf":
-                docs = load_pdf(str(file_path))
+                docs = load_pdf(str(file_path), base_dir=docs_path)
             else:
-                docs = load_text(str(file_path))
+                docs = load_text(str(file_path), base_dir=docs_path)
 
             documents.extend(docs)
-            print(f"     → {len(docs)} page(s) extracted")
+            print(f"     -> {len(docs)} page(s) extracted")
 
     return documents
 
 
 def chunk_documents(documents: List[Document]) -> List[Document]:
-    """Split documents into chunks for embedding."""
+    """Split documents into chunks and attach deterministic chunk IDs."""
     splitter = RecursiveCharacterTextSplitter(
         chunk_size=settings.CHUNK_SIZE,
         chunk_overlap=settings.CHUNK_OVERLAP,
@@ -111,11 +151,18 @@ def chunk_documents(documents: List[Document]) -> List[Document]:
     )
 
     chunks = splitter.split_documents(documents)
+    for idx, chunk in enumerate(chunks):
+        chunk.metadata["chunk_index"] = idx
+        chunk.metadata["content_hash"] = sha256_bytes(chunk.page_content.encode("utf-8"))
+        chunk.metadata["chunk_id"] = build_chunk_id(chunk, idx)
     return chunks
 
 
-def ingest_to_vectorstore(chunks: List[Document]):
-    """Embed chunks and store in ChromaDB."""
+def _get_vectorstore():
+    """Create or open the configured ChromaDB vector store."""
+    from langchain_chroma import Chroma
+    from langchain_google_genai import GoogleGenerativeAIEmbeddings
+
     persist_dir = Path(settings.CHROMA_PERSIST_DIR)
     persist_dir.mkdir(parents=True, exist_ok=True)
 
@@ -125,46 +172,83 @@ def ingest_to_vectorstore(chunks: List[Document]):
         transport="rest",
     )
 
-    # Create the vector store
-    vectorstore = Chroma(
+    return Chroma(
         embedding_function=embeddings,
         persist_directory=str(persist_dir),
         collection_name=settings.CHROMA_COLLECTION_NAME,
     )
-    
-    # Add documents in small batches to prevent 504 Deadline Exceeded timeouts
-    batch_size = 5
-    total_batches = (len(chunks) + batch_size - 1) // batch_size
-    for i in range(0, len(chunks), batch_size):
-        batch = chunks[i:i + batch_size]
-        print(f"      - Batch {i//batch_size + 1}/{total_batches}...")
-        vectorstore.add_documents(batch)
 
+
+def sync_chunks_to_vectorstore(chunks: List[Document], vectorstore) -> dict:
+    """
+    Idempotently synchronize chunks with a Chroma-compatible vectorstore.
+    Deletes stale IDs and inserts only chunks whose deterministic IDs are absent.
+    """
+    collection = vectorstore._collection
+    existing = collection.get(include=[])
+    existing_ids = set(existing.get("ids") or [])
+
+    desired_ids = [chunk.metadata["chunk_id"] for chunk in chunks]
+    desired_id_set = set(desired_ids)
+
+    stale_ids = sorted(existing_ids - desired_id_set)
+    if stale_ids:
+        collection.delete(ids=stale_ids)
+
+    new_pairs = [
+        (chunk, cid)
+        for chunk, cid in zip(chunks, desired_ids, strict=True)
+        if cid not in existing_ids
+    ]
+
+    batch_size = 5
+    total_batches = (len(new_pairs) + batch_size - 1) // batch_size
+    for i in range(0, len(new_pairs), batch_size):
+        batch = new_pairs[i : i + batch_size]
+        batch_docs = [pair[0] for pair in batch]
+        batch_ids = [pair[1] for pair in batch]
+        print(f"      - Batch {i // batch_size + 1}/{total_batches}...")
+        vectorstore.add_documents(batch_docs, ids=batch_ids)
+
+    return {
+        "deleted_stale_chunks": len(stale_ids),
+        "added_new_chunks": len(new_pairs),
+        "unchanged_chunks": len(desired_ids) - len(new_pairs),
+        "collection_count": collection.count(),
+    }
+
+
+def ingest_to_vectorstore(chunks: List[Document]):
+    """Embed new chunks and sync the ChromaDB collection idempotently."""
+    vectorstore = _get_vectorstore()
+    sync_chunks_to_vectorstore(chunks, vectorstore)
     return vectorstore
 
 
 def run_ingestion() -> dict:
-    """Run the complete ingestion pipeline and return statistics."""
-    if not settings.GEMINI_API_KEY or settings.GEMINI_API_KEY == "your_gemini_api_key_here":
+    """Run the complete idempotent ingestion pipeline and return statistics."""
+    if not settings.gemini_key_configured:
         raise ValueError("GEMINI_API_KEY is not configured.")
 
     docs_path = Path(settings.DOCS_DIR)
     docs_path.mkdir(parents=True, exist_ok=True)
 
-    # Load custom documents from data/documents
     custom_docs = load_all_documents(settings.DOCS_DIR)
-    builtin_docs = create_builtin_knowledge_base()
-    
-    # Combine custom documents with baseline regulatory knowledge base
-    all_documents = custom_docs + builtin_docs
+    builtin_docs: List[Document] = []
+    if settings.ALLOW_BUILTIN_DEMO_CORPUS:
+        logger.warning(
+            "ALLOW_BUILTIN_DEMO_CORPUS=True: ingesting unverified built-in demo stubs."
+        )
+        builtin_docs = create_builtin_knowledge_base()
+        for doc in builtin_docs:
+            doc.metadata["doc_hash"] = sha256_bytes(doc.page_content.encode("utf-8"))
+            doc.metadata["status"] = "unverified_demo_stub"
 
-    # Chunk all documents
+    all_documents = custom_docs + builtin_docs
     chunks = chunk_documents(all_documents)
 
-    # Ingest into vector store
-    vectorstore = ingest_to_vectorstore(chunks)
-    collection = vectorstore._collection
-    count = collection.count()
+    vectorstore = _get_vectorstore()
+    sync_stats = sync_chunks_to_vectorstore(chunks, vectorstore)
 
     return {
         "status": "success",
@@ -172,30 +256,30 @@ def run_ingestion() -> dict:
         "builtin_documents": len(builtin_docs),
         "total_documents": len(all_documents),
         "total_chunks": len(chunks),
-        "collection_count": count,
+        **sync_stats,
     }
 
 
 def main():
     """Main ingestion pipeline CLI entrypoint."""
     print("=" * 60)
-    print("🧠 MedIntel AI — Document Ingestion Pipeline")
+    print("MedIntel AI - Document Ingestion Pipeline")
     print("=" * 60)
 
-    # Check API key
-    if not settings.GEMINI_API_KEY or settings.GEMINI_API_KEY == "your_gemini_api_key_here":
-        print("\n❌ ERROR: GEMINI_API_KEY not set!")
+    if not settings.gemini_key_configured:
+        print("\nERROR: GEMINI_API_KEY not set!")
         print("   Please set your API key in .env file")
-        print("   Get a key at: https://aistudio.google.com/apikey")
         sys.exit(1)
 
-    print(f"\n📂 Loading documents from: {settings.DOCS_DIR}")
+    print(f"\nLoading documents from: {settings.DOCS_DIR}")
     stats = run_ingestion()
 
-    print(f"\n✅ Ingestion complete!")
+    print("\nIngestion complete!")
     print(f"   Custom documents loaded: {stats['custom_documents_found']}")
-    print(f"   Built-in knowledge docs: {stats['builtin_documents']}")
-    print(f"   Total chunks in vector store: {stats['collection_count']}")
+    print(f"   Built-in demo docs:      {stats['builtin_documents']}")
+    print(f"   Added new chunks:        {stats['added_new_chunks']}")
+    print(f"   Deleted stale chunks:    {stats['deleted_stale_chunks']}")
+    print(f"   Total chunks in store:   {stats['collection_count']}")
     print(f"   Collection: {settings.CHROMA_COLLECTION_NAME}")
     print("=" * 60)
 

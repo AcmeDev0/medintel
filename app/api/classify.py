@@ -1,44 +1,55 @@
 """
 MedIntel AI — Device Classification API Routes.
-AI-powered medical device classification helper.
+Prototype medical device classification helper.
 """
 
-from fastapi import APIRouter, HTTPException
+import logging
+
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
+from app.config import settings
+from app.security import rate_limit
 from app.services.rag_engine import rag_engine
 
+logger = logging.getLogger(__name__)
 router = APIRouter()
 
 
 class ClassifyRequest(BaseModel):
     """Device classification request."""
+
     description: str = Field(
         ...,
         min_length=10,
         max_length=3000,
-        description="Detailed description of the medical device"
+        description="Detailed description of the medical device",
     )
 
 
 class ClassifyResponse(BaseModel):
     """Device classification response."""
+
     classification: str
     sources: list
     device_description: str
 
 
-@router.post("/classify", response_model=ClassifyResponse)
+@router.post(
+    "/classify",
+    response_model=ClassifyResponse,
+    dependencies=[Depends(rate_limit("classify", lambda: settings.RATE_LIMIT_CLASSIFY_PER_MINUTE))],
+)
 async def classify_device(request: ClassifyRequest):
     """
-    Classify a medical device based on its description according to
-    NAFDAC's risk-based classification system (Class A-D).
+    Provide a preliminary risk classification discussion based on retrieved context.
     """
     try:
         result = await rag_engine.classify_device(request.description)
         return ClassifyResponse(**result)
-    except Exception as e:
+    except Exception:
+        logger.exception("Error classifying device")
         raise HTTPException(
             status_code=500,
-            detail=f"Error classifying device: {str(e)}"
-        )
+            detail="Unable to classify device right now. Please try again later.",
+        ) from None
