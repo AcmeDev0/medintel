@@ -1,5 +1,6 @@
 """No provider calls or paid API credentials are needed for evidence policy tests."""
 
+import json
 from pathlib import Path
 from unittest.mock import Mock, patch
 
@@ -62,13 +63,15 @@ def test_generated_answer_exposes_status_and_source_link():
         assert "untrusted data" in messages[0].content
         assert "status=published" in messages[1].content
         assert "jurisdiction=Reference jurisdiction" in messages[1].content
-        return "Draft answer for review."
+        return json.dumps({"abstain": False, "claims": [{"text": "The source contains example evidence.",
+                            "citations": [{"source_id": 1, "quote": "Example evidence"}]}]})
 
     with patch.object(rag_engine, "_retrieve_reviewed", return_value=[doc]), \
             patch.object(rag_engine, "_get_llm", return_value=RunnableLambda(respond)):
         result = rag_engine._query_sync("What evidence exists?")
         assert result["abstained"] is False
-        assert result["reason"] == "generated_answer_requires_review"
+        assert result["reason"] == "cited_answer_requires_review"
+        assert result["citation_check"] == "quote_match_only"
         assert result["sources"][0]["status"] == "published"
         assert result["sources"][0]["url"] == "https://example.org/source"
 

@@ -30,6 +30,11 @@ class CorpusEntry(BaseModel):
     last_verified: date | None = None
     licence_note: str = Field(min_length=1)
     notes: str = ""
+    topics: str = ""
+    document_type: str = "unspecified"
+    source_page: str = ""
+    reported_status: str = "unconfirmed"
+    review_priority: Literal["high", "normal"] = "normal"
 
     @model_validator(mode="after")
     def validate_review(self):
@@ -95,6 +100,10 @@ def inspect_entry(entry: CorpusEntry, root: Path) -> dict:
         "url": str(entry.url),
         "status": entry.status,
         "review_status": entry.review_status,
+        "topics": entry.topics,
+        "document_type": entry.document_type,
+        "reported_status": entry.reported_status,
+        "review_priority": entry.review_priority,
         "last_verified": entry.last_verified.isoformat() if entry.last_verified else None,
         "integrity": integrity,
         "supported_format": supported,

@@ -30,6 +30,8 @@ class ChatResponse(BaseModel):
     query: str
     abstained: bool = False
     reason: str = "generated_answer_requires_review"
+    claims: list = Field(default_factory=list)
+    citation_check: str = "not_performed"
 
 
 @router.post(

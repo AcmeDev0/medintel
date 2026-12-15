@@ -74,6 +74,7 @@ pip-wheel-metadata/
 /corpus/raw/*
 !/corpus/raw/.gitkeep
 /corpus/*report.json
+/corpus/review_queue.json
 
 # Local planning briefs contain personal context; publish curated docs instead.
 /MedIntel_Agent_Brief.md

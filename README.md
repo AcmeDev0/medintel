@@ -39,6 +39,10 @@ Visit `http://127.0.0.1:8000` (or the configured `APP_HOST`/`APP_PORT`).
 
 ## Source review and indexing
 
+The December 2026 local inventory contains 24 pending candidates (21 PDFs and 3 legacy HTML files), including 16 newly downloaded PDFs. None is approved yet. See the [corpus review guide](docs/CORPUS_REVIEW_GUIDE.md) for coverage gaps, expert handoff and activation steps. `python -m scripts.expand_corpus` downloads missing curated candidates; `python -m scripts.review_corpus` prepares the ignored local expert-review queue. Raw documents and expert notes are not included in Git.
+
+Generated answers require structured claims with numbered sources and excerpts matched against retrieved passages. Invalid citations cause abstention. This checks quotation existence, not semantic support or regulatory applicability; qualified review and a measured answer benchmark remain necessary.
+
 `corpus/manifest.csv` records source URLs and hashes; raw files are excluded from Git. Paths are relative to `CORPUS_ROOT`. Inspect the original source and confirm content, currency, status, jurisdiction and reuse permissions before changing a row to `review_status=verified`; record `reviewed_by` and `last_verified`. Use `published` for published reference/guidance material and `in_force` only when its legal status and `effective_date` have been verified. Draft, superseded, future-dated and unknown-status sources are excluded from answers.
 
 Run `python -m app.corpus` to check file integrity, then `python -m app.ingest` to rebuild the index. Ingestion makes embedding-provider calls. A manifest change invalidates prior indexed evidence until re-indexing. Unregistered files in `data/documents/` remain unreviewed and are excluded from answers. Do not approve a file solely to make the demo answer.
