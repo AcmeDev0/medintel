@@ -28,6 +28,8 @@ class ChatResponse(BaseModel):
     answer: str
     sources: list
     query: str
+    abstained: bool = False
+    reason: str = "generated_answer_requires_review"
 
 
 @router.post(

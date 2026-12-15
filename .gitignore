@@ -1,48 +1,122 @@
-# Byte-compiled / optimized / DLL files
-__pycache__/
-*.py[cod]
-*$py.class
+# Ignore rules prevent accidental additions; they do not untrack committed files.
+# Scan for secrets before pushing. Keep configuration templates credential-free.
 
-# Virtual Environments
+# Secrets and machine-specific configuration at any depth
+.env
+.env.*
+!.env.example
+!.env.*.example
+*.env
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+*.kdbx
+.netrc
+_netrc
+.npmrc
+.pypirc
+.git-credentials
+credentials.json
+service-account*.json
+client_secret*.json
+secrets/
+.secrets/
+.aws/
+.azure/
+.ssh/
+.config/gcloud/
+
+# Python environments, bytecode and generated packaging output
 venv/
 .venv/
 env/
 ENV/
 env.bak/
 venv.bak/
+__pycache__/
+*.py[cod]
+*$py.class
+build/
+dist/
+*.egg-info/
+*.egg
+.eggs/
+pip-wheel-metadata/
 
-# Environment variables & credentials (keep .env.example tracked)
-.env
-.env.*
-!.env.example
-
-# Project Data & Vector Database (ChromaDB, ingested docs, etc.)
-data/
+# Runtime data, user uploads and model/vector-store artifacts
+/data/
+/uploads/
+/backups/
+/exports/
+/artifacts/
+/models/
+/chroma_db/
+*.sqlite
 *.sqlite3
+*.sqlite-wal
+*.sqlite-shm
+*.sqlite3-wal
+*.sqlite3-shm
 *.db
+*.db-wal
+*.db-shm
+*.dump
+*.rdb
+*.pt
+*.pth
+*.onnx
+*.safetensors
 
-# Logs
+# Raw source documents require redistribution review; keep the manifest tracked.
+/corpus/raw/*
+!/corpus/raw/.gitkeep
+/corpus/*report.json
+
+# Local planning briefs contain personal context; publish curated docs instead.
+/MedIntel_Agent_Brief.md
+/MedIntel_Repo_Audit.md
+
+# Logs, tests, static analysis and temporary security tooling
 *.log
 logs/
-
-# Testing & Coverage
 .pytest_cache/
-.coverage
-htmlcov/
+.ruff_cache/
+.mypy_cache/
+.pytype/
+.pyre/
+.hypothesis/
 .tox/
+.nox/
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+.cache/
+.security-tools/
 
-# IDE & Editor settings
+# Frontend dependencies and generated caches
+node_modules/
+.npm/
+.parcel-cache/
+.next/
+
+# Editors, operating systems, notebooks and scratch files
 .vscode/
 .idea/
+.ipynb_checkpoints/
 *.swp
 *.swo
+*.tmp
+*.bak
 *~
-
-# OS generated files
 .DS_Store
 Thumbs.db
 desktop.ini
 
-# AI Agents & scratch caches
+# Local agent settings and scratch state
+.codex/
 .gemini/
 .agents/

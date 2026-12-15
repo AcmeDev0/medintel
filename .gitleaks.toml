@@ -10,7 +10,3 @@ regexes = [
   '''your_admin_api_key_here''',
   '''test-admin-secret-key''',
 ]
-paths = [
-  '''^\.env\.example$''',
-  '''^tests/''',
-]

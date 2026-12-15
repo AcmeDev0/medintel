@@ -9,11 +9,21 @@ from pathlib import Path
 from fastapi import APIRouter, BackgroundTasks, Depends, File, HTTPException, UploadFile
 
 from app.config import settings
+from app.corpus import corpus_report
 from app.security import rate_limit, require_admin_api_key, validate_and_read_upload
 from app.services.rag_engine import rag_engine
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
+
+
+@router.get("/corpus")
+def inspect_corpus():
+    """Read-only provenance and review inventory, without exposing filesystem paths."""
+    try:
+        return corpus_report()
+    except (ValueError, OSError):
+        raise HTTPException(status_code=503, detail="Corpus registry is unavailable or invalid.") from None
 
 
 @router.get("/documents")
@@ -94,7 +104,8 @@ async def upload_documents(
         "status": "success",
         "message": (
             f"Successfully uploaded {len(saved_files)} document(s). "
-            "Knowledge base indexing has been scheduled."
+            "Indexing has been scheduled. Uploaded files remain unreviewed and cannot "
+            "support answers until registered, reviewed, and re-indexed."
         ),
         "uploaded_files": saved_files,
     }

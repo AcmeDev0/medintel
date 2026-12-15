@@ -1,0 +1,119 @@
+"""Local source registry. Download success is never evidence of regulatory validity."""
+
+import csv
+import hashlib
+import json
+from datetime import date
+from pathlib import Path
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, Field, HttpUrl, model_validator
+
+from app.config import settings
+
+
+class CorpusEntry(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    doc_id: str = Field(pattern=r"^[a-z0-9][a-z0-9_-]*$")
+    title: str = Field(min_length=1)
+    authority: str = Field(min_length=1)
+    jurisdiction: str = Field(min_length=1)
+    url: HttpUrl
+    local_path: str
+    sha256: str = Field(pattern=r"^[a-f0-9]{64}$")
+    retrieved_at: str = Field(min_length=1)
+    status: Literal["unknown", "draft", "in_force", "published", "superseded"] = "unknown"
+    effective_date: date | None = None
+    review_status: Literal["pending", "verified", "rejected"] = "pending"
+    reviewed_by: str = ""
+    last_verified: date | None = None
+    licence_note: str = Field(min_length=1)
+    notes: str = ""
+
+    @model_validator(mode="after")
+    def validate_review(self):
+        if self.review_status == "verified" and (
+            not self.reviewed_by.strip() or self.last_verified is None
+        ):
+            raise ValueError("Verified records need a reviewer and verification date")
+        if self.status == "in_force" and self.effective_date is None:
+            raise ValueError("In-force records need an effective date")
+        return self
+
+    def eligible(self, as_of: date | None = None) -> bool:
+        today = as_of or date.today()
+        return (
+            self.review_status == "verified"
+            and self.status in {"in_force", "published"}
+            and self.last_verified is not None
+            and self.last_verified <= today
+            and (self.effective_date is None or self.effective_date <= today)
+        )
+
+    def resolve_file(self, root: Path) -> Path:
+        root = root.resolve()
+        path = (root / self.local_path.replace("\\", "/")).resolve()
+        if not path.is_relative_to(root) or path == root:
+            raise ValueError(f"{self.doc_id}: source path must stay inside corpus root")
+        return path
+
+
+def file_hash(path: Path) -> str:
+    with path.open("rb") as handle:
+        return hashlib.file_digest(handle, "sha256").hexdigest()
+
+
+def read_manifest(path: Path | None = None) -> list[CorpusEntry]:
+    path = path or Path(settings.CORPUS_MANIFEST)
+    with path.open(encoding="utf-8-sig", newline="") as handle:
+        entries = []
+        seen = set()
+        for row in csv.DictReader(handle):
+            for key in ("effective_date", "last_verified"):
+                if not row.get(key):
+                    row[key] = None
+            entry = CorpusEntry.model_validate(row)
+            if entry.doc_id in seen:
+                raise ValueError(f"Duplicate corpus ID: {entry.doc_id}")
+            seen.add(entry.doc_id)
+            entries.append(entry)
+    return entries
+
+
+def inspect_entry(entry: CorpusEntry, root: Path) -> dict:
+    path = entry.resolve_file(root)
+    integrity = "missing"
+    if path.is_file():
+        integrity = "match" if file_hash(path) == entry.sha256 else "mismatch"
+    supported = path.suffix.lower() in {".pdf", ".txt", ".md"}
+    return {
+        "doc_id": entry.doc_id,
+        "title": entry.title,
+        "authority": entry.authority,
+        "jurisdiction": entry.jurisdiction,
+        "url": str(entry.url),
+        "status": entry.status,
+        "review_status": entry.review_status,
+        "last_verified": entry.last_verified.isoformat() if entry.last_verified else None,
+        "integrity": integrity,
+        "supported_format": supported,
+        "eligible_for_indexing": entry.eligible() and integrity == "match" and supported,
+    }
+
+
+def corpus_report() -> dict:
+    manifest = Path(settings.CORPUS_MANIFEST)
+    root = Path(settings.CORPUS_ROOT)
+    records = [inspect_entry(entry, root) for entry in read_manifest(manifest)]
+    return {
+        "manifest_hash": file_hash(manifest),
+        "total_documents": len(records),
+        "eligible_documents": sum(record["eligible_for_indexing"] for record in records),
+        "pending_review": sum(record["review_status"] == "pending" for record in records),
+        "documents": records,
+    }
+
+
+if __name__ == "__main__":
+    print(json.dumps(corpus_report(), indent=2))

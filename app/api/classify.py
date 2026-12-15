@@ -33,6 +33,8 @@ class ClassifyResponse(BaseModel):
     classification: str
     sources: list
     device_description: str
+    abstained: bool = True
+    reason: str = "classification_rules_unavailable"
 
 
 @router.post(

@@ -133,7 +133,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const alert = document.createElement('div');
             alert.className = 'alert alert-warning mb-0 small';
             alert.textContent =
-                'No matching documents were retrieved from the verified index for this query.';
+                'No reviewed supporting sources were returned. Sources may still need review or indexing.';
             sourcesContainer.appendChild(alert);
             return;
         }
@@ -160,6 +160,25 @@ document.addEventListener('DOMContentLoaded', () => {
 
             card.appendChild(header);
             card.appendChild(title);
+
+            const provenance = document.createElement('p');
+            provenance.className = 'small text-muted mb-1';
+            provenance.textContent = `${source.jurisdiction ?? 'Jurisdiction unverified'} | ${source.status ?? 'Status unverified'} | Reviewed: ${source.last_verified ?? 'not recorded'}`;
+            card.appendChild(provenance);
+
+            if (source.url) {
+                try {
+                    const url = new URL(source.url);
+                    if (['https:', 'http:'].includes(url.protocol)) {
+                        const link = document.createElement('a');
+                        link.href = url.href;
+                        link.target = '_blank';
+                        link.rel = 'noopener noreferrer';
+                        link.textContent = 'Open original source';
+                        card.appendChild(link);
+                    }
+                } catch { /* Invalid source URLs are never rendered as links. */ }
+            }
 
             if (source.section) {
                 const sec = document.createElement('small');

@@ -3,9 +3,9 @@ MedIntel AI — Compliance Checklists API Routes.
 Provides step-by-step regulatory compliance workflows.
 """
 
+
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
-from typing import Optional
 
 router = APIRouter()
 
@@ -427,7 +427,7 @@ class ChecklistSummary(BaseModel):
     icon: str
     total_steps: int
     verification_status: str = "unverified_placeholder"
-    last_verified: Optional[str] = None
+    last_verified: str | None = None
 
 
 @router.get("/checklists")

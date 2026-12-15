@@ -96,10 +96,23 @@ class IngestionTests(unittest.TestCase):
         settings.GEMINI_API_KEY = "test-key-for-mocked-ingest"
         settings.ALLOW_BUILTIN_DEMO_CORPUS = False
 
-        stats = run_ingestion()
+        with patch("app.ingest.load_registered_documents", return_value=[]):
+            stats = run_ingestion()
         self.assertEqual(stats["custom_documents_found"], 1)
         self.assertEqual(stats["builtin_documents"], 0)
         self.assertEqual(stats["collection_count"], 1)
+
+    def test_failed_replacement_keeps_existing_chunks(self) -> None:
+        vs = _FakeVectorStore()
+        old = chunk_documents([Document(page_content="Old evidence", metadata={"source": "old"})])
+        sync_chunks_to_vectorstore(old, vs)
+        replacement = chunk_documents([
+            Document(page_content="Replacement evidence", metadata={"source": "new"})
+        ])
+        with patch.object(vs, "add_documents", side_effect=RuntimeError("provider unavailable")):
+            with self.assertRaises(RuntimeError):
+                sync_chunks_to_vectorstore(replacement, vs)
+        self.assertIn(old[0].metadata["chunk_id"], vs._collection.records)
 
 
 if __name__ == "__main__":

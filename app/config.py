@@ -4,6 +4,7 @@ Loads environment variables and provides centralized settings.
 """
 
 from pathlib import Path
+
 from pydantic_settings import BaseSettings
 
 # Project root directory
@@ -47,6 +48,8 @@ class Settings(BaseSettings):
 
     # Documents & Corpus
     DOCS_DIR: str = str(BASE_DIR / "data" / "documents")
+    CORPUS_ROOT: str = str(BASE_DIR / "corpus")
+    CORPUS_MANIFEST: str = str(BASE_DIR / "corpus" / "manifest.csv")
     ALLOW_BUILTIN_DEMO_CORPUS: bool = False
 
     # RAG

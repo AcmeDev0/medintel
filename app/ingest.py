@@ -6,10 +6,10 @@ Run this module to ingest documents: python -m app.ingest
 """
 
 import hashlib
+import json
 import logging
 import sys
 from pathlib import Path
-from typing import List
 
 from langchain_core.documents import Document
 from langchain_text_splitters import RecursiveCharacterTextSplitter
@@ -49,11 +49,15 @@ def build_chunk_id(chunk: Document, position: int) -> str:
     doc_hash = str(meta.get("doc_hash") or "")
     page = str(meta.get("page") or 0)
     text_hash = sha256_bytes(chunk.page_content.encode("utf-8"))
-    raw = f"{source_key}|{doc_hash}|{page}|{position}|{text_hash}"
+    provenance = json.dumps(
+        {key: value for key, value in meta.items() if key not in {"chunk_id", "chunk_index"}},
+        sort_keys=True,
+    )
+    raw = f"{source_key}|{doc_hash}|{page}|{position}|{text_hash}|{provenance}"
     return sha256_bytes(raw.encode("utf-8"))
 
 
-def load_pdf(file_path: str, base_dir: Path | None = None) -> List[Document]:
+def load_pdf(file_path: str, base_dir: Path | None = None) -> list[Document]:
     """Load a PDF file and return LangChain Documents with provenance metadata."""
     documents = []
     path_obj = Path(file_path)
@@ -85,7 +89,7 @@ def load_pdf(file_path: str, base_dir: Path | None = None) -> List[Document]:
     return documents
 
 
-def load_text(file_path: str, base_dir: Path | None = None) -> List[Document]:
+def load_text(file_path: str, base_dir: Path | None = None) -> list[Document]:
     """Load a text/markdown file and return LangChain Documents."""
     path_obj = Path(file_path)
     filename = path_obj.name
@@ -115,7 +119,7 @@ def load_text(file_path: str, base_dir: Path | None = None) -> List[Document]:
     return []
 
 
-def load_all_documents(docs_dir: str) -> List[Document]:
+def load_all_documents(docs_dir: str) -> list[Document]:
     """Load all supported documents from the documents directory."""
     docs_path = Path(docs_dir)
 
@@ -141,7 +145,7 @@ def load_all_documents(docs_dir: str) -> List[Document]:
     return documents
 
 
-def chunk_documents(documents: List[Document]) -> List[Document]:
+def chunk_documents(documents: list[Document]) -> list[Document]:
     """Split documents into chunks and attach deterministic chunk IDs."""
     splitter = RecursiveCharacterTextSplitter(
         chunk_size=settings.CHUNK_SIZE,
@@ -156,6 +160,36 @@ def chunk_documents(documents: List[Document]) -> List[Document]:
         chunk.metadata["content_hash"] = sha256_bytes(chunk.page_content.encode("utf-8"))
         chunk.metadata["chunk_id"] = build_chunk_id(chunk, idx)
     return chunks
+
+
+def load_registered_documents() -> list[Document]:
+    """Only index reviewed sources; fail before sync if an approved source is damaged."""
+    from app.corpus import file_hash, read_manifest
+
+    manifest = Path(settings.CORPUS_MANIFEST)
+    root = Path(settings.CORPUS_ROOT)
+    documents = []
+    for entry in read_manifest(manifest):
+        path = entry.resolve_file(root)
+        if not entry.eligible():
+            continue
+        if not path.is_file() or file_hash(path) != entry.sha256:
+            raise ValueError(f"Corpus integrity check failed: {entry.doc_id}")
+        if path.suffix.lower() == ".pdf":
+            pages = load_pdf(str(path), base_dir=root)
+        elif path.suffix.lower() in {".txt", ".md"}:
+            pages = load_text(str(path), base_dir=root)
+        else:
+            raise ValueError(f"Unsupported approved corpus format: {entry.doc_id}")
+        if not pages:
+            raise ValueError(f"No text extracted from approved source: {entry.doc_id}")
+        metadata = entry.model_dump(mode="json", exclude_none=True)
+        metadata.pop("local_path")
+        metadata["manifest_hash"] = file_hash(manifest)
+        for page in pages:
+            page.metadata.update(metadata)
+        documents.extend(pages)
+    return documents
 
 
 def _get_vectorstore():
@@ -179,7 +213,7 @@ def _get_vectorstore():
     )
 
 
-def sync_chunks_to_vectorstore(chunks: List[Document], vectorstore) -> dict:
+def sync_chunks_to_vectorstore(chunks: list[Document], vectorstore) -> dict:
     """
     Idempotently synchronize chunks with a Chroma-compatible vectorstore.
     Deletes stale IDs and inserts only chunks whose deterministic IDs are absent.
@@ -192,8 +226,6 @@ def sync_chunks_to_vectorstore(chunks: List[Document], vectorstore) -> dict:
     desired_id_set = set(desired_ids)
 
     stale_ids = sorted(existing_ids - desired_id_set)
-    if stale_ids:
-        collection.delete(ids=stale_ids)
 
     new_pairs = [
         (chunk, cid)
@@ -210,6 +242,10 @@ def sync_chunks_to_vectorstore(chunks: List[Document], vectorstore) -> dict:
         print(f"      - Batch {i // batch_size + 1}/{total_batches}...")
         vectorstore.add_documents(batch_docs, ids=batch_ids)
 
+    # Preserve the previous index if embedding or insertion fails mid-run.
+    if stale_ids:
+        collection.delete(ids=stale_ids)
+
     return {
         "deleted_stale_chunks": len(stale_ids),
         "added_new_chunks": len(new_pairs),
@@ -218,7 +254,7 @@ def sync_chunks_to_vectorstore(chunks: List[Document], vectorstore) -> dict:
     }
 
 
-def ingest_to_vectorstore(chunks: List[Document]):
+def ingest_to_vectorstore(chunks: list[Document]):
     """Embed new chunks and sync the ChromaDB collection idempotently."""
     vectorstore = _get_vectorstore()
     sync_chunks_to_vectorstore(chunks, vectorstore)
@@ -234,7 +270,8 @@ def run_ingestion() -> dict:
     docs_path.mkdir(parents=True, exist_ok=True)
 
     custom_docs = load_all_documents(settings.DOCS_DIR)
-    builtin_docs: List[Document] = []
+    registered_docs = load_registered_documents()
+    builtin_docs: list[Document] = []
     if settings.ALLOW_BUILTIN_DEMO_CORPUS:
         logger.warning(
             "ALLOW_BUILTIN_DEMO_CORPUS=True: ingesting unverified built-in demo stubs."
@@ -244,7 +281,7 @@ def run_ingestion() -> dict:
             doc.metadata["doc_hash"] = sha256_bytes(doc.page_content.encode("utf-8"))
             doc.metadata["status"] = "unverified_demo_stub"
 
-    all_documents = custom_docs + builtin_docs
+    all_documents = registered_docs + custom_docs + builtin_docs
     chunks = chunk_documents(all_documents)
 
     vectorstore = _get_vectorstore()
@@ -253,6 +290,7 @@ def run_ingestion() -> dict:
     return {
         "status": "success",
         "custom_documents_found": len(custom_docs),
+        "registered_pages_found": len(registered_docs),
         "builtin_documents": len(builtin_docs),
         "total_documents": len(all_documents),
         "total_chunks": len(chunks),
@@ -284,7 +322,7 @@ def main():
     print("=" * 60)
 
 
-def create_builtin_knowledge_base() -> List[Document]:
+def create_builtin_knowledge_base() -> list[Document]:
     """
     Create a built-in knowledge base from curated regulatory content.
     This provides baseline knowledge even without external PDF documents.

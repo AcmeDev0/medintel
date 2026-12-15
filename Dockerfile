@@ -23,6 +23,7 @@ COPY --chown=appuser:appuser app/ ./app/
 COPY --chown=appuser:appuser templates/ ./templates/
 COPY --chown=appuser:appuser static/ ./static/
 COPY --chown=appuser:appuser main.py ./main.py
+COPY --chown=appuser:appuser corpus/manifest.csv ./corpus/manifest.csv
 
 USER appuser
 
