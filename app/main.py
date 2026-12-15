@@ -15,6 +15,7 @@ from app.api.chat import router as chat_router
 from app.api.checklists import router as checklist_router
 from app.api.classify import router as classify_router
 from app.api.documents import router as documents_router
+from app.api.projects import router as projects_router
 from app.config import BASE_DIR, settings
 
 logging.basicConfig(
@@ -47,6 +48,8 @@ async def add_security_headers(request: Request, call_next):
     response.headers.setdefault("X-Content-Type-Options", "nosniff")
     response.headers.setdefault("X-Frame-Options", "DENY")
     response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+    if request.url.path.startswith("/api/projects"):
+        response.headers["Cache-Control"] = "no-store"
     return response
 
 
@@ -77,9 +80,15 @@ app.include_router(chat_router, prefix="/api", tags=["Chat"])
 app.include_router(checklist_router, prefix="/api", tags=["Checklists"])
 app.include_router(classify_router, prefix="/api", tags=["Classification"])
 app.include_router(documents_router, prefix="/api", tags=["Documents"])
+app.include_router(projects_router, prefix="/api", tags=["Workbench"])
 
 
 # --- Page Routes ---
+@app.get("/workbench", response_class=HTMLResponse)
+async def workbench_page(request: Request):
+    return templates.TemplateResponse(request, "workbench.html")
+
+
 @app.get("/", response_class=HTMLResponse)
 async def landing_page(request: Request):
     """Serve the landing page."""

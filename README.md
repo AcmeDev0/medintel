@@ -45,7 +45,24 @@ Run `python -m app.corpus` to check file integrity, then `python -m app.ingest` 
 
 For containers, mount approved raw files and a writable persistent index; configure `CORPUS_ROOT`, `CORPUS_MANIFEST` and `CHROMA_PERSIST_DIR` accordingly. The image includes only the manifest, not the downloaded texts. `/health` is liveness, not evidence-readiness or launch approval.
 
-## Development Checks
+## Evidence workbench
+
+Open `/workbench` and enter the installation's `ADMIN_API_KEY`. The key is held in browser memory only; locking or reloading clears it. All project reads, writes and exports require that key. This is a **single trusted workspace**, not a multi-tenant hosted service. Everyone with the key can access all projects.
+
+1. Create a project with its intended use, clinical role, users, population, owner and version, or start the synthetic example.
+2. Register non-patient evidence references with document versions and optional SHA-256 hashes. References are stored as text, never fetched or uploaded.
+3. Link references to review items and record a reviewer name and rationale. Acceptance requires evidence; not-applicable decisions require a rationale. Reviewer names are self-reported in this pilot.
+4. Add optional source mapping proposals using a corpus document, explicit PDF page number (text files use page 1), clause label and an excerpt of at most 25 words.
+5. Select **Check & review source**. The service checks file integrity and looks for the excerpt on that page, normalizing Unicode and whitespace only. Acceptance is blocked unless the exact excerpt matches and the source document is currently eligible in the reviewed registry. A reviewer must separately record applicability to this project/jurisdiction and a rationale. Rejection is available even when verification fails.
+6. Export a CSV matrix or a JSON review record including the audit history and source snapshots. CSV formula-like cells are escaped for spreadsheet use. Changed source manifests or lost eligibility flag accepted mappings as needing re-review while retaining historical decisions.
+
+Quote matching establishes text location only, not legal applicability or entailment. Reviewer identities remain self-reported in this local pilot. Source approval does not accept the project's evidence, and it does not change chat generation. PDFs must contain extractable text; encrypted, unsupported, over-20-MB or unreadable sources fail closed. For old mappings without an explicit page or mappings whose source changed, add a replacement review item and record why the previous mapping is rejected.
+
+The six starter prompts are engineering planning aids, not a verified regulatory checklist. Project profiles and evidence references are immutable in this slice: create a new project for a changed product scope and a new evidence reference for each revision. Review decisions can be revised with history retained; stale writes return HTTP 409.
+
+Records live in `WORKBENCH_DB` (default `data/workbench.sqlite3`, ignored by Git). Schema version 1 is initialized transactionally on first use. For a local backup, stop the application and copy the database to a protected location; restore while stopped. The container's existing `/app/data` volume covers the default database. A production deployment still requires individual identities, tenant boundaries, a backup/restore drill and data-handling controls.
+
+## Development checks
 
 ```bash
 ruff check app tests main.py

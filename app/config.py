@@ -36,6 +36,7 @@ class Settings(BaseSettings):
     RATE_LIMIT_CHAT_PER_MINUTE: int = 20
     RATE_LIMIT_CLASSIFY_PER_MINUTE: int = 20
     RATE_LIMIT_ADMIN_PER_MINUTE: int = 10
+    RATE_LIMIT_WORKBENCH_PER_MINUTE: int = 120
 
     # Gemini AI
     GEMINI_API_KEY: str = ""
@@ -50,6 +51,7 @@ class Settings(BaseSettings):
     DOCS_DIR: str = str(BASE_DIR / "data" / "documents")
     CORPUS_ROOT: str = str(BASE_DIR / "corpus")
     CORPUS_MANIFEST: str = str(BASE_DIR / "corpus" / "manifest.csv")
+    WORKBENCH_DB: str = str(BASE_DIR / "data" / "workbench.sqlite3")
     ALLOW_BUILTIN_DEMO_CORPUS: bool = False
 
     # RAG

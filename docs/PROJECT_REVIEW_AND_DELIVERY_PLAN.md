@@ -83,10 +83,20 @@ Proposed question: does a status-aware, source-traceable workbench improve the c
 
 ## Public-release blockers
 
+### Engineering progress after the initial assessment
+
+The local evidence workbench is implemented at `/workbench`: persistent project profiles, immutable versioned evidence references, review items, optimistic concurrency, transactional audit events and CSV/JSON exports. All project reads/writes require the shared administrator key. This provides a single trusted local workspace, not tenant isolation or authenticated individual reviewers.
+
+The next source-verification slice is also implemented: explicit page-scoped quote matching, fail-closed source integrity/status checks, reviewer mapping acceptance/rejection with applicability rationale, and invalidation of historical acceptances when source state changes. Source review remains separate from project evidence acceptance. All eight real source candidates remain pending; no expert regulatory reviews have been invented.
+
+Validation: **68 automated tests pass**, including synthetic two-page PDF extraction, wrong-page and tamper failures, document eligibility, submission-time rechecks, stale decisions, exports and legacy mappings. Ruff and JavaScript syntax checks pass. These are engineering regression tests, not an expert-labelled regulatory benchmark. Interactive browser validation remains outstanding after the previous computer-use interruption.
+
+### Remaining launch blockers
+
 - No reviewed regulatory corpus or validated obligation map yet. Unknown legal status must remain unknown; source review needs qualified input.
 - Existing checklist templates still contain unverified tasks, prices and timelines. Replace or withdraw them before a pilot; labels alone do not establish accuracy.
 - No claim-level citation verification, calibrated relevance threshold, supported-claim benchmark or adversarial evaluation.
-- No project persistence, access control or tenant isolation. Admin-key protection is not a user-account system.
+- Project persistence and shared administrator protection now exist. Individual identities, scoped access and tenant isolation remain missing; admin-key protection is not a user-account system.
 - Uploaded content is not screened for patient information. Before hosted intake, define allowable data, retention/deletion, provider processing and enforce the policy.
 - In-memory rate limiting is per process. Production needs bounded/distributed quotas, request limits and provider cost ceilings.
 - Index rebuilds are not atomic or job-tracked. Background failures currently reach logs; users need observable job state, locking and rollback.
