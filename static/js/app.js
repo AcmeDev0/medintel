@@ -59,7 +59,11 @@ document.addEventListener('DOMContentLoaded', () => {
             const response = await fetch('/api/chat', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ message }),
+                body: JSON.stringify({
+                    message,
+                    jurisdiction: document.getElementById('chat-jurisdiction')?.value || null,
+                    topic: document.getElementById('chat-topic')?.value || null,
+                }),
             });
 
             if (response.status === 429) {

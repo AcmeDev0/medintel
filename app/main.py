@@ -76,6 +76,8 @@ app.mount("/static", StaticFiles(directory=str(static_dir)), name="static")
 templates = Jinja2Templates(directory=str(templates_dir))
 
 # --- API Routes ---
+# Composition root: routes validate HTTP inputs; services perform retrieval or
+# evidence review. The server does not approve sources or embed files at startup.
 app.include_router(chat_router, prefix="/api", tags=["Chat"])
 app.include_router(checklist_router, prefix="/api", tags=["Checklists"])
 app.include_router(classify_router, prefix="/api", tags=["Classification"])

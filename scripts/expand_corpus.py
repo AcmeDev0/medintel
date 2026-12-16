@@ -126,6 +126,8 @@ def write_manifest(entries, path):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--only", nargs="*", help="Download only these catalog IDs")
+    parser.add_argument("--limit", type=int, default=30, choices=range(1, 31), metavar="1..30",
+                        help="Acquire at most this many missing candidates per run")
     args = parser.parse_args()
     path = ROOT / "manifest.csv"
     original_hash = hashlib.sha256(path.read_bytes()).hexdigest()
@@ -134,15 +136,21 @@ def main():
     catalog = json.loads((ROOT / "catalog.json").read_text(encoding="utf-8"))
     candidates = [row for row in catalog if row["doc_id"] not in existing
                   and (args.only is None or row["doc_id"] in args.only)]
-    if len(candidates) > 30:
-        raise ValueError("Review batch exceeds 30 sources")
+    candidates = candidates[:args.limit]
+    hashes = {entry.sha256 for entry in entries}
     results = []
     with ThreadPoolExecutor(max_workers=3) as pool:
         for result in pool.map(fetch_candidate, candidates):
             results.append(result)
             print(f"{result['doc_id']}: {result['status']}", flush=True)
             if "entry" in result:
-                entries.append(CorpusEntry.model_validate(result["entry"]))
+                entry = CorpusEntry.model_validate(result["entry"])
+                if entry.sha256 in hashes:
+                    result.pop("entry")
+                    result["status"] = "duplicate_content_not_registered"
+                else:
+                    entries.append(entry)
+                    hashes.add(entry.sha256)
     if hashlib.sha256(path.read_bytes()).hexdigest() != original_hash:
         raise RuntimeError("Manifest changed during acquisition; refusing to overwrite review edits")
     write_manifest(entries, path)

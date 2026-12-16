@@ -1,0 +1,62 @@
+{
+  "manifest_hash": "60786d2ee1d94493350ccd93a4dca6b1937c343255420f534d13f7de6aa1ee1b",
+  "notice": "Mechanical inventory only. This queue never approves sources or changes the manifest.",
+  "total_documents": 145,
+  "eligible_documents": 0,
+  "by_authority": {
+    "NAFDAC": 13,
+    "NDPC": 3,
+    "PCN": 1,
+    "FDA": 126,
+    "WHO": 2
+  },
+  "by_jurisdiction": {
+    "Nigeria": 17,
+    "United States": 126,
+    "International reference": 2
+  },
+  "by_reported_status": {
+    "unconfirmed": 20,
+    "draft_location": 1,
+    "publisher_draft": 22,
+    "publisher_final": 102
+  },
+  "unique_content_hashes": 145,
+  "by_topic": {
+    "quality_management": 1,
+    "postmarket": 2,
+    "registration": 6,
+    "classification": 3,
+    "grouping": 1,
+    "submission_documentation": 3,
+    "clinical_evidence": 2,
+    "conformity": 1,
+    "standards": 1,
+    "reliance": 1,
+    "renewal": 1,
+    "change_control": 3,
+    "data_protection": 3,
+    "privacy": 3,
+    "ai_ml": 7,
+    "facilities": 1,
+    "licensing": 1,
+    "software_cybersecurity": 17,
+    "cybersecurity": 1,
+    "data_quality": 1,
+    "computational_modeling": 7,
+    "pharmaceutical_methods": 25,
+    "trial_design_statistics": 20,
+    "clinical_research": 35,
+    "data_real_world": 15,
+    "genomics_biomarkers": 22,
+    "software": 1,
+    "ethics": 1,
+    "regulatory_framework": 1
+  },
+  "pdf_pages": 3915,
+  "pdf_text_pages": 3911,
+  "generated_at_utc": "2026-12-16T07:15:39.845291+00:00",
+  "acquisition_gap_count": 9,
+  "unsupported_formats": 3,
+  "integrity_failures": 0
+}

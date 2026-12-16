@@ -5,7 +5,8 @@ import json
 import httpx
 import pytest
 
-from scripts import review_corpus
+from app.corpus import read_manifest
+from scripts import expand_corpus, review_corpus
 from scripts.expand_corpus import allowed_url, bounded_get, pdf_quality
 
 
@@ -60,3 +61,20 @@ def test_queue_does_not_approve_pending_sources(registered_source):
     assert queue["eligible_documents"] == 0
     assert queue["documents"][0]["expert_review"]["decision"] == "pending"
     assert queue["documents"][0]["review_status"] == "pending"
+
+
+def test_duplicate_bytes_do_not_inflate_registry(registered_source, monkeypatch):
+    source, _ = registered_source
+    existing = read_manifest()[0]
+    duplicate = existing.model_copy(update={"doc_id": "another_id"})
+    (source.parent / "catalog.json").write_text(json.dumps([{"doc_id": "another_id"}]), encoding="utf-8")
+    monkeypatch.setattr(expand_corpus, "ROOT", source.parent)
+    monkeypatch.setattr("sys.argv", ["expand_corpus"])
+    monkeypatch.setattr(expand_corpus, "fetch_candidate", lambda _: {
+        "doc_id": "another_id", "status": "downloaded_pending_review",
+        "entry": duplicate.model_dump(mode="json"),
+    })
+    expand_corpus.main()
+    assert len(read_manifest()) == 1
+    report = json.loads((source.parent / "expansion_report.json").read_text())
+    assert report[0]["status"] == "duplicate_content_not_registered"

@@ -111,7 +111,7 @@ class RAGEngine:
             search_kwargs=search_kwargs,
         )
 
-    def _retrieve_reviewed(self, question: str):
+    def _retrieve_reviewed(self, question: str, jurisdiction: str | None = None, topic: str | None = None):
         """Gate both retrieval and generation on the current reviewed manifest."""
         manifest = Path(settings.CORPUS_MANIFEST)
         root = Path(settings.CORPUS_ROOT)
@@ -119,6 +119,8 @@ class RAGEngine:
         eligible = {
             entry.doc_id for entry in entries
             if inspect_entry(entry, root)["eligible_for_indexing"]
+            and (jurisdiction is None or entry.jurisdiction == jurisdiction)
+            and (topic is None or topic in entry.topics.split(";"))
         }
         if not eligible:
             return []
@@ -132,8 +134,10 @@ class RAGEngine:
         return [doc for doc in docs if doc.metadata.get("doc_id") in eligible
                 and doc.metadata.get("manifest_hash") == version]
 
-    def _query_sync(self, question: str) -> dict:
-        docs = self._retrieve_reviewed(question)
+    def _query_sync(self, question: str, jurisdiction: str | None = None, topic: str | None = None) -> dict:
+        # Scope selection happens before similarity search, so a large foreign
+        # corpus cannot fill the result set when the user selects Nigeria.
+        docs = self._retrieve_reviewed(question, jurisdiction=jurisdiction, topic=topic)
         if not docs:
             return {
                 "answer": "I could not find supporting material in the reviewed corpus. "
@@ -209,9 +213,9 @@ class RAGEngine:
                 "query": question, "claims": [claim.model_dump() for claim in draft.claims],
                 "abstained": False, "reason": "cited_answer_requires_review", "citation_check": "quote_match_only"}
 
-    async def query(self, question: str) -> dict:
+    async def query(self, question: str, jurisdiction: str | None = None, topic: str | None = None) -> dict:
         """Process a regulatory question off the event loop."""
-        return await asyncio.to_thread(self._query_sync, question)
+        return await asyncio.to_thread(self._query_sync, question, jurisdiction, topic)
 
     def _classify_device_sync(self, description: str) -> dict:
         # Re-enable only after reviewed classification rules and a tested rules engine exist.

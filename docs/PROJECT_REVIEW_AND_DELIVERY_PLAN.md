@@ -2,6 +2,14 @@
 
 Assessment date: 15 December 2026. Audience and destination confirmed by the owner: **health-AI startups and research labs; a usable hosted product backed by research evidence**.
 
+## Current status — 16 December 2026
+
+The assessment below preserves the original baseline and delivery rationale. Subsequent implementation now includes the saved evidence workbench, page-scoped source verification, structured claim/excerpt validation, and optional jurisdiction/topic retrieval filters. The corpus has grown to 145 pending candidates, including 142 PDFs. No sources have expert approval and no real-provider answer benchmark has been completed. Quote matching is implemented; semantic claim support and applicability evaluation remain open.
+
+The scope now includes research reference material for AI, software, computational modelling, clinical studies, pharmaceutical methods and genomics, while keeping the first Nigerian health-AI pilot focused. The library is FDA-heavy and is not comprehensive. See [coverage](../corpus/coverage.json), [expert handoff](CORPUS_REVIEW_GUIDE.md), [architecture](ARCHITECTURE_AND_CODE_GUIDE.md) and [brand direction](BRAND_FOUNDATION.md). Historic counts and “next slice” descriptions below are superseded by this status.
+
+Next delivery gates: expert review of a focused pilot subset; expert-labelled answer cases and live-provider evaluation; individual authentication and project isolation; deployment, backup/restore and browser acceptance checks. Source diversification and current-version reconciliation continue alongside review. A 100+ candidate count alone does not pass any of these gates.
+
 ## Product decision
 
 Build an evidence-readiness workbench for a team preparing a health-AI product for qualified regulatory review in Nigeria. Its core output should be a reviewable evidence matrix: what the team claims, the relevant source passage, the evidence supplied, the unresolved gap, and the person responsible for resolving it.

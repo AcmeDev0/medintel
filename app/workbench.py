@@ -1,4 +1,10 @@
-"""Persistent, single-workspace evidence reviews. No provider calls or file uploads."""
+"""Persistent, single-workspace evidence reviews. No provider calls or file uploads.
+
+Study this after corpus.py and source_verification.py. Pydantic models define
+accepted inputs; SQLite transactions preserve a decision together with its audit
+event. Expected-version checks prevent one reviewer silently overwriting another.
+Evidence references describe external artefacts; they do not fetch their content.
+"""
 
 import json
 import sqlite3

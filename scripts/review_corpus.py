@@ -2,6 +2,7 @@
 
 import json
 from collections import Counter
+from datetime import UTC, datetime
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -12,6 +13,20 @@ from scripts.expand_corpus import HOSTS, pdf_quality
 
 def build_review_queue():
     root = Path(settings.CORPUS_ROOT)
+    # Reuse extraction counts only for the same document ID and SHA-256. Local
+    # file integrity is still checked below on every run. These cached counts
+    # are inventory hints, never evidence eligibility or expert approval.
+    extraction_cache = {}
+    prior_queue = root / "review_queue.json"
+    if prior_queue.exists():
+        for row in json.loads(prior_queue.read_text(encoding="utf-8")).get("documents", []):
+            if "extraction" in row:
+                extraction_cache[(row["doc_id"], row["sha256"])] = row["extraction"]
+    prior_downloads = root / "expansion_report.json"
+    if prior_downloads.exists():
+        for row in json.loads(prior_downloads.read_text(encoding="utf-8")):
+            if "entry" in row and "quality" in row:
+                extraction_cache[(row["doc_id"], row["entry"]["sha256"])] = row["quality"]
     records = []
     for entry in read_manifest():
         record = {**entry.model_dump(mode="json"), **inspect_entry(entry, root)}
@@ -23,7 +38,9 @@ def build_review_queue():
             flags.append("File missing or hash mismatch")
         elif path.suffix.lower() == ".pdf":
             try:
-                record["extraction"] = pdf_quality(path.read_bytes())
+                cached = extraction_cache.get((entry.doc_id, entry.sha256))
+                record["extraction"] = cached if cached is not None else pdf_quality(path.read_bytes())
+                record["extraction_counts_source"] = "hash_matched_local_cache" if cached is not None else "fresh_extraction"
                 if record["extraction"]["sparse_pages"]:
                     flags.append("Inspect pages with sparse/no extracted text")
             except Exception:
@@ -52,6 +69,9 @@ def build_review_queue():
         "total_documents": len(records),
         "eligible_documents": sum(r["eligible_for_indexing"] for r in records),
         "by_authority": dict(Counter(r["authority"] for r in records)),
+        "by_jurisdiction": dict(Counter(r["jurisdiction"] for r in records)),
+        "by_reported_status": dict(Counter(r["reported_status"] for r in records)),
+        "unique_content_hashes": len({r["sha256"] for r in records}),
         "by_topic": dict(Counter(topic for r in records for topic in r["topics"].split(";") if topic)),
         "pdf_pages": sum(r.get("extraction", {}).get("pages", 0) for r in records),
         "pdf_text_pages": sum(r.get("extraction", {}).get("text_pages", 0) for r in records),
@@ -69,7 +89,15 @@ def main():
             raise ValueError("Review notes exist: preserve the completed queue before regenerating")
     queue = build_review_queue()
     output.write_text(json.dumps(queue, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    print(json.dumps({key: value for key, value in queue.items() if key != "documents"}, indent=2))
+    # Public aggregate counts contain no reviewer notes or document text. They
+    # distinguish a large local inventory from approved, answer-ready coverage.
+    coverage = {key: value for key, value in queue.items() if key not in {"documents", "acquisition_gaps"}}
+    coverage.update({"generated_at_utc": datetime.now(UTC).isoformat(),
+                     "acquisition_gap_count": len(queue["acquisition_gaps"]),
+                     "unsupported_formats": sum(not row["supported_format"] for row in queue["documents"]),
+                     "integrity_failures": sum(row["integrity"] != "match" for row in queue["documents"])})
+    (Path(settings.CORPUS_ROOT) / "coverage.json").write_text(json.dumps(coverage, indent=2) + "\n", encoding="utf-8")
+    print(json.dumps(coverage, indent=2))
 
 
 if __name__ == "__main__":

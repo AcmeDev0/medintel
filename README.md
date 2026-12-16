@@ -1,10 +1,12 @@
-# MedIntel AI — Regulatory Decision-Support Prototype
+# MedIntel — Evidence Workspace for Health Innovation
 
 An experimental regulatory-readiness workbench for medical devices and AI-enabled software as a medical device (SaMD), starting with the Nigerian regulatory landscape (NAFDAC, PCN, NHREC, Nigeria Data Protection Act 2023) and international reference frameworks (WHO, IMDRF, FDA, EU MDR/AI Act).
 
 > **Status:** Early-stage engineering & research prototype undergoing security hardening, primary-source corpus ingestion, and benchmark evaluation. Outputs are decision support for qualified professionals only—not legal or regulatory advice, and never a compliance determination.
 
 The first pilot targets **health-AI startups and research labs**. See the [project assessment and delivery plan](docs/PROJECT_REVIEW_AND_DELIVERY_PLAN.md) for implemented capabilities, release blockers, the evidence-workbench design and research milestones.
+
+**From sources to evidence.** The broader library now includes health AI, device software, computational modelling, clinical research and pharmaceutical research methods. This extends source coverage while preserving the Nigerian evidence-readiness pilot. Start studying the implementation with the [architecture and code guide](docs/ARCHITECTURE_AND_CODE_GUIDE.md), including system diagrams, then the [working brand foundation](docs/BRAND_FOUNDATION.md).
 
 ## Quick Start (Linux / macOS / Windows)
 
@@ -39,7 +41,9 @@ Visit `http://127.0.0.1:8000` (or the configured `APP_HOST`/`APP_PORT`).
 
 ## Source review and indexing
 
-The December 2026 local inventory contains 24 pending candidates (21 PDFs and 3 legacy HTML files), including 16 newly downloaded PDFs. None is approved yet. See the [corpus review guide](docs/CORPUS_REVIEW_GUIDE.md) for coverage gaps, expert handoff and activation steps. `python -m scripts.expand_corpus` downloads missing curated candidates; `python -m scripts.review_corpus` prepares the ignored local expert-review queue. Raw documents and expert notes are not included in Git.
+The 16 December 2026 local inventory contains **145 pending candidates** (142 PDFs and 3 legacy HTML files), including 121 PDFs added in the latest research-library expansion. None is approved yet. See the [coverage snapshot](corpus/coverage.json) and [corpus review guide](docs/CORPUS_REVIEW_GUIDE.md) for coverage gaps, expert handoff and activation steps. `python -m scripts.discover_guidance` selects candidates from the official FDA catalog; `python -m scripts.expand_corpus --limit 30` acquires a bounded batch; `python -m scripts.review_corpus` prepares the ignored local expert-review queue and aggregate coverage snapshot. Raw documents and expert notes are not included in Git.
+
+Chat supports optional exact `jurisdiction` and `topic` filters, also available in its browser controls. An empty selection searches all eligible sources; an unmatched selection abstains. Filtering sources is not a determination of legal applicability. This expansion is FDA-heavy and includes draft and historical candidates: title selection and PDF extraction are not expert curation or evidence of current applicability.
 
 Generated answers require structured claims with numbered sources and excerpts matched against retrieved passages. Invalid citations cause abstention. This checks quotation existence, not semantic support or regulatory applicability; qualified review and a measured answer benchmark remain necessary.
 

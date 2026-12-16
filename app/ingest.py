@@ -164,6 +164,9 @@ def chunk_documents(documents: list[Document]) -> list[Document]:
 
 def load_registered_documents() -> list[Document]:
     """Only index reviewed sources; fail before sync if an approved source is damaged."""
+    # This is the bridge from the human-reviewed registry to model retrieval.
+    # Approval, unchanged bytes and supported extraction are separate checks.
+    # Carry provenance onto every page so each derived chunk remains traceable.
     from app.corpus import file_hash, read_manifest
 
     manifest = Path(settings.CORPUS_MANIFEST)

@@ -54,6 +54,34 @@
                 </div>
 
                 <div class="p-3 bg-white border-top">
+                    <div class="row g-2 mb-2">
+                        <div class="col-sm-6">
+                            <label for="chat-jurisdiction" class="form-label small">Source jurisdiction</label>
+                            <select id="chat-jurisdiction" class="form-select form-select-sm">
+                                <option value="">All reviewed jurisdictions</option>
+                                <option value="Nigeria">Nigeria</option>
+                                <option value="United States">United States — reference material</option>
+                                <option value="International reference">International reference material</option>
+                            </select>
+                        </div>
+                        <div class="col-sm-6">
+                            <label for="chat-topic" class="form-label small">Research topic</label>
+                            <select id="chat-topic" class="form-select form-select-sm">
+                                <option value="">All reviewed topics</option>
+                                <option value="ai_ml">AI and machine learning</option>
+                                <option value="software_cybersecurity">Software and cybersecurity</option>
+                                <option value="computational_modeling">Computational modelling</option>
+                                <option value="data_real_world">Research data and real-world evidence</option>
+                                <option value="trial_design_statistics">Trial design and statistics</option>
+                                <option value="pharmaceutical_methods">Pharmaceutical research methods</option>
+                                <option value="genomics_biomarkers">Genomics and biomarkers</option>
+                                <option value="clinical_research">Clinical research</option>
+                                <option value="registration">Registration</option>
+                                <option value="data_protection">Data protection</option>
+                            </select>
+                        </div>
+                    </div>
+                    <p class="small text-muted">Filters restrict source material; they do not establish applicability to your project. Pending sources are excluded.</p>
                     <form id="chat-form" class="d-flex gap-2">
                         <input type="text" id="chat-input" class="form-control rounded-pill px-4" placeholder="e.g., What does the indexed corpus say about standalone medical software?" required autocomplete="off">
                         <button type="submit" class="btn btn-primary rounded-pill px-4" id="send-btn">

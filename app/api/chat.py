@@ -20,6 +20,8 @@ class ChatRequest(BaseModel):
     """Chat request model."""
 
     message: str = Field(..., min_length=3, max_length=2000, description="The regulatory question")
+    jurisdiction: str | None = Field(default=None, min_length=2, max_length=120)
+    topic: str | None = Field(default=None, min_length=2, max_length=80, pattern=r"^[a-z0-9_]+$")
 
 
 class ChatResponse(BaseModel):
@@ -44,7 +46,8 @@ async def chat(request: ChatRequest):
     Send a regulatory question and get a response grounded in retrieved documents.
     """
     try:
-        result = await rag_engine.query(request.message)
+        # These are exact source filters, not an AI guess at legal applicability.
+        result = await rag_engine.query(request.message, jurisdiction=request.jurisdiction, topic=request.topic)
         return ChatResponse(**result)
     except Exception:
         logger.exception("Error processing chat query")

@@ -36,6 +36,9 @@ class AnswerDraft(BaseModel):
 
 
 def validate_draft(raw: str, documents) -> AnswerDraft | None:
+    # This boundary treats model output as untrusted input, just like an HTTP
+    # request. A syntactically valid answer still needs real source excerpts.
+    # Quote existence is not semantic entailment: expert evaluation is separate.
     try:
         draft = AnswerDraft.model_validate(json.loads(raw))
         if draft.abstain or not draft.claims:

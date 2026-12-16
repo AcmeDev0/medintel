@@ -13,6 +13,12 @@ from app.config import settings
 
 
 class CorpusEntry(BaseModel):
+    """One source version and its review record, not the document text itself.
+
+    Acquisition fills identity/hash fields. A qualified review supplies status
+    and review fields. Keeping these separate prevents 'downloaded' from being
+    confused with 'suitable evidence'. See docs/ARCHITECTURE_AND_CODE_GUIDE.md.
+    """
     model_config = ConfigDict(extra="forbid")
 
     doc_id: str = Field(pattern=r"^[a-z0-9][a-z0-9_-]*$")
@@ -47,6 +53,8 @@ class CorpusEntry(BaseModel):
         return self
 
     def eligible(self, as_of: date | None = None) -> bool:
+        # This is a policy decision only. inspect_entry also checks the local
+        # bytes against sha256; both conditions must hold before indexing.
         today = as_of or date.today()
         return (
             self.review_status == "verified"

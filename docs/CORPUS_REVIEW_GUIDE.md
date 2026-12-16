@@ -1,20 +1,40 @@
 # Corpus acquisition and expert handoff
 
-## Snapshot: 15 December 2026
+## Snapshot: 16 December 2026
 
-The local registry contains 24 candidates, up from 8: 13 NAFDAC, 3 NDPC, 1 PCN, 5 FDA and 2 WHO records. The 16 additions are PDF downloads from official hosts. The inventory contains 21 PDFs and 3 legacy HTML files; PDF extraction counted 739 pages, of which 737 have at least 40 extracted characters. These are mechanical inventory counts, not an assessment of completeness or correctness. One registration cover was visually checked; the entire corpus has not been visually or expertly reviewed.
+The local registry contains 145 candidates: 13 NAFDAC, 3 NDPC, 1 PCN, 126 FDA and 2 WHO records. The latest phase added 121 PDFs from FDA's official catalog, selected by explicit title/topic rules. The inventory contains 142 PDFs and 3 legacy HTML files. See `corpus/coverage.json` for extraction totals, topic counts, publisher-reported status and integrity results. These are mechanical inventory counts, not an assessment of completeness or correctness. Representative covers can be spot-checked, but the entire corpus has not been visually or expertly reviewed.
 
-**Zero documents are approved for answers.** Every record remains pending. The three legacy HTML files need replacement or rejection. Eight curated additions (six IMDRF and two WHO PDFs) could not be acquired automatically because of access failures/timeouts. Their official URLs remain in `corpus/catalog.json` and the local review queue. NHREC research-ethics coverage and other jurisdiction-specific gaps still need primary-source acquisition.
+**Zero documents are approved for answers.** Every record remains pending. The three legacy HTML files need replacement or rejection. Nine catalog additions (six IMDRF, two WHO and one FDA candidate) were not acquired automatically. Their official URLs remain in `corpus/catalog.json` and the local review queue. NHREC research-ethics coverage and other jurisdiction-specific gaps still need primary-source acquisition.
+
+The expansion covers AI/ML, software and cybersecurity, computational modelling, real-world/research data, trial design/statistics, pharmaceutical methods, genomics/biomarkers and clinical research. Topic counts overlap. FDA concentration and historical/draft candidates are explicit limitations. Prioritize methodological relevance and current source versions before approving volume. These documents do not provide comprehensive computational biology, drug-discovery algorithm or pharmaceutical formulation coverage.
+
+The current inventory has 145 distinct content hashes and 3,915 PDF pages; 3,911 pages meet the mechanical 40-character extraction threshold. All registered local files match their manifest hashes. Extraction counts may be reused from local acquisition/review reports only when document ID and SHA-256 match; file integrity is checked anew. This cache does not influence source approval.
+
+| Research topic | Candidate documents (overlapping tags) |
+|---|---:|
+| AI / machine learning | 7 |
+| Software / cybersecurity | 17 |
+| Computational modelling | 7 |
+| Research data / real-world evidence | 15 |
+| Trial design / statistics | 20 |
+| Pharmaceutical research methods | 25 |
+| Genomics / biomarkers | 22 |
+| Clinical research | 35 |
+
+Broaden these areas with current IMDRF, WHO and other primary research-method sources after resolving the nine acquisition gaps. Keep scientific methods, consensus reporting guidance and regulatory requirements labelled distinctly. The first expert review should focus on a useful 10–20-document subset and representative questions, rather than attempting to approve the entire library at once.
 
 ## Reproduce and prepare the review
 
 ```powershell
+python -m scripts.discover_guidance
 python -m scripts.expand_corpus
 python -m scripts.review_corpus
 python -m app.corpus
 ```
 
 Acquisition checks official HTTPS hosts, redirect destinations, response size, PDF structure and extractable text. It saves content-addressed originals and registers them as pending with unknown status. It does not call an LLM, create embeddings or approve a source. Run one acquisition/editor process at a time; the manifest hash check detects intervening edits but is not a cross-process lock.
+
+Each acquisition run handles at most 30 candidates. Use `--only` with catalog IDs to process specific batches and avoid repeatedly attempting known inaccessible sources. Identical content hashes are not registered as additional documents. Different versions may still share a title: review supersession rather than counting each version as broader topic coverage.
 
 `corpus/review_queue.json` contains source URLs, hashes, extraction flags, topics, acquisition gaps and empty expert-review fields. It is ignored by Git, as are raw PDFs and download reports. The generator refuses to overwrite populated expert notes. Preserve the completed queue separately before regenerating it. The tracked catalog and manifest let another installation reproduce acquisition, subject to publisher availability; a Git checkout alone does not contain the source texts.
 
