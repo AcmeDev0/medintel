@@ -17,6 +17,7 @@ main{max-width:1150px}.intro{max-width:850px}h1{color:#102a43}
 <p>Explore a topic, look for a specific population or setting, and bring a question to your reviewer.</p></div></div>
 <section class="panel" id="access"><form id="login"><label>Personal access key<input type="password" autocomplete="off" required id="key"></label><button>Open Research Explorer</button></form></section>
 <section id="workspace" hidden>
+{% include "fulltext.html" %}
 <form class="panel grid-form" id="search">
 <label>Library<select name="library"><option value="pubmed">PubMed via Europe PMC</option><option value="europe">Europe PMC · all sources</option><option value="trials">ClinicalTrials.gov · trial registrations</option><option value="local">Local research collection</option></select></label>
 <label>Topic keywords<input required name="keywords" maxlength="180" placeholder="phototherapy Nigeria"></label>

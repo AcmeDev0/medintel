@@ -17,8 +17,8 @@
     async function api(path, data) {
         const response = await fetch('/api/' + path, {
             method: data ? 'POST' : 'GET', cache: 'no-store',
-            headers: {'X-API-Key': key, 'Content-Type': 'application/json'},
-            body: data ? JSON.stringify(data) : undefined
+            headers: {'X-API-Key': key, ...(data instanceof FormData ? {} : {'Content-Type': 'application/json'})},
+            body: data instanceof FormData ? data : data ? JSON.stringify(data) : undefined
         });
         const body = await response.json();
         if (!response.ok) throw new Error(typeof body.detail === 'string' ? body.detail : 'Check your keywords and access.');
@@ -32,12 +32,102 @@
         el('login').querySelector('button').disabled = true;
         try {
             const result = await api('projects');
-            for (const project of result.projects) fields.project_id.append(new Option(project.name, project.id));
+            for (const project of result.projects) {
+                fields.project_id.append(new Option(project.name, project.id));
+                el('full-project').append(new Option(project.name, project.id));
+            }
+            if (!result.projects.length) el('index-status').textContent = 'Create or join a project in Evidence Workbench first.';
             el('access').hidden = true;
             el('workspace').hidden = el('lock').hidden = false;
             message('');
         } catch (err) { key = ''; message(err.message); }
         finally { el('login').querySelector('button').disabled = false; }
+    };
+    const project = el('full-project'), upload = el('import-paper'), status = el('index-status');
+    const libraryPath = () => 'discovery/fulltext/' + project.value;
+    async function libraryTask(action) {
+        if (project.disabled || !project.value) return;
+        project.disabled = true;
+        el('index-tools').inert = true;
+        status.textContent = 'Working…';
+        try { await action(); }
+        catch (err) { status.textContent = err.message; }
+        finally { project.disabled = false; el('index-tools').inert = false; }
+    }
+    function clearLibrary() {
+        upload.reset();
+        el('ask-paper').reset();
+        el('papers').replaceChildren();
+        el('passages').replaceChildren();
+        status.textContent = '';
+        el('index-tools').hidden = true;
+    }
+    upload.onreset = () => {
+        upload.elements.previous.value = '';
+        upload.elements.paper_id.readOnly = false;
+        upload.querySelector('button').textContent = 'Index document';
+    };
+    async function refreshLibrary() {
+        clearLibrary();
+        const data = await api(libraryPath());
+        el('index-tools').hidden = false;
+        status.textContent = data.documents.length + ' indexed documents';
+        for (const doc of data.documents) {
+            const row = add(el('papers'), 'article', '');
+            add(row, 'strong', doc.title);
+            add(row, 'p', [doc.id, doc.chunks + ' passages', doc.allow_ai ? 'AI permitted' : 'Local only', doc.rights].join(' · '));
+            const replace = add(row, 'button', 'Replace version', 'secondary');
+            replace.onclick = () => {
+                upload.reset();
+                for (const name of ['title', 'url', 'rights']) upload.elements[name].value = doc[name];
+                upload.elements.previous.value = doc.sha256;
+                upload.elements.paper_id.value = doc.id;
+                upload.elements.paper_id.readOnly = true;
+                upload.querySelector('button').textContent = 'Replace ' + doc.id;
+                upload.scrollIntoView();
+            };
+            const withdraw = add(row, 'button', 'Withdraw', 'quiet');
+            withdraw.onclick = () => {
+                if (!confirm('Remove ' + doc.id + ' from search? Saved review records will remain.')) return;
+                libraryTask(async () => {
+                    await api(libraryPath() + '/withdraw', {id: doc.id, sha256: doc.sha256});
+                    await refreshLibrary();
+                });
+            };
+        }
+    }
+    project.onchange = () => { clearLibrary(); libraryTask(refreshLibrary); };
+    upload.onsubmit = e => {
+        e.preventDefault();
+        const data = new FormData(upload);
+        libraryTask(async () => {
+            const result = await api(libraryPath() + '/documents', data);
+            await refreshLibrary();
+            status.textContent = result.id + (result.changed ? ' indexed' : ' already indexed') + ' · ' + result.chunks + ' passages' +
+                (result.skipped_pages?.length ? ' · No extracted text on pages ' + result.skipped_pages.join(', ') : '');
+        });
+    };
+    el('ask-paper').onsubmit = e => {
+        e.preventDefault();
+        const f = e.target.elements;
+        const box = el('passages');
+        box.replaceChildren();
+        libraryTask(async () => {
+            const result = await api(libraryPath() + '/ask', {query: f.query.value, save: f.save.checked, synthesize: f.synthesize.checked});
+            status.textContent = result.state;
+            if (result.item_id) add(box, 'a', 'Search saved · Open Evidence Workbench').href = '/workbench';
+            for (const claim of result.claims) {
+                add(box, 'p', claim.text);
+                for (const c of claim.citations) add(box, 'blockquote', '“' + c.quote + '” · ' + c.id);
+            }
+            for (const hit of result.hits) {
+                const row = add(box, 'article', '');
+                const link = add(row, 'a', hit.title);
+                link.href = hit.url; link.target = '_blank'; link.rel = 'noopener noreferrer';
+                add(row, 'p', hit.locator + ' · ' + (hit.allow_ai ? 'AI permitted' : 'Local only'), 'muted small');
+                add(row, 'p', hit.text);
+            }
+        });
     };
     const remote = el('notice').textContent;
     fields.library.onchange = () => {

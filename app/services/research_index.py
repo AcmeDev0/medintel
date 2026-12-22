@@ -207,11 +207,16 @@ class ResearchIndex:
         words = re.findall(r"[^\W_]+", query.casefold())
         if not words or not 1 <= limit <= 25:
             raise ValueError("Supply a search phrase and a limit from 1 to 25.")
+        stop = {"a", "an", "and", "are", "as", "at", "by", "do", "does", "for", "from", "how",
+                "in", "is", "of", "on", "or", "the", "to", "was", "were", "what", "which", "with"}
+        keywords = [word for word in words if word not in stop]
+        if not keywords:
+            return []
         with self.connection() as db:
             db.execute("BEGIN")
             if not db.execute("SELECT 1 FROM papers LIMIT 1").fetchone():
                 return []
-            match = " OR ".join(f'"{w}"' for w in dict.fromkeys(words[:64]))
+            match = " OR ".join(f'"{w}"' for w in dict.fromkeys(keywords[:64]))
             lexical = [r[0] for r in db.execute(
                 "SELECT rowid FROM terms WHERE terms MATCH ? ORDER BY bm25(terms,0.25,1),rowid LIMIT 60",
                 (match,))]
@@ -232,7 +237,7 @@ class ResearchIndex:
                     JOIN papers d ON p.paper=d.id WHERE p.id=?""", (i,)).fetchone()
                 meta = json.loads(row["metadata"])
                 tokens = re.findall(r"[^\W_]+", row["body"].casefold())
-                coverage = len(set(words) & set(tokens)) / len(set(words))
+                coverage = len(set(keywords) & set(tokens)) / len(set(keywords))
                 phrase = " " + " ".join(words) + " " in " " + " ".join(tokens) + " "
                 cosine = similarity.get(i)
                 if cosine is None:

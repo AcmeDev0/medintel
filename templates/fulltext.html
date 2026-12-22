@@ -1,0 +1,28 @@
+<details class="panel" id="library-panel">
+  <summary>Project full text · Search inside your papers</summary>
+  <p>Search PDF, text and Markdown passages with a local model. Everyone in this project can read retrieved text. Only the owner can manage documents.</p>
+  <label>Project<select id="full-project"><option value="">Choose a project</option></select></label>
+  <p id="index-status" role="status"></p>
+  <div id="index-tools" hidden>
+    <details><summary>Manage indexed papers</summary>
+      <div id="papers"></div>
+      <form id="import-paper" class="grid-form">
+        <label>Paper ID<input name="paper_id" required pattern="[A-Za-z0-9_\-]{1,80}" placeholder="PMCID or stable local ID"></label>
+        <label>Title<input name="title" required minlength="3" maxlength="300"></label>
+        <label>Original source URL<input type="url" name="url" required></label>
+        <label>Licence or permission reference<input name="rights" required minlength="5" maxlength="500"></label>
+        <label class="wide">Document<input type="file" name="file" accept=".pdf,.txt,.md" required></label>
+        <label class="wide check"><input type="checkbox" name="permitted" required>I can index and share this document with the project. It contains no private patient information.</label>
+        <label class="wide check"><input type="checkbox" name="allow_ai">Allow selected passages to be sent to Gemini when requested by a project member.</label>
+        <input type="hidden" name="previous"><div class="wide actions"><button>Index document</button><button class="quiet" type="reset">Clear form</button></div>
+      </form>
+    </details>
+    <form id="ask-paper">
+      <label>Search within this project<textarea name="query" required minlength="2" maxlength="500" placeholder="Which studies describe problems with unreliable power?"></textarea></label>
+      <label class="check"><input name="synthesize" type="checkbox">Send this question and permitted passages to Gemini for a cited comparison.</label>
+      <label class="check"><input name="save" type="checkbox">Save the search, references and any cited claims for review in this project.</label>
+      <button>Search full text</button>
+    </form>
+    <div id="passages" aria-live="polite"></div>
+  </div>
+</details>

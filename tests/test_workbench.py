@@ -423,3 +423,51 @@ def test_literature_filters_and_excerpt_checks(client, monkeypatch):
         assert "Private material" not in str(result)
         stream.side_effect = httpx.ConnectError("offline")
         assert client.post("/api/discovery/search", json=request).status_code == 503
+
+
+def test_fulltext_permissions_and_review_snapshot(client, monkeypatch, tmp_path):
+    class Model:
+        name = "testing"
+
+        def split(self, text):
+            yield text
+
+        def encode(self, texts):
+            return [[1, 0] for text in texts]
+
+    monkeypatch.setattr(settings, "RESEARCH_INDEX_DIR", str(tmp_path / "index"))
+    monkeypatch.setattr(settings, "GEMINI_API_KEY", "mock-key")
+    monkeypatch.setattr("app.api.fulltext.encoder", lambda _: Model())
+    pid = create(client)["project"]["id"]
+    route = "/api/discovery/fulltext/" + pid
+    editor = account(client, "editor")
+    assert client.get(route, headers=editor).status_code == 404
+    assert client.post("/api/projects/" + pid + "/members",
+                       json={"username": "editor", "access": "editor"}).is_success
+    fields = {"title": "Sample study", "paper_id": "ref1", "url": "https://example.org/paper",
+              "rights": "Synthetic study"}
+    files = {"file": ("test.md", b"Private passage about the sample.", "text/markdown")}
+    assert client.post(route + "/documents", data=fields, files=files).status_code == 422
+    fields["permitted"] = "on"
+    assert client.post(route + "/documents", headers=editor, data=fields, files=files).status_code == 403
+    upload = client.post(route + "/documents", data=fields, files=files)
+    assert upload.is_success, upload.text
+    payload = {"query": "sample", "synthesize": True, "save": True}
+    with patch("app.api.fulltext.generate", return_value=[]) as generate:
+        result = client.post(route + "/ask", headers=editor, json=payload).json()
+        assert result["hits"][0]["page"] == 1
+        generate.assert_not_called()
+        fields.update(paper_id="ref2", allow_ai="on")
+        assert client.post(route + "/documents", data=fields,
+                           files={"file": ("public.txt", b"Public sample text")}).is_success
+        assert client.post(route + "/ask", headers=editor, json=payload).is_success
+        assert [s["id"] for s in generate.call_args.args[1]] == ["ref2"]
+    export = client.get("/api/projects/" + pid + "/export").json()
+    assert export["events"][-1]["after"]["records"][0]["locator"]
+    assert "Private passage" not in str(export)
+    other = create(client)["project"]["id"]
+    assert not client.get("/api/discovery/fulltext/" + other).json()["documents"]
+    version = {"id": "ref1", "sha256": upload.json()["sha256"]}
+    assert client.post(route + "/withdraw", headers=editor, json=version).status_code == 403
+    assert client.post(route + "/withdraw", json=version).is_success
+    assert [d["id"] for d in client.get(route).json()["documents"]] == ["ref2"]
