@@ -3,7 +3,7 @@
 MedIntel connects a reviewed source library to a project's evidence and review history. The broader research library supports the original readiness workbench; it does not turn every scientific paper or foreign guidance document into a Nigerian requirement.
 
 ## Read the code in this order
-
+b
 | File | Question it answers | What to study |
 |---|---|---|
 | `main.py`, `app/main.py` | How does the application start? | Uvicorn, route registration, middleware and templates |
@@ -17,7 +17,7 @@ MedIntel connects a reviewed source library to a project's evidence and review h
 | `app/services/cited_answers.py` | How are invented references rejected? | Structured output validation and exact normalized excerpt matching |
 | `app/source_verification.py` | Does a mapping quote exist on that page? | File identity, page locator and text normalization |
 | `app/workbench.py` | How are project decisions preserved? | Immutable evidence references, transactions, version conflicts and audit events |
-| `app/api/projects.py` | How does the browser access projects? | Shared admin authentication, HTTP errors and CSV/JSON exports |
+| `app/api/projects.py` | How does the browser access projects? | Personal keys, membership checks, HTTP errors and CSV/JSON exports |
 | `static/js/workbench.js`, `static/js/app.js` | How does the UI communicate? | Fetch requests, rendering, source numbers and session state |
 | `tests/` | What behaviour is demonstrated? | Synthetic fixtures, failure cases and mocked provider calls |
 
@@ -91,7 +91,8 @@ The language model is an external service. Approved passage text and questions a
 - A single Python service keeps the pilot understandable and avoids premature distributed infrastructure.
 - Explicit source states allow a large candidate library without granting it authority automatically.
 - Content fingerprints detect file changes; they do not establish authenticity or scientific quality.
-- SQLite provides local persistence; a shared admin key is not individual identity or tenant isolation.
+- SQLite stores individual key digests, project memberships and expert decisions. Project isolation is enforced by the application. The library is shared across this installation.
+- `app/accounts.py` binds the authenticated username to the request. `app/workbench.py` checks membership in each project transaction. `app/api/reviews.py` restricts source decisions to experts, and `app/corpus.py` combines those decisions with the acquisition manifest for indexing, retrieval and mapping verification.
 - Source excerpts make answers inspectable; they do not establish clinical safety, regulatory compliance or scientific validity.
 - Current acquisition is bounded and resumable by catalog IDs. Source monitoring, atomic index releases and robust distributed job control remain future work.
 - Broader corpus coverage does not mean every topic is answer-ready. Expert-approved coverage and measured answer quality are the release gates.

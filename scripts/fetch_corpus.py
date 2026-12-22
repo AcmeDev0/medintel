@@ -8,7 +8,7 @@ import hashlib
 import json
 import re
 import sys
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from urllib.parse import urljoin, urlparse
 from urllib.robotparser import RobotFileParser
@@ -146,7 +146,7 @@ def download_candidate(client: httpx.Client, doc_id: str, url: str) -> dict:
             "sha256": sha256_bytes(data),
             "local_path": str(out_path.relative_to(ROOT)),
             "content_type": ct,
-            "retrieved_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "retrieved_at": datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
             "robots": robot_note,
         }
         if is_pdf:

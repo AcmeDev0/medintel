@@ -169,9 +169,9 @@ class SecurityAPITests(unittest.TestCase):
     def test_checklists_mark_unverified_status(self) -> None:
         res = self.client.get("/api/checklists")
         self.assertEqual(res.status_code, 200)
-        for item in res.json()["checklists"]:
-            self.assertEqual(item["verification_status"], "unverified_placeholder")
-            self.assertIsNone(item["last_verified"])
+        self.assertEqual(res.json()["checklists"], [])
+        self.assertEqual(res.json()["status"], "pending_expert_review")
+        self.assertEqual(self.client.get("/api/checklists/nafdac-drug-registration").status_code, 404)
 
     def test_html_pages_include_dompurify_and_honest_copy(self) -> None:
         for route in ("/", "/chat", "/checklists", "/classify", "/about"):

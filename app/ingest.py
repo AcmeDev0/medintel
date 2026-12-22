@@ -167,12 +167,12 @@ def load_registered_documents() -> list[Document]:
     # This is the bridge from the human-reviewed registry to model retrieval.
     # Approval, unchanged bytes and supported extraction are separate checks.
     # Carry provenance onto every page so each derived chunk remains traceable.
-    from app.corpus import file_hash, read_manifest
+    from app.corpus import file_hash, registry
 
-    manifest = Path(settings.CORPUS_MANIFEST)
+    entries, version = registry()
     root = Path(settings.CORPUS_ROOT)
     documents = []
-    for entry in read_manifest(manifest):
+    for entry in entries:
         path = entry.resolve_file(root)
         if not entry.eligible():
             continue
@@ -188,7 +188,7 @@ def load_registered_documents() -> list[Document]:
             raise ValueError(f"No text extracted from approved source: {entry.doc_id}")
         metadata = entry.model_dump(mode="json", exclude_none=True)
         metadata.pop("local_path")
-        metadata["manifest_hash"] = file_hash(manifest)
+        metadata["manifest_hash"] = version
         for page in pages:
             page.metadata.update(metadata)
         documents.extend(pages)

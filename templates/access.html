@@ -1,0 +1,44 @@
+<section class="panel">
+  <strong id="signed-in"></strong>
+  <details id="account-tools" hidden>
+    <summary>Manage individual access</summary>
+    <p>Create one account per person. Verify qualifications before selecting expert. Source experts can review the entire source library. Research reviewers appraise searches in their own or shared projects. A replacement key immediately invalidates the old one and restores a disabled account.</p>
+    <form id="account-form" class="grid-form">
+      <label>Username<input name="username" pattern="[a-z][a-z0-9_\-]{2,49}" required placeholder="e.g. ada_okeke"></label>
+      <label>Action<select name="action"><option value="create">Create account</option><option value="rotate">Replace key or reactivate</option><option value="disable">Disable access</option></select></label>
+      <label>Role for new account<select name="role"><option value="researcher">Researcher</option><option value="research_reviewer">Research reviewer · invited projects only</option><option value="expert">Source expert · entire library</option></select></label>
+      <button>Apply account change</button>
+    </form>
+    <p class="notice" id="issued-key" hidden></p>
+    <button type="button" class="quiet" id="hide-key">Clear displayed key</button>
+  </details>
+  <details id="expert-tools" hidden>
+    <summary>Expert source validation</summary>
+    <p>Compare the registered copy with the publisher’s original. Check jurisdiction, current version, supersession, effective date and rights for indexing and external processing.</p>
+    <button type="button" id="refresh-queue">Load or refresh review queue</button>
+    <div id="review-queue" hidden>
+      <label>Review collection<select id="review-batch">
+        <option value="pilot">Pilot 01 · Nigerian health AI</option>
+        <option value="all">Full registry</option>
+      </select></label>
+      <p id="review-count" aria-live="polite"></p>
+      <label>Filter by title, authority, jurisdiction, specialty or review state<input type="search" id="review-search"></label>
+      <label>Source<select id="review-doc"></select></label>
+      <div id="review-context"></div>
+      <form id="preview-form"><label>Registered page<input type="number" min="1" max="10000" name="page" value="1" required></label>
+        <button class="secondary">Inspect page text</button><pre id="page-text"></pre>
+      </form>
+      <form id="source-review-form" class="grid-form">
+        <label>Decision<select name="decision"><option value="pending">Return to pending</option><option value="rejected">Reject</option><option value="verified">Verify for indexing</option></select></label>
+        <label>Document status<select name="status"><option value="unknown">Unknown</option><option value="published">Published reference</option><option value="in_force">In force</option><option value="draft">Draft</option><option value="superseded">Superseded</option></select></label>
+        <label>Effective date if applicable<input type="date" name="effective_date"></label>
+        <label>Reuse terms or unresolved restriction<input name="rights" required minlength="5" maxlength="500"></label>
+        <label class="wide">Rationale and supporting section or publisher reference<textarea name="rationale" required minlength="20" maxlength="2000"></textarea></label>
+        <label class="wide check"><input type="checkbox" name="original_checked">I checked the original, identity and jurisdiction.</label>
+        <label class="wide check"><input type="checkbox" name="currency_checked">I verified current status and dates.</label>
+        <label class="wide check"><input type="checkbox" name="reuse_confirmed">Reuse and provider processing are permitted.</label>
+        <div class="wide"><button>Record source decision</button></div>
+      </form>
+    </div>
+  </details>
+</section>

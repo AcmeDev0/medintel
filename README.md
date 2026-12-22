@@ -8,6 +8,32 @@ The first pilot targets **health-AI startups and research labs**. See the [proje
 
 **From sources to evidence.** The broader library now includes health AI, device software, computational modelling, clinical research and pharmaceutical research methods. This extends source coverage while preserving the Nigerian evidence-readiness pilot. Start studying the implementation with the [architecture and code guide](docs/ARCHITECTURE_AND_CODE_GUIDE.md), including system diagrams, then the [working brand foundation](docs/BRAND_FOUNDATION.md).
 
+## Two workspaces
+
+Open [Research Explorer](docs/RESEARCH_EXPLORER.md) at `/research` to compare literature and trial records. Select a project to send a search for appraisal in Evidence Workbench at `/workbench`. The research reviewer role can appraise searches in joined projects without source registry privileges.
+
+## Expert review pilot 01
+
+The current registry contains 146 candidates, including the dedicated NAFDAC SaMD guideline. Open **Expert source validation** with an expert key to see the 17 selected records. See the [reviewer brief and invitation](docs/PILOT_BRIEF.md) and [source register](docs/PILOT_SOURCES.md). The selection is pinned to specific document hashes. Two records are held for clarification. All decisions remain human work.
+
+## Local research pilot
+
+See the [full system design and implementation sequence](docs/SYSTEM_DESIGN.md) for the architecture, review flow and pending work. The old checklist endpoints now withhold all placeholder workflows pending expert review.
+
+Open the workbench, start a synthetic example and choose **Local research → Browse studies**. Search for `Imaging Oyo` to narrow the coverage table to one fictional study. Choose an item, enter a recorder and rationale and select **Attach as background**. Expand the reference in the matrix or export CSV/JSON. The item still needs its own evidence. Links are historical snapshots and remain in the audit record even after collection replacement.
+
+The [example collection](app/example_research.json) defines the JSON format. For a permitted local pilot, set `RESEARCH_COLLECTION=./data/research.json` in the local environment and restart. Use unique IDs and URLs, record the actual study site (or “Unknown”), omit unavailable abstracts, and set the synthetic flag accurately. The collection is limited to 500 records and 5 MB. All workspace members receive the whole collection for browser filtering. Only use material cleared for that display and permanent metadata export. Permission fields are curator declarations. Abstract text is excluded from the automatic snapshot. The catalogue never enters Ask or the embedding service.
+
+### Evaluate reviewed answers
+
+Create a private JSON array in `data/cases.json`. Each entry needs a unique ID, question, reviewer, expected abstention and expected document IDs. Optional fields are `topic` and `jurisdiction`. Example format for a synthetic abstention case follows.
+
+```json
+[{"id":"demo","question":"What is the fee for a fictional device?","reviewer":"Synthetic example","expect_abstention":true,"expected_documents":[]}]
+```
+
+For answerable questions supply the actual supporting manifest IDs and set `expect_abstention` to false. Run `python -m scripts.evaluate_answers data/cases.json data/run-01.json` from the checkout. Eligible sources can trigger paid provider calls. Use cleared questions only. The report saves full answers, document differences, timing, version hashes and abstention errors. A reviewer must still check each claim against the cited passage. Keep reports private.
+
 ## Quick Start (Linux / macOS / Windows)
 
 ```bash
@@ -47,7 +73,7 @@ Chat supports optional exact `jurisdiction` and `topic` filters, also available 
 
 Generated answers require structured claims with numbered sources and excerpts matched against retrieved passages. Invalid citations cause abstention. This checks quotation existence, not semantic support or regulatory applicability; qualified review and a measured answer benchmark remain necessary.
 
-`corpus/manifest.csv` records source URLs and hashes; raw files are excluded from Git. Paths are relative to `CORPUS_ROOT`. Inspect the original source and confirm content, currency, status, jurisdiction and reuse permissions before changing a row to `review_status=verified`; record `reviewed_by` and `last_verified`. Use `published` for published reference/guidance material and `in_force` only when its legal status and `effective_date` have been verified. Draft, superseded, future-dated and unknown-status sources are excluded from answers.
+`corpus/manifest.csv` records source URLs and hashes; raw files are excluded from Git. Paths are relative to `CORPUS_ROOT`. Keep new CSV entries pending. The authenticated workflow stores source decisions separately in SQLite. Pre-existing verified CSV rows remain trusted inputs, so limit filesystem write access to maintainers. Use `published` for published reference/guidance material and `in_force` only when its legal status and `effective_date` have been verified. Draft, superseded, future-dated and unknown-status sources are excluded from answers.
 
 Run `python -m app.corpus` to check file integrity, then `python -m app.ingest` to rebuild the index. Ingestion makes embedding-provider calls. A manifest change invalidates prior indexed evidence until re-indexing. Unregistered files in `data/documents/` remain unreviewed and are excluded from answers. Do not approve a file solely to make the demo answer.
 
@@ -55,20 +81,31 @@ For containers, mount approved raw files and a writable persistent index; config
 
 ## Evidence workbench
 
-Open `/workbench` and enter the installation's `ADMIN_API_KEY`. The key is held in browser memory only; locking or reloading clears it. All project reads, writes and exports require that key. This is a **single trusted workspace**, not a multi-tenant hosted service. Everyone with the key can access all projects.
+Open `/workbench` with your individual access key. Lock or reload to clear the active credential. Each named user sees only projects they own or have joined. The source library and permitted research catalogue remain installation-wide.
+
+### Set up accounts and sharing
+
+1. Stop the old server and back up the database before upgrading. If the old administrator key was shared, replace it with a private random `ADMIN_API_KEY` before inviting users. Restart the service.
+2. Sign in with the administrator key and expand **Manage individual access**. Enter a permanent username using 3–50 lowercase letters, digits, underscores or hyphens, starting with a letter. Choose **Researcher**, **Research reviewer** or, after independently checking qualifications, **Source expert**. Select **Apply account change**. Copy the displayed key once, deliver it privately and clear it. The database stores only its digest.
+3. Use **Disable access** to revoke a key or **Replace key or reactivate** to issue a replacement for the same person. Keys have no automatic expiry. Replacement preserves project access and the account role. Never recycle an account for someone else. Administrators can reset credentials and are trusted operators.
+4. Sign in with a personal key to create private projects. Under **Project access**, owners grant editing and export access or remove a named member. Editors can record project decisions. Only owners manage access. The project profile's owner label is descriptive and cannot grant access.
+5. Existing projects migrate to `legacy-admin`. The administrator can assign each to a personal account using **Assign legacy project and give up access**. This removes the administrator's membership and reloads the workbench. Existing project records and declared audit names remain intact.
+6. Source experts use **Expert source validation** independently of project membership. Follow the [review procedure](docs/CORPUS_REVIEW_GUIDE.md). The API accepts personal keys via `X-API-Key` or bearer authentication. Use HTTPS outside loopback. Never put keys in URLs.
+
+### Prepare a project
 
 1. Create a project with its intended use, clinical role, users, population, owner and version, or start the synthetic example.
 2. Register non-patient evidence references with document versions and optional SHA-256 hashes. References are stored as text, never fetched or uploaded.
-3. Link references to review items and record a reviewer name and rationale. Acceptance requires evidence; not-applicable decisions require a rationale. Reviewer names are self-reported in this pilot.
+3. Link references to review items and record a reviewer name and rationale. Acceptance requires evidence; not-applicable decisions require a rationale. Named accounts use their authenticated username. Legacy administrator entries retain declared names.
 4. Add optional source mapping proposals using a corpus document, explicit PDF page number (text files use page 1), clause label and an excerpt of at most 25 words.
 5. Select **Check & review source**. The service checks file integrity and looks for the excerpt on that page, normalizing Unicode and whitespace only. Acceptance is blocked unless the exact excerpt matches and the source document is currently eligible in the reviewed registry. A reviewer must separately record applicability to this project/jurisdiction and a rationale. Rejection is available even when verification fails.
 6. Export a CSV matrix or a JSON review record including the audit history and source snapshots. CSV formula-like cells are escaped for spreadsheet use. Changed source manifests or lost eligibility flag accepted mappings as needing re-review while retaining historical decisions.
 
-Quote matching establishes text location only, not legal applicability or entailment. Reviewer identities remain self-reported in this local pilot. Source approval does not accept the project's evidence, and it does not change chat generation. PDFs must contain extractable text; encrypted, unsupported, over-20-MB or unreadable sources fail closed. For old mappings without an explicit page or mappings whose source changed, add a replacement review item and record why the previous mapping is rejected.
+Quote matching establishes text location only, not legal applicability or entailment. Source approval is separate from project acceptance. Rebuild the index after registry decisions. PDFs must contain extractable text; encrypted, unsupported, over-20-MB or unreadable sources fail closed. For old mappings without an explicit page or mappings whose source changed, add a replacement review item and record why the previous mapping is rejected.
 
 The six starter prompts are engineering planning aids, not a verified regulatory checklist. Project profiles and evidence references are immutable in this slice: create a new project for a changed product scope and a new evidence reference for each revision. Review decisions can be revised with history retained; stale writes return HTTP 409.
 
-Records live in `WORKBENCH_DB` (default `data/workbench.sqlite3`, ignored by Git). Schema version 1 is initialized transactionally on first use. For a local backup, stop the application and copy the database to a protected location; restore while stopped. The container's existing `/app/data` volume covers the default database. A production deployment still requires individual identities, tenant boundaries, a backup/restore drill and data-handling controls.
+Records live in `WORKBENCH_DB` (default `data/workbench.sqlite3`, ignored by Git). First workbench access transactionally upgrades version 1 to version 2, including accounts, membership and source decisions. For a local backup, stop the application and copy the database to a protected location; restore while stopped. The container's existing `/app/data` volume covers the default database. A production deployment still requires institutional identity controls, tenant boundaries, a backup/restore drill and data-handling controls.
 
 ## Development checks
 

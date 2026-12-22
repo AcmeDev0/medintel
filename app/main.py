@@ -14,8 +14,11 @@ from fastapi.templating import Jinja2Templates
 from app.api.chat import router as chat_router
 from app.api.checklists import router as checklist_router
 from app.api.classify import router as classify_router
+from app.api.discovery import router as discovery_router
 from app.api.documents import router as documents_router
+from app.api.fulltext import router as fulltext_router
 from app.api.projects import router as projects_router
+from app.api.reviews import router as review_router
 from app.config import BASE_DIR, settings
 
 logging.basicConfig(
@@ -48,7 +51,7 @@ async def add_security_headers(request: Request, call_next):
     response.headers.setdefault("X-Content-Type-Options", "nosniff")
     response.headers.setdefault("X-Frame-Options", "DENY")
     response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
-    if request.url.path.startswith("/api/projects"):
+    if request.url.path.startswith(("/api/projects", "/api/source-reviews", "/api/discovery")):
         response.headers["Cache-Control"] = "no-store"
     return response
 
@@ -82,7 +85,17 @@ app.include_router(chat_router, prefix="/api", tags=["Chat"])
 app.include_router(checklist_router, prefix="/api", tags=["Checklists"])
 app.include_router(classify_router, prefix="/api", tags=["Classification"])
 app.include_router(documents_router, prefix="/api", tags=["Documents"])
+app.include_router(review_router, prefix="/api", tags=["Expert review"])
 app.include_router(projects_router, prefix="/api", tags=["Workbench"])
+
+
+app.include_router(fulltext_router, prefix="/api", tags=["Full-text research"])
+app.include_router(discovery_router, prefix="/api", tags=["Research discovery"])
+
+
+@app.get("/research", response_class=HTMLResponse)
+async def discovery_page(request: Request):
+    return templates.TemplateResponse(request, "research.html")
 
 
 # --- Page Routes ---

@@ -51,6 +51,9 @@ class Settings(BaseSettings):
     DOCS_DIR: str = str(BASE_DIR / "data" / "documents")
     CORPUS_ROOT: str = str(BASE_DIR / "corpus")
     CORPUS_MANIFEST: str = str(BASE_DIR / "corpus" / "manifest.csv")
+    RESEARCH_INDEX_DIR: str = str(BASE_DIR / "data" / "research-index")
+    RESEARCH_MODEL_DIR: str = str(BASE_DIR / "data" / "research-model")
+    RESEARCH_COLLECTION: str = str(BASE_DIR / "app" / "example_research.json")
     WORKBENCH_DB: str = str(BASE_DIR / "data" / "workbench.sqlite3")
     ALLOW_BUILTIN_DEMO_CORPUS: bool = False
 

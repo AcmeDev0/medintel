@@ -1,0 +1,11 @@
+{
+  "name": "Device research demonstration",
+  "permission_reference": "Fictional training records",
+  "permitted_use": "local_display_and_metadata_export",
+  "synthetic": true,
+  "records": [
+    {"id":"demo-1","title":"Power interruptions during phototherapy bench tests","site":"Oyo","year":2024,"institution":"Example Institute","method":"Bench study","topic":"Phototherapy","url":"https://example.org/demo-1","abstract":"Fictional example describing a comparison of power supply conditions. No real measurements are reported."},
+    {"id":"demo-2","title":"Phototherapy equipment maintenance survey","site":"Lagos","year":2025,"institution":"Example Institute","method":"Survey","topic":"Phototherapy","url":"https://example.org/demo-2"},
+    {"id":"demo-3","title":"Prototype imaging workflow for a research laboratory","site":"Oyo","year":2025,"institution":"Example College","method":"Simulation","topic":"Imaging","url":"https://example.org/demo-3"}
+  ]
+}

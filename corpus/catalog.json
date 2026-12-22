@@ -1,5 +1,16 @@
 [
   {
+    "doc_id": "nafdac_samd_2024",
+    "title": "Guidelines for Registration of Software as a Medical Device (SaMD) in Nigeria",
+    "url": "https://nafdac.gov.ng/wp-content/uploads/Files/Resources/Guidelines/DR_And_R_Guidelines/Guidelines-for-Registration-of-Software-as-a-Medical-Device-SaMD-in-Nigeria.pdf",
+    "authority": "NAFDAC",
+    "jurisdiction": "Nigeria",
+    "topics": "samd;registration;software",
+    "document_type": "guidance",
+    "reported_status": "unconfirmed",
+    "review_priority": "high"
+  },
+  {
     "doc_id": "nafdac_pmpf_2026",
     "title": "NAFDAC Guidelines for Post-Market Performance Follow-up (PMPF) for Medical Devices including IVDs",
     "url": "https://nafdac.gov.ng/wp-content/uploads/Files/Resources/Guidelines/Pharmacovigilance/2026/NAFDAC-Guidelines-for-Post-Market-Performance-Follow-up-PMPF-for-Medical-Devices-including-IVDs.pdf",

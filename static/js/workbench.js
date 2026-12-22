@@ -62,7 +62,75 @@
             list.append(button);
         });
     }
+    let collection;
+    function clearResearch() {
+        collection = null;
+        el('research-browser').hidden = true;
+        el('study-search').value = '';
+        el('study-form').reset();
+        for (const id of ['coverage', 'study-choice', 'study-item', 'study-detail', 'study-count', 'collection-name']) {
+            el(id).replaceChildren();
+        }
+    }
+    function describeStudy() {
+        const record = collection.records.find(s => s.id === el('study-choice').value);
+        const detail = el('study-detail');
+        detail.replaceChildren();
+        if (!record) return;
+        detail.append(node('strong', record.title),
+            node('p', [record.institution, record.site, record.year, record.method, record.access].join(' · ')),
+            node('p', record.abstract || 'No abstract available.'));
+        const link = node('a', record.url);
+        link.href = record.url;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        detail.append(link);
+    }
+    function filterStudies() {
+        const terms = el('study-search').value.toLowerCase().trim().split(/\s+/);
+        const matches = collection.records.filter(s => {
+            const text = [s.title, s.abstract, s.topic, s.site, s.year, s.institution, s.method].join(' ').toLowerCase();
+            return terms.every(term => text.includes(term));
+        });
+        el('study-count').textContent = matches.length + ' of ' + collection.records.length + ' records' +
+            (state.project.items.length ? '' : ' · Create a review item to attach a study.');
+        const groups = new Map();
+        const list = el('study-choice');
+        list.replaceChildren();
+        for (const record of matches) {
+            const key = JSON.stringify([record.site, record.topic, record.year, record.method]);
+            groups.set(key, (groups.get(key) || 0) + 1);
+            list.append(new Option(record.title, record.id));
+        }
+        const table = el('coverage');
+        table.replaceChildren();
+        for (const [key, count] of groups) {
+            const row = node('tr');
+            for (const value of [...JSON.parse(key), count]) row.append(node('td', value));
+            table.append(row);
+        }
+        el('study-form').hidden = !matches.length;
+        describeStudy();
+    }
+    el('load-studies').addEventListener('click', () => perform(async () => {
+        clearResearch();
+        collection = await api('/projects/research/catalogue');
+        el('collection-name').textContent = (collection.synthetic ? 'Synthetic examples · ' : '') + collection.name;
+        for (const item of state.project.items) el('study-item').append(new Option(item.title, item.id));
+        el('research-browser').hidden = false;
+        filterStudies();
+    }));
+    el('study-search').addEventListener('input', filterStudies);
+    el('study-choice').addEventListener('change', describeStudy);
+    onForm('study-form', async form => {
+        const { item, ...data } = formData(form);
+        const id = state.project.project.id;
+        await api('/projects/' + id + '/items/' + item + '/research', { ...data, revision: collection.revision });
+        await openProject(id);
+        feedback('Research attached as background. The evidence decision is unchanged.');
+    });
     async function openProject(id) {
+        clearResearch();
         state.project = await api(`/projects/${id}`);
         state.decision = null;
         state.mapping = null;
@@ -73,7 +141,11 @@
         await refreshProjects();
     }
     function renderProject() {
-        const { project, items, evidence, summary, events } = state.project;
+        const { project, items, evidence, summary, events, members } = state.project;
+        el('members').textContent = members.map(m => m.username + ' (' + m.access + ')').join(', ');
+        el('membership-form').hidden = !members.some(m => m.username === state.user.username && m.access === 'owner');
+        el('membership-form').reset();
+        el('assign-owner').disabled = state.user.role !== 'admin';
         el('project-title').textContent = project.name;
         el('project-meta').textContent = `${project.jurisdiction} · ${project.product_version} · ${project.owner}`;
         el('project-use').textContent = project.intended_use;
@@ -90,6 +162,7 @@
             const row = node('tr'); const cell = node('td', 'No review items yet. Add a planning prompt or proposed source mapping.');
             cell.colSpan = 4; row.append(cell); el('matrix').append(row);
         }
+        const searches = new Map(events.filter(e => e.action === 'literature_search').map(e => [e.after.item_id, e.after]));
         items.forEach(item => {
             const row = node('tr');
             const description = node('td');
@@ -111,6 +184,53 @@
                 check.addEventListener('click', () => perform(() => showMapping(item)));
                 description.append(check);
             } else description.append(node('p', 'Planning prompt · no verified regulatory source', 'muted'));
+            const search = searches.get(item.id);
+            if (search) {
+                const info = node('details');
+                info.append(node('summary', 'Inspect literature search · ' + search.sample + ' sampled'),
+                    node('p', [search.library, search.at, search.query, search.question].join(' · ')),
+                    node('p', search.embedding ? 'Retrieved passages · ' + search.embedding : search.abstracts + ' available abstracts. Limited sample only.'));
+                if (search.focus) info.append(node('p', search.mentions + ' mention “' + search.focus + '”. Verify other terms and sources.'));
+                for (const claim of search.claims) {
+                    info.append(node('p', claim.text));
+                    for (const c of claim.citations) info.append(node('p', c.id + ' · “' + c.quote + '”'));
+                }
+                for (const record of search.records) info.append(node('p', [record.locator || record.id, record.title, record.url, record.excluded ? 'Excluded' : ''].join(' · ')));
+                const reviews = events.filter(e => e.action === 'literature_appraisal' && e.after.item_id === item.id);
+                info.append(node('strong', reviews.length ? 'Research appraisals' : 'Research appraisal pending'));
+                for (const review of reviews) info.append(node('p', [review.actor, review.at,
+                    review.after.decision.replaceAll('_', ' '), review.after.rationale].join(' · ')));
+                if (['expert', 'research_reviewer'].includes(state.user.role)) {
+                    const form = node('form');
+                    const choice = node('select');
+                    choice.setAttribute('aria-label', 'Research appraisal');
+                    choice.append(new Option('Broaden the search', 'broaden_search'), new Option('Worth investigating', 'investigate'),
+                        new Option('Gap unsupported', 'unsupported'));
+                    const reason = node('textarea');
+                    reason.required = true; reason.minLength = 20; reason.maxLength = 2000;
+                    reason.placeholder = 'Explain coverage limits, supporting studies and next searches.';
+                    reason.setAttribute('aria-label', 'Appraisal rationale');
+                    form.append(choice, reason, node('button', 'Record research appraisal'));
+                    form.onsubmit = e => {
+                        e.preventDefault();
+                        perform(async () => {
+                            await api('/discovery/' + project.id + '/' + item.id + '/appraisals',
+                                { decision: choice.value, rationale: reason.value });
+                            await openProject(project.id);
+                            feedback('Appraisal saved separately from the evidence decision.');
+                        });
+                    };
+                    info.append(form);
+                }
+                description.append(info);
+            }
+            for (const study of item.research) {
+                const context = node('details');
+                context.append(node('summary', (study.synthetic ? 'Synthetic background · ' : 'Research background · ') + study.title),
+                    node('p', [study.collection, study.institution, study.site, study.year, study.access].join(' · ')),
+                    node('p', study.url), node('p', study.rationale));
+                description.append(context);
+            }
             const refs = node('td');
             item.evidence_ids.forEach(id => refs.append(node('p', `${inventory.get(id)?.title ?? 'Unavailable'} · ${inventory.get(id)?.version ?? ''}`)));
             if (!item.evidence_ids.length) refs.append(node('span', 'No evidence linked', 'muted'));
@@ -153,7 +273,7 @@
         el('decision-title').textContent = `Review: ${item.title}`;
         const form = el('decision-form');
         form.elements.status.value = item.status;
-        form.elements.reviewer.value = item.reviewer;
+        form.elements.reviewer.value = form.elements.reviewer.readOnly ? state.user.username : item.reviewer;
         form.elements.rationale.value = item.rationale;
         el('evidence-choices').replaceChildren();
         if (!state.project.evidence.length) el('evidence-choices').append(node('p', 'Register an evidence reference below before selecting evidence supplied, under review or reviewer accepted.', 'muted'));
@@ -167,9 +287,122 @@
         el('decision-panel').scrollIntoView({ behavior: 'smooth', block: 'start' });
         form.elements.status.focus({ preventScroll: true });
     }
+    onForm('account-form', async form => {
+        const { action, username, role } = formData(form);
+        const create = action === 'create';
+        el('issued-key').textContent = '';
+        const result = await api('/projects/accounts' + (create ? '' : '/' + action), create ? { username, role } : { username });
+        el('issued-key').hidden = false;
+        el('issued-key').textContent = result.key ? username + ' · Copy once and deliver privately: ' + result.key : username + ' disabled.';
+        form.reset();
+    });
+    el('hide-key').onclick = () => { el('issued-key').textContent = ''; el('issued-key').hidden = true; };
+    onForm('membership-form', async form => {
+        const id = state.project.project.id;
+        const data = formData(form);
+        await api('/projects/' + id + '/members', data);
+        if (data.access === 'owner') {
+            location.reload();
+            return;
+        }
+        await openProject(id);
+        feedback('Project access updated.');
+    });
+    let queue;
+    function displaySource() {
+        const doc = queue.documents.find(d => d.doc_id === el('review-doc').value);
+        const form = el('source-review-form');
+        form.reset();
+        form.hidden = !doc;
+        el('preview-form').hidden = !doc;
+        el('preview-form').reset();
+        el('page-text').textContent = '';
+        const info = el('review-context');
+        info.replaceChildren();
+        if (!doc) { info.textContent = 'No matching sources.'; return; }
+        const publisher = node('a', doc.title);
+        publisher.href = doc.url;
+        publisher.target = '_blank';
+        publisher.rel = 'noopener noreferrer';
+        info.append(publisher, node('p', [doc.authority, doc.jurisdiction, doc.review_status, doc.status, doc.reported_status].join(' · ')),
+            node('p', 'File integrity: ' + doc.integrity + ' · ' + (doc.supported_format ? 'Supported format' : 'Unsupported format')),
+            node('p', 'SHA-256: ' + doc.sha256, 'small'), node('p', doc.licence_note));
+        const brief = doc.pilot;
+        form.elements.decision.querySelector('option[value=verified]').disabled = Boolean(brief?.hold);
+        if (brief) {
+            info.append(node('strong', 'Pilot 01 · ' + brief.lead + ' lead · ' + brief.second + ' second reader'),
+                node('p', 'Start with PDF pages ' + brief.pages + ' of ' + brief.page_count + '. ' + brief.question));
+            if (brief.number > 12) info.append(node('p', 'US reference only. Identify transferable methods and limits for Nigeria.', 'notice'));
+            if (brief.hold) info.append(node('p', 'Verification on hold. ' + brief.hold, 'notice'));
+            el('preview-form').elements.page.value = parseInt(brief.pages, 10);
+        }
+        form.elements.status.value = doc.status;
+        form.elements.effective_date.value = doc.effective_date || '';
+        for (const review of doc.history) info.append(node('p', [review.at, review.fields.reviewed_by, review.decision, review.status, review.rationale, review.rights].join(' · ')));
+    }
+    function filterQueue() {
+        const query = el('review-search').value.trim().toLowerCase();
+        const list = el('review-doc');
+        list.replaceChildren();
+        const pilot = el('review-batch').value === 'pilot';
+        const docs = pilot ? queue.documents.filter(d => d.pilot).sort((a, b) => a.pilot.number - b.pilot.number) : queue.documents;
+        for (const doc of docs) {
+            const b = doc.pilot;
+            const terms = [doc.doc_id, doc.title, doc.authority, doc.jurisdiction, doc.review_status, b?.lead, b?.second, b?.name];
+            if (terms.join(' ').toLowerCase().includes(query)) {
+                const label = b ? String(b.number).padStart(2, '0') + ' · ' + b.name + (b.hold ? ' · HOLD' : '') : doc.title;
+                list.append(new Option(doc.review_status + ' · ' + label, doc.doc_id));
+            }
+        }
+        el('review-count').textContent = list.length + ' of ' + docs.length + ' sources' +
+            (pilot ? ' · ' + docs.filter(d => d.review_status === 'pending').length + ' pending · ' +
+                docs.filter(d => d.pilot.hold).length + ' on hold' : '');
+        displaySource();
+    }
+    async function loadQueue() {
+        const initial = !queue;
+        queue = await api('/source-reviews');
+        if (initial) el('review-batch').value = queue.documents.some(d => d.pilot) ? 'pilot' : 'all';
+        el('review-queue').hidden = false;
+        filterQueue();
+    }
+    el('refresh-queue').onclick = () => perform(loadQueue);
+    el('review-batch').onchange = filterQueue;
+    el('review-search').oninput = filterQueue;
+    el('review-doc').onchange = displaySource;
+    onForm('preview-form', async form => {
+        const doc = el('review-doc').value;
+        el('page-text').textContent = '';
+        const result = await api('/source-reviews/' + doc + '/page?revision=' + queue.revision + '&page=' + formData(form).page);
+        if (el('review-doc').value === doc) el('page-text').textContent =
+            'Page ' + result.page + ' of ' + result.pages + (result.truncated ? ' · truncated' : '') + '\n' + (result.text || 'No extractable text.');
+    });
+    onForm('source-review-form', async form => {
+        const data = formData(form);
+        data.revision = queue.revision;
+        data.effective_date ||= null;
+        for (const name of ['original_checked', 'currency_checked', 'reuse_confirmed']) data[name] = form.elements[name].checked;
+        await api('/source-reviews/' + el('review-doc').value, data);
+        el('review-queue').hidden = true;
+        await loadQueue();
+        el('source-select').replaceChildren(new Option('Planning prompt — no source', ''));
+        for (const doc of queue.documents) el('source-select').append(new Option(doc.title + ' (' + doc.review_status + ')', doc.doc_id));
+        if (state.project) await openProject(state.project.project.id);
+        feedback('Source decision saved. Rebuild the index before using updated sources in Ask.');
+    });
     onForm('unlock-form', async form => {
         state.key = el('access-key').value.trim(); state.session++;
         try {
+            state.user = await api('/projects/me');
+            el('signed-in').textContent = state.user.username + ' · ' + state.user.role;
+            el('account-tools').hidden = state.user.role !== 'admin';
+            el('expert-tools').hidden = state.user.role !== 'expert';
+            for (const field of ['decision-form', 'mapping-form', 'study-form']) {
+                const input = el(field).querySelector('[name=reviewer], [name=recorder]');
+                input.readOnly = state.user.role !== 'admin';
+                input.defaultValue = input.readOnly ? state.user.username : '';
+                input.value = input.defaultValue;
+            }
             await refreshProjects();
             const corpus = await api('/corpus');
             el('source-select').replaceChildren(new Option('Planning prompt — no source', ''));
@@ -179,6 +412,12 @@
         finally { form.reset(); }
     });
     el('lock').addEventListener('click', () => {
+        clearResearch();
+        state.user = null;
+        queue = null;
+        for (const id of ['review-count', 'page-text', 'issued-key', 'signed-in', 'members', 'review-context', 'review-doc', 'mapping-title', 'mapping-check']) el(id).replaceChildren();
+        el('review-queue').hidden = true;
+        el('account-tools').open = el('expert-tools').open = false;
         state.key = ''; state.project = null; state.decision = null; state.mapping = null; state.session++;
         ['project-list', 'matrix', 'evidence-list', 'event-list', 'evidence-choices', 'summary'].forEach(id => el(id).replaceChildren());
         ['project-title', 'project-meta', 'project-use', 'project-context', 'decision-title'].forEach(id => { el(id).textContent = ''; });

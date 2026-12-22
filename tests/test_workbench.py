@@ -91,7 +91,7 @@ def test_workflow_persists_and_exports_complete_history(client):
     assert audit["actor_assurance"] == "self_reported_admin_workspace"
     assert "test-admin-secret-key" not in str(exported)
     with sqlite3.connect(settings.WORKBENCH_DB) as db:
-        assert db.execute("PRAGMA user_version").fetchone()[0] == 1
+        assert db.execute("PRAGMA user_version").fetchone()[0] == 2
 
 
 @pytest.mark.parametrize("status", ["evidence_supplied", "under_review", "reviewer_accepted"])
@@ -193,3 +193,233 @@ def test_audit_failure_rolls_back_project_creation(client):
     with patch("app.workbench.event", side_effect=ValueError("synthetic audit failure")):
         assert client.post("/api/projects", json=PROJECT).status_code == 422
     assert client.get("/api/projects").json()["projects"] == []
+
+
+def test_research_background_is_scoped_and_cannot_satisfy_evidence(client, monkeypatch):
+    monkeypatch.setattr(settings, "RESEARCH_COLLECTION", str(Path("app/example_research.json")))
+    route = "/api/projects/research/catalogue"
+    assert client.get(route, headers={"X-API-Key": "wrong"}).status_code == 401
+    catalogue = client.get(route)
+    assert catalogue.headers["cache-control"] == "no-store"
+    data = catalogue.json()
+    assert data["synthetic"] and data["records"][1]["access"] == "metadata only"
+    project = create(client)
+    base = "/api/projects/" + project["project"]["id"]
+    tail = "/items/" + project["items"][0]["id"] + "/research"
+    payload = {"study_id": "demo-1", "revision": data["revision"],
+               "recorder": "Test user", "rationale": "Investigate power supply limitations."}
+    other = create(client)["project"]["id"]
+    assert client.post("/api/projects/" + other + tail, json=payload).status_code == 404
+    assert client.post(base + tail, json={**payload, "revision": "0"*64}).status_code == 409
+    assert client.post(base + tail, json={**payload, "study_id": "unknown"}).status_code == 404
+    assert client.post(base + tail, json=payload).status_code == 201
+    assert client.post(base + tail, json=payload).status_code == 409
+    record = client.get(base + "/export").json()
+    assert record["summary"] == project["summary"]
+    assert record["evidence"] == []
+    study = record["items"][0]["research"][0]
+    assert study == record["events"][-1]["after"]
+    assert "abstract" not in study and study["synthetic"]
+    assert "demo-1" in client.get(base + "/export?format=csv").text
+    assert decide(client, record, status="reviewer_accepted").status_code == 422
+
+
+def test_invalid_collection_does_not_disable_workbench(client, tmp_path, monkeypatch):
+    import json
+
+    path = tmp_path / "collection.json"
+    monkeypatch.setattr(settings, "RESEARCH_COLLECTION", str(path))
+    route = "/api/projects/research/catalogue"
+    assert client.get(route).status_code == 503
+    data = json.loads(Path("app/example_research.json").read_text())
+    data["records"].append(data["records"][0])
+    path.write_text(json.dumps(data))
+    assert client.get(route).status_code == 503
+    data["records"].pop()
+    data.pop("permission_reference")
+    path.write_text(json.dumps(data))
+    assert client.get(route).status_code == 503
+    assert create(client)["items"]
+
+
+def account(client, username, role="researcher"):
+    response = client.post("/api/projects/accounts", json={"username": username, "role": role})
+    assert response.status_code == 201
+    assert response.headers["cache-control"] == "no-store"
+    return {"X-API-Key": response.json()["key"]}
+
+
+def test_private_projects_sharing_and_revocation(client):
+    alice = account(client, "alice")
+    bob = account(client, "bob", "expert")
+    assert client.post("/api/projects/accounts", headers=bob,
+                       json={"username": "test", "role": "expert"}).status_code == 403
+    project = client.post("/api/projects", headers=alice, json=PROJECT).json()
+    base = "/api/projects/" + project["id"]
+    snapshot = client.get(base, headers=alice).json()
+    item = base + "/items/" + snapshot["items"][0]["id"]
+    for headers in [bob, {}]:
+        assert client.get("/api/projects", headers=headers).json()["projects"] == []
+        for suffix in ["", "/export", "/export?format=csv"]:
+            assert client.get(base + suffix, headers=headers).status_code == 404
+        assert client.get(item + "/source-check", headers=headers).status_code == 404
+        assert client.post(base + "/evidence", json=EVIDENCE, headers=headers).status_code == 404
+    grant = {"username": "bob", "access": "editor"}
+    assert client.post(base + "/members", json=grant, headers=alice).status_code == 200
+    assert client.post(base + "/members", json=grant, headers=bob).status_code == 403
+    result = client.post(item + "/decisions", headers=bob, json={
+        "expected_version": 1, "reviewer": "alice", "status": "missing",
+        "rationale": "Still awaiting evidence."})
+    assert result.json()["reviewer"] == "bob"
+    audit = client.get(base + "/export", headers=alice).json()["events"][-1]
+    assert audit["actor"] == "bob" and audit["actor_assurance"] == "personal_access_key"
+    assert client.post(base + "/members", headers=alice, json={**grant, "access": "remove"}).is_success
+    assert client.get(base, headers=bob).status_code == 404
+    replacement = client.post("/api/projects/accounts/rotate", json={"username": "alice"}).json()
+    assert client.get(base, headers=alice).status_code == 401
+    fresh = {"X-API-Key": replacement["key"]}
+    assert client.get(base, headers=fresh).is_success
+    assert client.post("/api/projects/accounts/disable", json={"username": "alice"}).is_success
+    assert client.get(base, headers=fresh).status_code == 401
+
+
+def test_legacy_assignment(client):
+    base = "/api/projects/" + create(client)["project"]["id"]
+    # Reproduce the previous schema using only this test's disposable database.
+    with sqlite3.connect(settings.WORKBENCH_DB) as db:
+        db.executescript("DROP TABLE members; DROP TABLE accounts; DROP TABLE source_reviews; PRAGMA user_version = 1;")
+    user = account(client, "newowner")
+    assert client.get(base, headers=user).status_code == 404
+    assert client.post(base + "/members", json={"username": "newowner", "access": "owner"}).is_success
+    assert client.get(base).status_code == 404
+    assert client.get(base, headers=user).json()["members"] == [{"username": "newowner", "access": "owner"}]
+
+
+def test_expert_gate_and_withdrawal(client, registered_source):
+    from app.ingest import load_registered_documents
+
+    source, write = registered_source
+    write(review_status="pending", reviewed_by="", last_verified="")
+    expert = account(client, "expert1", "expert")
+    route = "/api/source-reviews"
+    assert client.get(route).status_code == 403
+    assert client.get(route, headers=account(client, "student")).status_code == 403
+    queue = client.get(route, headers=expert).json()
+    data = {"revision": queue["revision"], "decision": "verified", "status": "published",
+            "rationale": "Confirmed publisher and current version.", "rights": "Synthetic test",
+            "original_checked": True, "currency_checked": True, "reuse_confirmed": True}
+
+    def submit(**changes):
+        return client.post(route + "/example", headers=expert, json={**data, **changes})
+
+    preview = route + "/example/page?page=1&revision=" + queue["revision"]
+    assert client.get(preview).status_code == 403
+    assert "Synthetic example" in client.get(preview, headers=expert).json()["text"]
+    assert submit(reuse_confirmed=False).status_code == 422
+    assert submit(status="draft").status_code == 422
+    assert submit(status="in_force").status_code == 422
+    original = source.read_bytes()
+    source.write_text("Changed")
+    assert submit().status_code == 409
+    source.write_bytes(original)
+    assert submit().status_code == 201
+    assert client.get(preview, headers=expert).status_code == 409
+    assert submit().status_code == 409
+    docs = load_registered_documents()
+    assert docs[0].metadata["reviewed_by"] == "expert1"
+    current = client.get(route, headers=expert).json()
+    assert current["revision"] == docs[0].metadata["manifest_hash"]
+    assert current["documents"][0]["eligible_for_indexing"]
+    assert submit(revision=current["revision"], decision="rejected").status_code == 201
+    assert load_registered_documents() == []
+    assert len(client.get(route, headers=expert).json()["documents"][0]["history"]) == 2
+    write(title="Replacement", review_status="verified", reviewed_by="Old", last_verified="2025-01-01")
+    assert load_registered_documents() == []
+
+
+def test_pilot_hold_is_version_specific_and_blocks_api_approval(client, registered_source, monkeypatch):
+    from app.api.reviews import PILOT
+    from app.corpus import file_hash
+
+    source, write = registered_source
+    write(review_status="pending", reviewed_by="", last_verified="")
+    user = account(client, "pilotexpert", "expert")
+    route = "/api/source-reviews"
+    monkeypatch.setitem(PILOT, "example", {"sha256": file_hash(source), "hold": "Unresolved dates"})
+    queue = client.get(route, headers=user).json()
+    assert queue["documents"][0]["pilot"]["hold"] == "Unresolved dates"
+    body = {"revision": queue["revision"], "decision": "verified", "status": "published",
+            "rationale": "Test the version-specific approval hold.", "rights": "Test only",
+            "original_checked": True, "currency_checked": True, "reuse_confirmed": True}
+    assert client.post(route + "/example", headers=user, json=body).status_code == 409
+    assert client.post(route + "/example", headers=user, json={**body, "decision": "pending"}).is_success
+    source.write_text("New synthetic source")
+    write(sha256=file_hash(source))
+    assert client.get(route, headers=user).json()["documents"][0]["pilot"] is None
+
+
+def test_discovery_saves_only_to_member_project(client, monkeypatch):
+    monkeypatch.setattr(settings, "RESEARCH_COLLECTION", str(Path("app/example_research.json")))
+    assert "ClinicalTrials.gov" in client.get("/research").text
+    snapshot = create(client)
+    pid = snapshot["project"]["id"]
+    body = {"keywords": "phototherapy", "focus": "power", "library": "local",
+            "project_id": pid, "synthesize": True}
+    with patch("app.api.discovery.generate") as model, patch("app.api.discovery.pubmed") as remote:
+        result = client.post("/api/discovery/search", json=body).json()
+        assert result["sample"] == 2 and result["mentions"] == 1 and result["synthetic"]
+        assert client.post("/api/discovery/search", headers=account(client, "outsider"),
+                           json={**body, "library": "pubmed"}).status_code == 404
+        remote.assert_not_called()
+        model.assert_not_called()
+    saved = client.get("/api/projects/" + pid + "/export").json()
+    assert saved["items"][-1]["status"] == "missing"
+    event = saved["events"][-1]
+    assert event["action"] == "literature_search"
+    assert "excerpt" not in event["after"]["records"][0]
+    assert saved["evidence"] == []
+    path = "/api/discovery/" + pid + "/" + result["item_id"] + "/appraisals"
+    assessment = {"decision": "broaden_search", "rationale": "Check other terms and databases for this topic."}
+    reviewer = account(client, "methods", "research_reviewer")
+    assert client.post(path, json=assessment).status_code == 403
+    assert client.get("/api/source-reviews", headers=reviewer).status_code == 403
+    assert client.post(path, headers=reviewer, json=assessment).status_code == 404
+    assert client.post("/api/projects/" + pid + "/members", json={"username": "methods", "access": "editor"}).is_success
+    assert client.post(path, headers=reviewer, json=assessment).status_code == 201
+    updated = client.get("/api/projects/" + pid).json()
+    assert updated["events"][-1]["actor"] == "methods"
+    assert updated["items"][-1]["status"] == "missing"
+
+
+def test_literature_filters_and_excerpt_checks(client, monkeypatch):
+    import json
+
+    import httpx
+    from langchain_core.runnables import RunnableLambda
+
+    from app.services.rag_engine import rag_engine
+
+    monkeypatch.setattr(settings, "GEMINI_API_KEY", "synthetic")
+    row = {"source": "MED", "id": "100", "doi": "test", "title": "Test paper",
+           "abstractText": "Limited sample size in one setting.", "license": "cc by"}
+    rows = [row, {**row, "id": "101"}, {**row, "id": "102", "doi": "other",
+            "license": "unknown", "abstractText": "Private material"},
+            {**row, "id": "103", "doi": "retracted", "pubTypeList": {"pubType": ["Retracted Publication"]}}]
+
+    def response(prompt):
+        assert "Private material" not in prompt.to_string()
+        return json.dumps({"abstain": False, "claims": [{"text": "Study size was limited.",
+                           "citations": [{"source_id": 1, "quote": "Limited sample size"}]}]})
+
+    request = {"keywords": "pilot", "library": "pubmed", "synthesize": True}
+    with patch("app.api.discovery.httpx.stream") as stream, patch.object(
+        rag_engine, "_get_llm", return_value=RunnableLambda(response)
+    ):
+        stream.return_value.__enter__.return_value.iter_bytes.return_value = [
+            json.dumps({"hitCount": 4, "resultList": {"result": rows}}).encode()]
+        result = client.post("/api/discovery/search", json=request).json()
+        assert result["sample"] == 2 and result["abstracts"] == 1
+        assert result["claims"][0]["citations"][0]["id"] == "PMID 100"
+        assert "Private material" not in str(result)
+        stream.side_effect = httpx.ConnectError("offline")
+        assert client.post("/api/discovery/search", json=request).status_code == 503

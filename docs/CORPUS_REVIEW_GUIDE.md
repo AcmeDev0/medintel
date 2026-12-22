@@ -1,5 +1,21 @@
 # Corpus acquisition and expert handoff
 
+## Pilot 01
+
+Start with the [reviewer brief](PILOT_BRIEF.md) and the [17 selected sources](PILOT_SOURCES.md). The pilot now includes the dedicated Nigerian software registration guide. This brings the local inventory to 146 candidates. The snapshot below predates this addition.
+
+## Live expert workflow
+
+Sign into the workbench with a personal source expert key. The administrator provisions this role after checking qualifications. Project membership and expert privileges are independent.
+
+1. Open **Expert source validation** and load the queue. Filter by authority, jurisdiction, title or review state. Start with the Nigerian pilot subset.
+2. Open the title link to compare the publisher record with the stored copy. Inspect registered page text and compare the original document, especially tables and images. The preview displays at most 20,000 characters per page. Confirm authorship, version, applicable jurisdiction, amendments and effective date. Record page or section references, limitations and the basis for reuse.
+3. Choose **Verify for indexing**, **Reject** or **Return to pending**. Verification requires all three attestations, matching file bytes, supported format and a current published or in-force status. In-force records require an effective date. Reject unusable records or keep uncertainty pending. Rationale and rights notes are required for every decision.
+4. Submit and inspect the history. The server records account, timestamp, source fingerprint, status, checks and rationale. Concurrent registry changes require a refresh. A new decision supersedes the prior one while preserving history. Changed candidate metadata requires fresh review. File mismatches block retrieval.
+5. After a batch, use the activation commands below with the same database, manifest and original files as the server. The revision includes the latest decisions, so changes invalidate the previous index and flag existing source mappings for review. Verification alone cannot guarantee text extraction or claim support.
+
+The database holds the private decision history. Protect and back it up with the manifest and originals. Reviewed CSV entries from older installations still apply when there is no matching decision history. Keep new CSV records pending and restrict direct file changes. The offline queue below describes acquisition data only.
+
 ## Snapshot: 16 December 2026
 
 The local registry contains 145 candidates: 13 NAFDAC, 3 NDPC, 1 PCN, 126 FDA and 2 WHO records. The latest phase added 121 PDFs from FDA's official catalog, selected by explicit title/topic rules. The inventory contains 142 PDFs and 3 legacy HTML files. See `corpus/coverage.json` for extraction totals, topic counts, publisher-reported status and integrity results. These are mechanical inventory counts, not an assessment of completeness or correctness. Representative covers can be spot-checked, but the entire corpus has not been visually or expertly reviewed.
@@ -48,7 +64,7 @@ Share the local source files and review queue with the designated expert through
 4. Record reuse rights, reviewer identity, review date, rationale and relevant page/clause references. Prioritize Nigerian registration, data protection, clinical evidence and postmarket requirements for the pilot.
 5. Reject unusable material and retain the reason. Leave uncertain sources pending; retain draft/superseded status as appropriate. Identify missing sources explicitly.
 
-The queue is a handoff artifact, not an approval import. After expert sign-off, an authorized maintainer reconciles the review into `corpus/manifest.csv`, retaining the completed review record. `verified` requires `reviewed_by` and `last_verified`. Use `published` for reviewed published reference material; use `in_force` only with verified legal status and `effective_date`. A source-level review does not approve individual generated interpretations or a product's evidence.
+The queue is a handoff artifact, not an approval import. Record decisions in the authenticated queue. Editing a reviewed CSV row can invalidate its review. `verified` requires `reviewed_by` and `last_verified`. Use `published` for reviewed published reference material; use `in_force` only with verified legal status and `effective_date`. A source-level review does not approve individual generated interpretations or a product's evidence.
 
 ## Activate reviewed evidence and evaluate answers
 
@@ -61,4 +77,4 @@ Ingestion uses the configured embedding provider and can incur provider costs. I
 
 Generated answers must use structured claims with numbered references and short excerpts. The service rejects missing references, nonexistent source numbers and quotations absent from the retrieved passage. The quote budget applies across chunks of the same document. This verifies text location, **not whether the passage supports the claim**. Human evaluation must measure claim support, jurisdiction applicability, citation/page accuracy, completeness and appropriate abstention.
 
-Before a hosted pilot: approve a focused source subset, create expert-written representative questions and expected evidence, index the subset, run real-provider evaluation, resolve failures, and complete browser/workbench acceptance checks. Before a public service: add individual authenticated identities, tenant isolation, operational monitoring, backup/restore verification and a defined source-refresh process. Research publication needs a documented evaluation protocol, reproducible corpus versions and measured results; passing software tests is not regulatory validation.
+Before a hosted pilot: approve a focused source subset, create expert-written representative questions and expected evidence, index the subset, run real-provider evaluation, resolve failures, and complete browser/workbench acceptance checks. Before a public service: add institutional identity management, tenant isolation, operational monitoring, backup/restore verification and a defined source-refresh process. Research publication needs a documented evaluation protocol, reproducible corpus versions and measured results; passing software tests is not regulatory validation.

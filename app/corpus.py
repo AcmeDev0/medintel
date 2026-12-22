@@ -3,6 +3,8 @@
 import csv
 import hashlib
 import json
+import sqlite3
+from contextlib import closing
 from datetime import date
 from pathlib import Path
 from typing import Literal
@@ -119,12 +121,53 @@ def inspect_entry(entry: CorpusEntry, root: Path) -> dict:
     }
 
 
-def corpus_report() -> dict:
+def fingerprint(entry):
+    return hashlib.sha256(entry.model_dump_json().encode()).hexdigest()
+
+
+def registry(db=None):
+    """Read acquisition data plus latest decisions bound to each exact candidate version."""
     manifest = Path(settings.CORPUS_MANIFEST)
+    version = file_hash(manifest)
+    entries = read_manifest(manifest)
+    if version != file_hash(manifest):
+        raise ValueError("Manifest changed while reading")
+    path = Path(settings.WORKBENCH_DB)
+    if db is None and not path.exists():
+        return entries, version
+    if db is None:
+        with closing(sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True)) as conn:
+            if conn.execute("PRAGMA user_version").fetchone()[0] < 2:
+                return entries, version
+            return apply_reviews(conn, entries, version)
+    return apply_reviews(db, entries, version)
+
+
+def apply_reviews(db, entries, version):
+    latest = {doc: (seq, stamp, json.loads(payload)) for seq, doc, stamp, payload in db.execute(
+        "SELECT * FROM source_reviews WHERE seq IN (SELECT MAX(seq) FROM source_reviews GROUP BY doc_id)"
+    )}
+    changes = []
+    for index, entry in enumerate(entries):
+        if entry.doc_id not in latest:
+            continue
+        seq, stamp, decision = latest[entry.doc_id]
+        changes.append([seq, stamp, decision])
+        if stamp != fingerprint(entry):
+            entries[index] = entry.model_copy(update={"review_status": "pending", "reviewed_by": "", "last_verified": None})
+            continue
+        entries[index] = CorpusEntry.model_validate({**entry.model_dump(), **decision["fields"]})
+    if changes:
+        version = hashlib.sha256((version + json.dumps(changes, sort_keys=True)).encode()).hexdigest()
+    return entries, version
+
+
+def corpus_report() -> dict:
+    entries, version = registry()
     root = Path(settings.CORPUS_ROOT)
-    records = [inspect_entry(entry, root) for entry in read_manifest(manifest)]
+    records = [inspect_entry(entry, root) for entry in entries]
     return {
-        "manifest_hash": file_hash(manifest),
+        "manifest_hash": version,
         "total_documents": len(records),
         "eligible_documents": sum(record["eligible_for_indexing"] for record in records),
         "pending_review": sum(record["review_status"] == "pending" for record in records),

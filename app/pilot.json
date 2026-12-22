@@ -1,0 +1,189 @@
+{
+  "nafdac_samd_2024": {
+    "number": 1,
+    "name": "SaMD registration",
+    "lead": "Regulatory",
+    "second": "Software",
+    "pages": "2–6",
+    "question": "Does the intended use fit standalone software? Check the importer language, risk categories and documentation against the general registration guide.",
+    "hold": "",
+    "sha256": "2624b4d73dc4bdeac022bf1d2cf39a4cb03295736715a9377e01cb7992f43e64",
+    "page_count": 9
+  },
+  "nafdac_devices_regulations_2024": {
+    "number": 2,
+    "name": "Device regulations 2024",
+    "lead": "Regulatory",
+    "second": "Privacy",
+    "pages": "1, 21–22",
+    "question": "Verify gazette identity, commencement and later amendments. Which definition covers software, and what remains uncertain?",
+    "hold": "",
+    "sha256": "bfe79c4a3a7b28a74960916fdff98fc16d91054985ff720c4b6f52f226205cbd",
+    "page_count": 39
+  },
+  "nafdac_devices_draft_2026": {
+    "number": 3,
+    "name": "Device regulations draft 2026",
+    "lead": "Regulatory",
+    "second": "Software",
+    "pages": "1, 45, 47, 51–52",
+    "question": "Compare software provisions with the 2024 text. Locate a separately gazetted final instrument before proposing any replacement.",
+    "hold": "Draft listed by NAFDAC. Keep this copy out of answers.",
+    "sha256": "2d479dd64f476f065609c6a3bd107cb8b219459bc0bb0a60b6f7d3f3302ca762",
+    "page_count": 55
+  },
+  "nafdac_registration_2025": {
+    "number": 4,
+    "name": "General device registration",
+    "lead": "Regulatory",
+    "second": "Software",
+    "pages": "1–3, 9",
+    "question": "Which dossier elements actually apply to standalone local software? Reconcile with the dedicated SaMD guidance.",
+    "hold": "",
+    "sha256": "ae42f8058a547b5673179cba1eabea42020f6de21c33c73e0a7eb6cd458b7a38",
+    "page_count": 14
+  },
+  "ndpc_ndpa_2023": {
+    "number": 5,
+    "name": "Nigeria Data Protection Act",
+    "lead": "Privacy",
+    "second": "Clinical",
+    "pages": "1, 19–21, 27–28",
+    "question": "Identify the applicable processing basis, sensitive-data conditions, impact assessment and transfer provisions for hospital images.",
+    "hold": "",
+    "sha256": "5bfb22cf7b344e92ecca9b80decf73db694a0d1000c4f42188f46e047d8df075",
+    "page_count": 43
+  },
+  "ndpc_gaid_2025": {
+    "number": 6,
+    "name": "General Application and Implementation Directive",
+    "lead": "Privacy",
+    "second": "Software",
+    "pages": "1, 41, 50, 52",
+    "question": "Check commencement, amendments and AI provisions. What documentation should the hospital and developer each provide?",
+    "hold": "",
+    "sha256": "e4359e90c9a11cd772f9605c797d6f36af000c58a27bfba251fa37a89824cc5a",
+    "page_count": 117
+  },
+  "nafdac_imdrf_toc_transition": {
+    "number": 7,
+    "name": "Dossier format transition",
+    "lead": "Regulatory",
+    "second": "Software",
+    "pages": "5, 7, 13",
+    "question": "Does this transition cover non-IVD software? Check for later notices before selecting a submission format.",
+    "hold": "",
+    "sha256": "7e4ae96e7eddc9f2c46aa990d883a065929b113908cf8451e8e7115b6aa18d44",
+    "page_count": 14
+  },
+  "nafdac_nonivd_conformity": {
+    "number": 8,
+    "name": "Non-IVD conformity assessment",
+    "lead": "Regulatory",
+    "second": "Clinical",
+    "pages": "2–4, 9–10",
+    "question": "Check scope exclusions and the evidence route for a proposed non-IVD device. Record why classification may remain unresolved.",
+    "hold": "",
+    "sha256": "1928895dafd14098c2a58d385e8bd8fc1573f9ba3a7ede5f32dc293bc068f3ae",
+    "page_count": 15
+  },
+  "nafdac_recognized_standards": {
+    "number": 9,
+    "name": "Recognised device standards",
+    "lead": "Software",
+    "second": "Regulatory",
+    "pages": "1, 22",
+    "question": "Which software standards and editions are listed? Check current recognition and distinguish recognition from a binding obligation.",
+    "hold": "",
+    "sha256": "0e54eca5323e3dd0356112871c9dbcc2888d248df3ae75a2fdeb9f4c5a9c3bff",
+    "page_count": 41
+  },
+  "nafdac_device_gmp_2024": {
+    "number": 10,
+    "name": "Device quality systems",
+    "lead": "Software",
+    "second": "Regulatory",
+    "pages": "1, 8, 14–15, 23–24",
+    "question": "Separate production software controls from product software. Which quality records are relevant for this developer?",
+    "hold": "",
+    "sha256": "b970ca801ed953555057f7d92e447ceba895589cfa67ff4cdde280e3b07100fb",
+    "page_count": 25
+  },
+  "nafdac_device_surveillance": {
+    "number": 11,
+    "name": "Device surveillance and reporting",
+    "lead": "Regulatory",
+    "second": "Clinical",
+    "pages": "1, 8, 10",
+    "question": "Check reporting roles, incident definitions and timelines for software faults. Verify the cover date against the publisher listing.",
+    "hold": "",
+    "sha256": "cdcd1d27a50b39ab577ed0ff4f4e0aadedd55b6b3c355c8a131d598f677188ac",
+    "page_count": 16
+  },
+  "nafdac_pmpf_2026": {
+    "number": 12,
+    "name": "Post-market performance follow-up",
+    "lead": "Clinical",
+    "second": "Regulatory",
+    "pages": "1, 4–5, 10",
+    "question": "Ask for a corrected official copy or written clarification. Distinguish performance follow-up from clinical follow-up.",
+    "hold": "Review date 20 July 2026 precedes printed effective date 19 July 2031. Do not reverse the dates.",
+    "sha256": "159bbd294ff22349fbf4113dee1d7b46075372071a55f851770aa80f90903c4a",
+    "page_count": 17
+  },
+  "fda_software_submissions_2023": {
+    "number": 13,
+    "name": "Software submission evidence",
+    "lead": "Software",
+    "second": "Regulatory",
+    "pages": "1–2, 12–16, 21",
+    "question": "Which architecture and verification artefacts could inform the project? Check the added quality-system notice and current edition.",
+    "hold": "",
+    "sha256": "dee0c15e11499682ca281120a9828180ec16710eea3d9e272cee5807050a704a",
+    "page_count": 46
+  },
+  "fda_pccp_2025": {
+    "number": 14,
+    "name": "AI change control",
+    "lead": "Software",
+    "second": "Clinical",
+    "pages": "1, 12–16, 28",
+    "question": "How should the team document proposed model updates, validation and impact? Separate US submission procedures from reusable methods.",
+    "hold": "",
+    "sha256": "80f0f423efe0c8104460a9064615a2093e9a620deae013db670792c7f599e4d9",
+    "page_count": 49
+  },
+  "fda_cybersecurity_2026": {
+    "number": 15,
+    "name": "Cybersecurity documentation",
+    "lead": "Security",
+    "second": "Software",
+    "pages": "1, 16–21",
+    "question": "Check version and scope. Identify useful risk documentation and component inventory evidence for the proposed system.",
+    "hold": "",
+    "sha256": "d046fa836048933e1a8795bcf2f8224bcfa08789c2f3ef6f46ae53c2eb096c54",
+    "page_count": 64
+  },
+  "fda_guidance_71147": {
+    "number": 16,
+    "name": "Diagnostic accuracy reporting",
+    "lead": "Clinical",
+    "second": "Software",
+    "pages": "1, 6–8, 12, 15",
+    "question": "Check reference standard, uncertainty and bias. Which metrics would be inappropriate for triage claims?",
+    "hold": "",
+    "sha256": "4a5c66b8a05cdd71d0abc68d528c0f225a5382be9908a6517749ed030551bd0b",
+    "page_count": 39
+  },
+  "fda_guidance_80481": {
+    "number": 17,
+    "name": "Human factors and usability",
+    "lead": "Clinical",
+    "second": "Software",
+    "pages": "1, 15–16, 20–21",
+    "question": "Identify critical clinician tasks, foreseeable use errors and suitable validation evidence in the proposed hospital setting.",
+    "hold": "",
+    "sha256": "9b49b108f88e04eaa63143f9ace07b0fef878e40353b198581dfb603c24e1b20",
+    "page_count": 45
+  }
+}

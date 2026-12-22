@@ -1,4 +1,4 @@
-"""Authenticated local workbench routes. Shared admin access is not tenant isolation."""
+"""Named workbench accounts and project membership controls."""
 
 import csv
 import io
@@ -7,14 +7,36 @@ import json
 from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import Response
 
-from app import workbench
+from app import accounts, research, workbench
 from app.config import settings
-from app.security import rate_limit, require_admin_api_key
+from app.security import rate_limit
 
 router = APIRouter(prefix="/projects", dependencies=[
-    Depends(require_admin_api_key),
     Depends(rate_limit("workbench", lambda: settings.RATE_LIMIT_WORKBENCH_PER_MINUTE)),
+    Depends(accounts.authenticate),
 ])
+
+
+@router.get("/me")
+def profile(user=Depends(accounts.authenticate)):
+    return user
+
+
+@router.post("/accounts", status_code=201)
+def provision(data: accounts.Account):
+    return accounts.administer(data, "create")
+
+
+@router.post("/accounts/{action}")
+def manage(action: str, data: accounts.Username):
+    if action not in {"disable", "rotate"}:
+        raise HTTPException(404)
+    return accounts.administer(data, action)
+
+
+@router.post("/{project_id}/members")
+def share(project_id: str, data: accounts.Membership):
+    return run(accounts.membership, project_id, data)
 
 
 def run(operation, *args):
@@ -38,6 +60,22 @@ def create_project(data: workbench.ProjectInput):
     return run(workbench.create_project, data)
 
 
+@router.get("/research/catalogue")
+def research_catalogue():
+    try:
+        return research.catalogue()
+    except (OSError, ValueError):
+        raise HTTPException(503, "Research collection unavailable or invalid.") from None
+
+
+@router.post("/{project_id}/items/{item_id}/research", status_code=201)
+def link_research(project_id: str, item_id: str, data: research.Link):
+    try:
+        return run(research.attach, project_id, item_id, data)
+    except OSError:
+        raise HTTPException(503, "Research collection unavailable.") from None
+
+
 @router.get("/{project_id}")
 def get_project(project_id: str):
     return run(workbench.project_snapshot, project_id)
@@ -55,6 +93,8 @@ def add_item(project_id: str, data: workbench.ItemInput):
 
 @router.post("/{project_id}/items/{item_id}/decisions")
 def record_decision(project_id: str, item_id: str, data: workbench.DecisionInput):
+    if workbench.identity() != workbench.ADMIN:
+        data.reviewer = workbench.identity()
     return run(workbench.record_decision, project_id, item_id, data)
 
 
@@ -65,6 +105,8 @@ def verify_mapping(project_id: str, item_id: str):
 
 @router.post("/{project_id}/items/{item_id}/mapping-reviews")
 def review_mapping(project_id: str, item_id: str, data: workbench.MappingReviewInput):
+    if workbench.identity() != workbench.ADMIN:
+        data.reviewer = workbench.identity()
     return run(workbench.review_mapping, project_id, item_id, data)
 
 
@@ -87,7 +129,7 @@ def export_project(project_id: str, format: str = Query(default="json", pattern=
         writer.writerow(["project", "product_version", "item", "requested_evidence", "basis", "status",
                          "evidence_references", "reviewer", "rationale", "source_document", "source_url",
                          "source_locator", "source_excerpt", "mapping_status", "source_currency", "item_version",
-                         "source_page", "mapping_reviewer", "applicability_note"])
+                         "source_page", "mapping_reviewer", "applicability_note", "research_background_json"])
         evidence = {record["id"]: record for record in snapshot["evidence"]}
         for item in snapshot["items"]:
             source = item["source"] or {}
@@ -101,6 +143,7 @@ def export_project(project_id: str, format: str = Query(default="json", pattern=
                 source.get("currency"), item["version"],
                 source.get("page"), source.get("mapping_review", {}).get("reviewer"),
                 source.get("mapping_review", {}).get("applicability_note"),
+                json.dumps(item["research"], ensure_ascii=False),
             )])
         body, media_type = "\ufeff" + output.getvalue(), "text/csv"
     filename = f"medintel-{snapshot['project']['id']}.{format}"

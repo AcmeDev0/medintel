@@ -8,13 +8,14 @@
   <script src="/static/js/workbench.js" defer></script>
 </head>
 <body>
-  <header><a class="brand" href="/">MedIntel<span> / Evidence workbench</span></a><nav aria-label="Main"><a href="/chat">Source Q&amp;A</a><a href="/about">About</a><button id="lock" class="quiet" hidden>Lock workspace</button></nav></header>
+  <header><a class="brand" href="/">MedIntel<span> / Evidence workbench</span></a><nav aria-label="Main"><a href="/research">Research Explorer</a><a href="/chat">Source Q&amp;A</a><a href="/about">About</a><button id="lock" class="quiet" hidden>Lock workspace</button></nav></header>
   <main>
     <div class="intro"><div><p class="eyebrow">HEALTH-AI PROJECTS · LOCAL PILOT</p><h1>Build a reviewable evidence pack.</h1><p>Connect intended use, evidence and reviewer decisions. See what is missing and keep a record of why.</p></div><span class="pill">For qualified review</span></div>
     <p class="notice">Use synthetic or non-patient project information only. Planning prompts and proposed source mappings are not verified regulatory requirements.</p>
     <div id="feedback" role="status" aria-live="polite" hidden></div>
-    <section id="access" class="panel narrow"><h2>Open your local workspace</h2><p>Use the administrator access key configured for this installation. Everyone with this key can access all projects here. The key stays in memory until you lock or reload this page.</p><form id="unlock-form"><label>Workspace access key<input id="access-key" type="password" required autocomplete="off"></label><button>Open workspace</button></form></section>
+    <section id="access" class="panel narrow"><h2>Open your local workspace</h2><p>Enter your personal access key. Projects are private until their owner grants access. The key stays in memory until you lock or reload this page.</p><form id="unlock-form"><label>Workspace access key<input id="access-key" type="password" required autocomplete="off"></label><button>Open workspace</button></form></section>
     <div id="workspace" hidden>
+      {% include "access.html" %}
       <div class="layout">
         <aside class="panel"><div class="section-head"><h2>Projects</h2><button id="new-project" class="quiet">+ New</button></div><div id="project-list"></div><button id="sample-project" class="secondary">Start a synthetic example</button><p class="muted small">Creates a fictional project with six planning prompts. No patient data or AI calls.</p></aside>
         <div>
@@ -29,12 +30,41 @@
           <section id="empty" class="panel empty"><h2>Start with the intended use.</h2><p>Create a project or open the synthetic example. Then add versioned evidence references and record review decisions.</p></section>
           <div id="project-detail" hidden>
             <section class="panel"><div class="section-head"><div><p class="eyebrow" id="project-meta"></p><h2 id="project-title"></h2></div><div class="actions"><button data-export="csv" class="secondary">Export matrix</button><button data-export="json" class="secondary">Full review record</button></div></div><p id="project-use"></p><p id="project-context" class="muted"></p><div id="summary" class="stats"></div></section>
+            <section class="panel"><details><summary>Project access</summary>
+              <p id="members"></p>
+              <form id="membership-form" hidden>
+                <label>Account username<input name="username" required></label>
+                <label>Access<select name="access"><option value="editor">Grant editing and export</option><option value="remove">Remove access</option><option id="assign-owner" value="owner">Assign legacy project and give up access</option></select></label>
+                <button>Update project access</button>
+              </form>
+            </details></section>
             <section class="panel"><div class="section-head"><div><h2>Evidence matrix</h2><p class="muted">Acceptance records a reviewer’s evidence decision, not a compliance verdict.</p></div><button id="show-item" class="secondary">+ Review item</button></div><div class="table-wrap"><table><thead><tr><th scope="col">Review item / basis</th><th scope="col">Evidence</th><th scope="col">State</th><th scope="col">Action</th></tr></thead><tbody id="matrix"></tbody></table></div></section>
             <section id="item-create" class="panel" hidden><h2>Add a review item</h2><form id="item-form" class="grid-form"><label class="wide">Title<input name="title" required minlength="3" maxlength="160"></label><label class="wide">Evidence to request<textarea name="requested_evidence" required minlength="5" maxlength="2000"></textarea></label><label class="wide">Source (optional)<select name="doc_id" id="source-select"><option value="">Planning prompt — no source</option></select></label><label>PDF page number (text files: 1)<input name="page" type="number" min="1" max="10000" value="1"></label><label>Clause or section label<input name="locator" maxlength="200"></label><label>Short source excerpt (up to 25 words)<textarea name="excerpt" maxlength="500"></textarea></label><p class="muted wide">A source link is a proposal. Its excerpt and applicability still need expert verification, even if the document has been reviewed.</p><div class="wide"><button>Save item</button></div></form></section>
             <section id="mapping-panel" class="panel" hidden><h2 id="mapping-title">Review source mapping</h2><p id="mapping-check" class="notice"></p><p class="muted">An exact quote match confirms text location only. Assess whether this source supports the requested evidence for this project's intended use and jurisdiction.</p><form id="mapping-form" class="grid-form"><label>Mapping decision<select name="decision"><option value="rejected">Reject mapping</option><option value="accepted" id="mapping-accept">Accept mapping for this project</option></select></label><label>Reviewer name<input name="reviewer" required minlength="2" maxlength="120"></label><label class="wide">Applicability to project and jurisdiction<textarea name="applicability_note" required minlength="20" maxlength="2000" placeholder="Explain why this source applies, including limits and whether it is guidance or binding law"></textarea></label><label class="wide">Review rationale<textarea name="rationale" required minlength="10" maxlength="2000"></textarea></label><div class="wide actions"><button>Record source review</button><button type="button" id="cancel-mapping" class="quiet">Cancel</button></div></form></section>
             <section id="decision-panel" class="panel" hidden><h2 id="decision-title">Record a decision</h2><form id="decision-form" class="grid-form"><label>Review state<select name="status"><option value="missing">Missing</option><option value="evidence_supplied">Evidence supplied</option><option value="under_review">Under review</option><option value="reviewer_accepted">Reviewer accepted evidence</option><option value="not_applicable">Not applicable</option></select></label><label>Reviewer / recorder name<input name="reviewer" required minlength="2" maxlength="120"></label><fieldset class="wide"><legend>Link project evidence</legend><div id="evidence-choices"></div></fieldset><label class="wide">Decision rationale<textarea name="rationale" required minlength="10" maxlength="2000" rows="3" placeholder="Explain what was reviewed, what is missing, or why this item does not apply"></textarea></label><div class="wide actions"><button>Save decision</button><button type="button" id="cancel-decision" class="quiet">Cancel</button></div></form></section>
             <section class="panel"><h2>Evidence inventory</h2><p class="muted">Register document references and versions. Files stay where your team manages them; references are not fetched or opened by MedIntel.</p><div id="evidence-list"></div><details><summary>Add evidence reference</summary><form id="evidence-form" class="grid-form"><label>Title<input name="title" required minlength="3" maxlength="160"></label><label>Version<input name="version" required maxlength="100"></label><label class="wide">Document reference<input name="reference" required minlength="3" maxlength="1000" placeholder="e.g. validation-plan-v1.pdf or a document URL"></label><label>Evidence owner<input name="owner" required minlength="2" maxlength="120"></label><label>SHA-256 (optional)<input name="sha256" pattern="[a-f0-9]{64}" maxlength="64"></label><label class="wide">Purpose / scope<textarea name="purpose" required minlength="5" maxlength="2000"></textarea></label><div class="wide"><button>Save reference</button></div></form></details></section>
-            <section class="panel"><h2>Review history</h2><p class="muted">Names are declared by the administrator; individual reviewer identities are not authenticated in this local pilot.</p><ol id="event-list" class="events"></ol></section>
+            <section class="panel">
+              <div class="section-head"><h2>Local research</h2><button id="load-studies" class="secondary">Browse studies</button></div>
+              <p>Attach background to a review item. These studies have no expert appraisal and cannot establish a requirement or satisfy a request for evidence.</p>
+              <div id="research-browser" hidden>
+                <p class="notice" id="collection-name"></p>
+                <label>Search title, abstract, topic, site, institution, method or year<input id="study-search" type="search"></label>
+                <p id="study-count" aria-live="polite"></p>
+                <div class="table-wrap"><table><caption>Coverage within these results</caption>
+                  <thead><tr><th>Study site</th><th>Topic</th><th>Year</th><th>Method</th><th>Records</th></tr></thead>
+                  <tbody id="coverage"></tbody></table></div>
+                <p class="muted">Missing records can reflect limited collection coverage. A blank result does not establish a research gap.</p>
+                <form id="study-form" class="grid-form">
+                  <label class="wide">Study<select id="study-choice" name="study_id" required></select></label>
+                  <div id="study-detail" class="wide"></div>
+                  <label>Review item<select id="study-item" name="item" required></select></label>
+                  <label>Recorded by<input name="recorder" required minlength="2" maxlength="120"></label>
+                  <label class="wide">How does this study inform the review?<textarea name="rationale" required minlength="10" maxlength="1000"></textarea></label>
+                  <div><button>Attach as background</button></div>
+                </form>
+              </div>
+            </section>
+            <section class="panel"><h2>Review history</h2><p class="muted">Personal keys identify the account recording a decision. Legacy administrator entries use declared names.</p><ol id="event-list" class="events"></ol></section>
           </div>
         </div>
       </div>

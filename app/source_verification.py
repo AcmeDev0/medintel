@@ -8,7 +8,7 @@ from pathlib import Path
 from pypdf import PdfReader
 
 from app.config import settings
-from app.corpus import file_hash, read_manifest
+from app.corpus import registry
 
 
 def normalize(text: str) -> str:
@@ -23,11 +23,11 @@ def check_source(source: dict | None) -> dict:
     if not source:
         return result
     try:
-        entries = {entry.doc_id: entry for entry in read_manifest()}
+        records, manifest_hash = registry()
+        entries = {entry.doc_id: entry for entry in records}
         entry = entries.get(source["doc_id"])
         if entry is None:
             return {**result, "reason": "source_not_registered"}
-        manifest_hash = file_hash(Path(settings.CORPUS_MANIFEST))
         result.update(manifest_hash=manifest_hash, document_eligible=entry.eligible())
         if source.get("manifest_hash") != manifest_hash or source.get("sha256") != entry.sha256:
             return {**result, "reason": "source_changed_since_linked"}

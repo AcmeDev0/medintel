@@ -7,7 +7,7 @@ import hashlib
 import json
 import re
 import sys
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from urllib.parse import quote, urljoin, urlparse
 from urllib.robotparser import RobotFileParser
@@ -70,7 +70,7 @@ def save_pdf_or_text(client: httpx.Client, doc_id: str, url: str, allow_html: bo
             "sha256": hashlib.sha256(data).hexdigest(),
             "local_path": str(out.relative_to(ROOT)),
             "content_type": ct,
-            "retrieved_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "retrieved_at": datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
             "robots": rnote,
         }
         if is_pdf:
@@ -164,7 +164,7 @@ def fetch_europepmc_open(client: httpx.Client, query_str: str, doc_id: str) -> d
                 info["sha256"] = hashlib.sha256(xr.content).hexdigest()
                 info["bytes"] = len(xr.content)
                 info["status"] = "downloaded_xml"
-                info["retrieved_at"] = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+                info["retrieved_at"] = datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
                 return info
         info["status"] = "metadata_only"
         return info

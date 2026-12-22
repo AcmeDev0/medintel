@@ -2,6 +2,10 @@
 
 Assessment date: 15 December 2026. Audience and destination confirmed by the owner: **health-AI startups and research labs; a usable hosted product backed by research evidence**.
 
+## Implementation update
+
+The [system design](SYSTEM_DESIGN.md) tracks the next stages. Local research discovery, collection coverage counts, item-level background snapshots, a labelled evaluation runner and withdrawal of draft checklists supersede the corresponding historical notes below. Personal keys, project memberships and the authenticated expert source queue are implemented. Real expert assessment and institutional sign-in remain outstanding.
+
 ## Current status — 16 December 2026
 
 The assessment below preserves the original baseline and delivery rationale. Subsequent implementation now includes the saved evidence workbench, page-scoped source verification, structured claim/excerpt validation, and optional jurisdiction/topic retrieval filters. The corpus has grown to 145 pending candidates, including 142 PDFs. No sources have expert approval and no real-provider answer benchmark has been completed. Quote matching is implemented; semantic claim support and applicability evaluation remain open.

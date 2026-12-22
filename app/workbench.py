@@ -9,6 +9,7 @@ Evidence references describe external artefacts; they do not fetch their content
 import json
 import sqlite3
 from contextlib import contextmanager
+from contextvars import ContextVar
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Literal
@@ -17,8 +18,22 @@ from uuid import uuid4
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.config import settings
-from app.corpus import file_hash, inspect_entry, read_manifest
+from app.corpus import inspect_entry, registry
 from app.source_verification import check_source
+
+ADMIN = "legacy-admin"
+principal = ContextVar("principal", default=None)
+
+
+def identity():
+    user = principal.get()
+    if not user:
+        raise PermissionError("An authenticated principal is required")
+    return user
+
+
+def assurance():
+    return "personal_access_key" if identity() != ADMIN else "self_reported_admin_workspace"
 
 
 class InputModel(BaseModel):
@@ -126,8 +141,14 @@ def database():
                 "CREATE INDEX events_project ON events(project_id)",
             ):
                 db.execute(statement)
-            db.execute("PRAGMA user_version = 1")
-        elif version != 1:
+        if version in (0, 1):
+            db.execute("CREATE TABLE accounts (username TEXT PRIMARY KEY, digest TEXT UNIQUE, role TEXT NOT NULL)")
+            db.execute("CREATE TABLE members (project_id TEXT REFERENCES projects(id), username TEXT NOT NULL, access TEXT NOT NULL, PRIMARY KEY(project_id, username))")
+            db.execute("INSERT INTO members SELECT id, ?, 'owner' FROM projects", (ADMIN,))
+            db.execute("CREATE TABLE source_reviews (seq INTEGER PRIMARY KEY, doc_id TEXT NOT NULL, fingerprint TEXT NOT NULL, payload TEXT NOT NULL)")
+            db.execute("CREATE INDEX review_document ON source_reviews(doc_id, seq)")
+            db.execute("PRAGMA user_version = 2")
+        elif version != 2:
             raise RuntimeError("Unsupported workbench schema version")
         yield db
         db.commit()
@@ -139,14 +160,14 @@ def database():
 
 
 def require_project(db, project_id):
-    row = db.execute("SELECT payload FROM projects WHERE id = ?", (project_id,)).fetchone()
+    row = db.execute("SELECT p.payload FROM projects p JOIN members m ON p.id=m.project_id WHERE p.id=? AND m.username=?", (project_id, identity())).fetchone()
     if row is None:
         raise MissingRecord("Project not found")
     return json.loads(row["payload"])
 
 
 def event(db, project_id, action, actor, before, after):
-    payload = {"action": action, "actor": actor, "actor_assurance": "self_reported_admin_workspace",
+    payload = {"action": action, "actor": identity() if identity() != ADMIN else actor, "actor_assurance": assurance(),
                "at": now(), "before": before, "after": after}
     db.execute("INSERT INTO events (project_id, payload) VALUES (?, ?)",
                (project_id, json.dumps(payload)))
@@ -155,7 +176,8 @@ def event(db, project_id, action, actor, before, after):
 def source_snapshot(source: SourceInput | None):
     if source is None:
         return None
-    entries = {entry.doc_id: entry for entry in read_manifest()}
+    records, manifest_hash = registry()
+    entries = {entry.doc_id: entry for entry in records}
     if source.doc_id not in entries:
         raise ValueError("Source is not in the corpus registry")
     entry = entries[source.doc_id]
@@ -163,7 +185,7 @@ def source_snapshot(source: SourceInput | None):
         **source.model_dump(), "title": entry.title, "url": str(entry.url),
         "document_status": entry.status, "document_review_status": entry.review_status,
         "jurisdiction": entry.jurisdiction, "sha256": entry.sha256,
-        "manifest_hash": file_hash(Path(settings.CORPUS_MANIFEST)),
+        "manifest_hash": manifest_hash,
         "mapping_status": "unverified_mapping",
     }
 
@@ -185,6 +207,7 @@ def create_project(data: ProjectInput):
     with database() as db:
         db.execute("INSERT INTO projects VALUES (?, ?, ?)",
                    (payload["id"], json.dumps(payload), payload["created_at"]))
+        db.execute("INSERT INTO members VALUES (?, ?, 'owner')", (payload["id"], identity()))
         event(db, payload["id"], "project_created", data.owner, None, payload)
         if data.include_planning_prompts:
             for title, requested in PLANNING_PROMPTS:
@@ -195,12 +218,13 @@ def create_project(data: ProjectInput):
 def list_projects():
     with database() as db:
         return [json.loads(row["payload"]) for row in db.execute(
-            "SELECT payload FROM projects ORDER BY created_at DESC, id")]
+            "SELECT p.payload FROM projects p JOIN members m ON p.id=m.project_id WHERE m.username=? ORDER BY p.created_at DESC, p.id", (identity(),))]
 
 
 def project_snapshot(project_id):
     with database() as db:
         project = require_project(db, project_id)
+        members = [dict(row) for row in db.execute("SELECT username, access FROM members WHERE project_id=?", (project_id,))]
         evidence = [json.loads(row["payload"]) for row in db.execute(
             "SELECT payload FROM evidence WHERE project_id = ? ORDER BY rowid", (project_id,))]
         items = [json.loads(row["payload"]) for row in db.execute(
@@ -208,12 +232,18 @@ def project_snapshot(project_id):
         events = [{"sequence": row["sequence"], **json.loads(row["payload"])} for row in db.execute(
             "SELECT sequence, payload FROM events WHERE project_id = ? ORDER BY sequence", (project_id,))]
     try:
-        manifest_hash = file_hash(Path(settings.CORPUS_MANIFEST))
+        records, manifest_hash = registry()
         sources = {entry.doc_id: inspect_entry(entry, Path(settings.CORPUS_ROOT))
-                   for entry in read_manifest()}
+                   for entry in records}
     except (OSError, ValueError):
         manifest_hash, sources = None, {}
+    background = {}
+    for entry in events:
+        if entry["action"] == "research_linked":
+            study = entry["after"]
+            background.setdefault(study["item_id"], []).append(study)
     for item in items:
+        item["research"] = background.get(item["id"], [])
         source = item["source"]
         if source:
             current = sources.get(source["doc_id"])
@@ -232,7 +262,7 @@ def project_snapshot(project_id):
                 source["currency"] = "review_current"
     counts = {status: sum(item["status"] == status for item in items) for status in (
         "missing", "evidence_supplied", "under_review", "reviewer_accepted", "not_applicable")}
-    return {"schema_version": 1, "project": project, "items": items, "evidence": evidence,
+    return {"schema_version": 2, "members": members, "project": project, "items": items, "evidence": evidence,
             "events": events, "summary": {"total": len(items), **counts},
             "current_manifest_hash": manifest_hash,
             "notice": "Planning and evidence-review record only. Check each mapping's review status; no compliance determination."}
@@ -282,7 +312,7 @@ def review_mapping(project_id, item_id, data: MappingReviewInput):
         if data.decision == "accepted" and not verification["approval_allowed"]:
             raise ReviewConflict(f"Source review cannot be accepted: {verification['reason']}.")
         review = {**data.model_dump(exclude={"expected_version"}), "at": now(),
-                  "verification": verification, "actor_assurance": "self_reported_admin_workspace"}
+                  "verification": verification, "actor_assurance": assurance()}
         source = {**before["source"], "mapping_status": (
             "reviewer_accepted_mapping" if data.decision == "accepted" else "reviewer_rejected_mapping"
         ), "mapping_review": review}

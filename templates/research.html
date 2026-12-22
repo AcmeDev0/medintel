@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Research Explorer · MedIntel</title>
+<link rel="stylesheet" href="/static/css/workbench.css">
+<script defer src="/static/js/discovery.js"></script>
+<style>
+main{max-width:1150px}.intro{max-width:850px}h1{color:#102a43}
+#results article{border-top:1px solid var(--line);padding:18px 0;overflow-wrap:anywhere}
+#results h3{font-size:17px;margin:4px 0}#results blockquote{margin:8px 0 16px;border-left:3px solid #087f8c;padding-left:12px}
+#results h2{margin-top:18px}#results .stats{margin-bottom:20px}#results a{overflow-wrap:anywhere}
+</style></head>
+<body><header><a class="brand" href="/">MedIntel<span> / Research Explorer</span></a>
+<nav><a href="/workbench">Evidence Workbench</a><button id="lock" class="quiet" hidden>Lock</button></nav></header>
+<main>
+<div class="intro"><div><p class="eyebrow">RESEARCH DISCOVERY · PILOT</p><h1>What has been studied?</h1>
+<p>Explore a topic, look for a specific population or setting, and bring a question to your reviewer.</p></div></div>
+<section class="panel" id="access"><form id="login"><label>Personal access key<input type="password" autocomplete="off" required id="key"></label><button>Open Research Explorer</button></form></section>
+<section id="workspace" hidden>
+<form class="panel grid-form" id="search">
+<label>Library<select name="library"><option value="pubmed">PubMed via Europe PMC</option><option value="europe">Europe PMC · all sources</option><option value="trials">ClinicalTrials.gov · trial registrations</option><option value="local">Local research collection</option></select></label>
+<label>Topic keywords<input required name="keywords" maxlength="180" placeholder="phototherapy Nigeria"></label>
+<label class="wide">Focus phrase (optional)<input name="focus" maxlength="100" placeholder="power interruptions"></label>
+<p class="muted wide">We look for this exact phrase in the sampled titles and available abstract text. Try alternative terms before interpreting low coverage.</p>
+<label class="wide">Research question (optional)<textarea name="question" maxlength="500" placeholder="Which study methods address my question, and what limitations do the authors report?"></textarea></label>
+<label class="check wide"><input type="checkbox" name="synthesize">Ask Gemini to compare up to six eligible abstracts and check quotations against them.</label>
+<label class="wide">Save this search for review<select name="project_id"><option value="">Search only</option></select></label>
+<p class="wide notice" id="notice">Europe PMC receives the topic keywords. Optional AI sends your question or keywords and eligible abstracts to Gemini. Use public research terms only. Selecting a project creates an item each time you search.</p>
+<div><button>Search studies</button></div>
+</form>
+<section id="results" class="panel" hidden></section>
+</section>
+<p role="status" id="feedback" hidden></p>
+<section class="panel">
+<h2>Explore other sources</h2>
+<p class="muted">These links open external services. Access and reuse vary by provider. Their records are outside the counts above.</p>
+<div class="grid-form">
+{% for category, resources in [
+('Engineering and citations', [('IEEE Xplore','https://ieeexplore.ieee.org/'), ('Scopus','https://www.scopus.com/'), ('NERD · Nigerian academic works','https://databank.ned.gov.ng/')]),
+('Clinical evidence and trials',[('Cochrane Library','https://www.cochranelibrary.com/'), ('TRIP','https://www.tripdatabase.com/'), ('WHO ICTRP','https://trialsearch.who.int/')]),
+('Clinical data and imaging',[('PhysioNet','https://physionet.org/'),('MIMIC-IV','https://physionet.org/content/mimiciv/'),('TCIA','https://www.cancerimagingarchive.net/browse-collections/'),('OpenNeuro','https://openneuro.org/'),('NIH Chest X-ray','https://nihcc.app.box.com/v/ChestXray-NIHCC')]),
+('Health statistics',[('WHO Global Health Observatory','https://www.who.int/data/gho'),('IHME Global Burden of Disease','https://www.healthdata.org/')]),
+('Biology and research repositories',[('Human Protein Atlas','https://www.proteinatlas.org/'),('BioStudies','https://www.ebi.ac.uk/biostudies/'),('Zenodo','https://zenodo.org/')]),
+('Reference and reading tools',[('Zotero','https://www.zotero.org/'),('SciSpace','https://scispace.com/')])
+] %}
+<div><strong>{{ category }}</strong><p>{% for name, url in resources %}<a href="{{ url }}" target="_blank" rel="noopener noreferrer">{{ name }}</a>{% if not loop.last %} · {% endif %}{% endfor %}</p></div>
+{% endfor %}
+</div></section>
+</main></body></html>

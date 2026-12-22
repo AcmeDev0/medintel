@@ -12,7 +12,7 @@ from langchain_core.output_parsers import StrOutputParser
 from langchain_core.prompts import ChatPromptTemplate
 
 from app.config import settings
-from app.corpus import file_hash, inspect_entry, read_manifest
+from app.corpus import inspect_entry, registry
 from app.services.cited_answers import validate_draft
 
 logger = logging.getLogger(__name__)
@@ -113,9 +113,8 @@ class RAGEngine:
 
     def _retrieve_reviewed(self, question: str, jurisdiction: str | None = None, topic: str | None = None):
         """Gate both retrieval and generation on the current reviewed manifest."""
-        manifest = Path(settings.CORPUS_MANIFEST)
         root = Path(settings.CORPUS_ROOT)
-        entries = read_manifest(manifest)
+        entries, version = registry()
         eligible = {
             entry.doc_id for entry in entries
             if inspect_entry(entry, root)["eligible_for_indexing"]
@@ -124,7 +123,6 @@ class RAGEngine:
         }
         if not eligible:
             return []
-        version = file_hash(manifest)
         metadata_filter = {"$and": [
             {"manifest_hash": {"$eq": version}},
             {"doc_id": {"$in": sorted(eligible)}},
