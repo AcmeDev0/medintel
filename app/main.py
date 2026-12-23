@@ -18,6 +18,7 @@ from app.api.discovery import router as discovery_router
 from app.api.documents import router as documents_router
 from app.api.fulltext import router as fulltext_router
 from app.api.projects import router as projects_router
+from app.api.proposals import router as proposals_router
 from app.api.reviews import router as review_router
 from app.config import BASE_DIR, settings
 
@@ -90,6 +91,7 @@ app.include_router(projects_router, prefix="/api", tags=["Workbench"])
 
 
 app.include_router(fulltext_router, prefix="/api", tags=["Full-text research"])
+app.include_router(proposals_router, prefix="/api", tags=["Proposals"])
 app.include_router(discovery_router, prefix="/api", tags=["Research discovery"])
 
 

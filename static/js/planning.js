@@ -1,6 +1,6 @@
 'use strict';
 
-function renderPlan(root, plan, reviews = [], submitReview = null) {
+function renderPlan(root, plan, reviews = [], submitReview = null, openProposal = null, revisions = new Map()) {
     function add(parent, tag, text, css) {
         const element = document.createElement(tag);
         element.textContent = text;
@@ -70,7 +70,8 @@ function renderPlan(root, plan, reviews = [], submitReview = null) {
         const history = reviews.filter(r => r.after.opportunity_id === cell.id);
         const rank = cell.score === null ? 'Unranked' : cell.score + '/6';
         add(card, 'summary', [rank, cell.setting, cell.population, cell.stage,
-            history.length ? history.length + ' reviews' : 'Awaiting review'].join(' · '));
+            history.length ? history.length + ' reviews' : 'Awaiting review',
+            revisions.has(cell.id) ? 'Proposal v' + revisions.get(cell.id).version : ''].filter(Boolean).join(' · '));
         add(card, 'h4', cell.question);
         add(card, 'p', cell.score === null ? 'Search coverage needs checking.' :
             Object.entries(cell.points).map(([k,v]) => k + ' (' + v + ')').join(' · '));
@@ -83,6 +84,10 @@ function renderPlan(root, plan, reviews = [], submitReview = null) {
         for (const review of history) {
             add(card, 'strong', [review.actor, review.after.decision, review.after.reference, review.at].filter(Boolean).join(' · '));
             add(card, 'p', review.after.rationale);
+        }
+        if (openProposal && history.some(r => r.after.decision === 'endorse')) {
+            const launch = add(card, 'button', 'Open proposal assistant', 'secondary');
+            launch.onclick = () => openProposal(cell, card, launch);
         }
         if (submitReview) {
             const form = add(card, 'form', '', 'grid-form');

@@ -2,6 +2,16 @@
 
 Research Explorer helps students and investigators decide which question to pursue. Evidence Workbench records how a team supports a project claim and who reviewed it. Both use the same accounts, project permissions and audit history.
 
+## Proposal assistant
+
+1. In Evidence Workbench, open a saved Phase 4 plan. A different project expert or research reviewer must endorse the opportunity and select a matching publication. At least one endorsement is required. Each reviewer's latest decision counts. Resolve any outstanding revision or unsupported decisions before drafting.
+2. Expand the opportunity and select **Open proposal assistant**. The starting title, problem, question and objective come from the search snapshot. The default scoping review is editable. Choose a scoping review, cross-sectional study, cohort study or qualitative study to see tailored prompts. These prompts guide the researcher. No sample size, costs or results are inferred. Changing design preserves entered text, so recheck each section.
+3. Include the endorsed papers and optionally other matching publications. Open the originals, check applicability and describe support and limitations for each citation. The server supplies bibliographic metadata and available abstract excerpts from the snapshot. Authors remain responsible for the interpretation and any additional statements they type. No external model receives proposals.
+4. **Save draft** stores a new immutable version shared with project members. Local unsaved edits are lost on closing. To submit, complete sampling, instruments, analysis, ethics, timeline and budget, and add an evidence note per citation. The hypothesis is optional. Expand a version to inspect or download a text proposal with numbered notes, references and reviews.
+5. A named expert or research reviewer who neither created the plan nor authored a proposal version can review the latest submission in the same screen. A reviewer can recommend, request changes or decline, with reasons. The original gap reviewer can assess the proposal if independent of authorship. All assessments stay with their version. A new submission requires a new review. Changed gap assessments pause review until endorsement is current and a new version is submitted. A recommendation does not grant ethics approval, authorise recruitment or change evidence decisions.
+
+The authenticated API uses GET and POST at `/api/discovery/{project_id}/{item_id}/proposals/{cell_id}`. Use the current endorsement sequence and version count from GET when posting sections, notes keyed by record ID and a submit flag. POST to the same path with `/reviews` appended to assess a submitted version. Concurrent changes return a conflict. Project JSON exports retain the proposals and assessments.
+
 ## Research planning
 
 1. Open `/research` and expand **Map research gaps and plan a study**. Choose a project. Only public topic keywords go to Europe PMC and ClinicalTrials.gov. The other criteria stay local. Each successful or partial run creates an immutable project snapshot with a new Workbench item.

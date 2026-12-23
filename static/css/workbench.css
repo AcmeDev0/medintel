@@ -22,3 +22,9 @@
 .research-plan details details {padding-left:1rem;font-size:14px}
 .research-plan blockquote {margin:12px 0;padding-left:14px;border-left:3px solid var(--green)}
 .research-plan form {margin-bottom:14px}
+
+.proposal-editor {border:1px solid var(--line);border-radius:12px;padding:16px;margin:18px 0;background:#f8fbfa}
+.proposal-editor pre {white-space:pre-wrap;font:inherit;overflow-wrap:anywhere}
+.proposal-editor fieldset {min-width:0;background:white}
+.proposal-editor textarea {margin-bottom:12px;font-weight:400}
+.proposal-editor small {font-size:13px;font-weight:400}

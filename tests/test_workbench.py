@@ -602,3 +602,57 @@ def test_research_planning(client, monkeypatch):
     assert validate(partial, decision="revise").is_success
     monkeypatch.setattr("app.api.discovery.pubmed", failed)
     assert client.post(route, json=body).status_code == 503
+
+
+def test_endorsed_proposal_lifecycle(client, monkeypatch):
+    pid = create(client)["project"]["id"]
+    author = account(client, "author", "research_reviewer")
+    reviewer = account(client, "reviewer", "expert")
+    reader = account(client, "reader")
+    project = "/api/projects/" + pid
+    for name in ("author", "reviewer", "reader"):
+        assert client.post(project + "/members", json={"username": name, "access": "editor"}).is_success
+    paper = {"id": "PMID 55", "title": "School attendance in Ghana among students", "doi": "10.1/test",
+             "url": "https://example.org", "excluded": False, "abstract": "Further research is needed."}
+    monkeypatch.setattr("app.api.discovery.pubmed", lambda *args, **kw: ([paper], 1, "query"))
+    monkeypatch.setattr("app.api.discovery.trials", lambda terms: ([], 0, "query"))
+    plan = client.post("/api/discovery/plans", json={"project_id": pid, "settings": ["Ghana"],
+                       "keywords": "school", "populations": ["students"], "outcome": "attendance"}).json()
+    path = "/api/discovery/" + pid + "/" + plan["item_id"]
+    url = path + "/proposals/cell-1"
+    assert client.get(url).status_code == 409
+    validation = {"decision": "endorse", "reference": paper["id"], "opportunity_id": "cell-1",
+                  "rationale": "The sample needs a wider geographic assessment."}
+    assert client.post(path + "/validations", headers=reviewer, json=validation).is_success
+    initial = client.get(url, headers=author).json()
+    assert initial["sections"]["question"] == plan["opportunities"][0]["question"]
+    assert client.get(url.replace(pid, create(client)["project"]["id"])).status_code == 404
+    assert client.get(path + "/proposals/cell-2").status_code == 404
+    draft = {"sections": initial["sections"], "version": 0, "endorsement": initial["endorsement"],
+             "notes": {paper["id"]: "Compare attendance definitions and check the recruitment setting."}}
+    assert client.post(url, headers=author, json={**draft, "notes": {"fake": "invented"}}).status_code == 422
+    assert client.post(url, headers=author, json={**draft, "submit": True}).status_code == 422
+    response = client.post(url, headers=author, json=draft)
+    assert response.status_code == 201, response.text
+    assert response.json()["references"][0]["title"] == paper["title"]
+    assert client.post(url, headers=author, json=draft).status_code == 409
+    review = {"decision": "revise", "rationale": "Specify the sampling dates and exclusion criteria.", "version": 1}
+    assert client.post(url + "/reviews", headers=reviewer, json=review).status_code == 403
+    draft.update(version=1, submit=True)
+    for key in ("sampling", "analysis", "ethics", "instruments", "timeline", "budget"):
+        draft["sections"][key] = "Detailed synthetic plan for " + key
+    assert client.post(url, headers=author, json=draft).status_code == 201
+    assert client.post(url + "/reviews", headers=reviewer, json=review).status_code == 409
+    review["version"] = 2
+    for headers in (author, reader):
+        assert client.post(url + "/reviews", headers=headers, json=review).status_code == 403
+    assert client.post(url + "/reviews", headers=reviewer, json=review).status_code == 201
+    status = client.get(url).json()
+    assert status["reviews"][0]["actor"] == "reviewer" and len(status["versions"]) == 2
+    assert client.post(path + "/validations", headers=reviewer, json={**validation, "decision": "revise"}).is_success
+    assert client.get(url).json()["endorsement"] is None
+    assert client.post(url, headers=author, json={**draft, "version": 2}).status_code == 409
+    assert client.post(url + "/reviews", headers=reviewer, json=review).status_code == 403
+    assert client.post(path + "/validations", headers=reviewer, json=validation).is_success
+    assert not client.get(url, headers=reviewer).json()["can_review"]
+    assert client.get(project + "/export").json()["items"][-1]["status"] == "missing"

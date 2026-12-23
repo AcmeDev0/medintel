@@ -188,13 +188,29 @@
             const plan = plans.get(item.id);
             if (plan) {
                 const reviews = events.filter(e => e.action === 'opportunity_review' && e.after.item_id === item.id);
-                const open = node('button', 'Inspect research plan · ' + reviews.length + ' reviews', 'secondary');
+                const revisions = events.filter(e => e.action === 'proposal_revision' && e.after.item_id === item.id);
+                const current = new Map(revisions.map(e => [e.after.opportunity_id, e.after]));
+                for (const proposal of current.values()) {
+                    const assessments = events.filter(e => e.action === 'proposal_review' && e.after.item_id === item.id &&
+                        e.after.opportunity_id === proposal.opportunity_id && e.after.version === proposal.version);
+                    const changed = reviews.some(e => e.after.opportunity_id === proposal.opportunity_id &&
+                        e.sequence > proposal.endorsement);
+                    description.append(node('p', [proposal.sections.title, proposal.opportunity_id, 'v' + proposal.version,
+                        changed ? 'Gap assessment changed' : proposal.submitted ? 'Submitted' : 'Draft',
+                        assessments.length + ' proposal reviews'].join(' · ')));
+                }
+                const open = node('button', 'Inspect plan and proposals · ' + reviews.length + ' gap reviews', 'secondary');
                 description.append(open);
                 open.onclick = () => {
                     const dialog = node('dialog', '', 'plan-dialog');
                     const close = node('button', 'Close plan', 'secondary');
                     close.onclick = () => dialog.close();
-                    dialog.onclose = () => dialog.remove();
+                    dialog.onclose = () => {
+                        dialog.remove();
+                        if (dialog.dataset.changed && state.project?.project.id === project.id && !state.busy) {
+                            perform(() => openProject(project.id));
+                        }
+                    };
                     dialog.append(close);
                     const eligible = ['expert', 'research_reviewer'].includes(state.user.role) && state.user.username !== plan.creator;
                     if (!eligible) dialog.append(node('p', 'Only another project expert or research reviewer can validate this plan.'));
@@ -205,7 +221,10 @@
                             await openProject(project.id);
                             feedback('Assessment saved separately from the evidence decision.');
                         });
-                    } : null);
+                    } : null, (cell, card, launch) => {
+                        const path = '/discovery/' + project.id + '/' + item.id + '/proposals/' + cell.id;
+                        openProposalAssistant(card, launch, api, path);
+                    }, current);
                     description.append(dialog);
                     dialog.showModal();
                 };
