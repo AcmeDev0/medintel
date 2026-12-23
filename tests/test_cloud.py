@@ -1,6 +1,7 @@
 import os
 import secrets
 
+import httpx
 import pytest
 from fastapi.testclient import TestClient
 
@@ -68,6 +69,7 @@ def test_cloud_workflow(monkeypatch, tmp_path):
                 assert raw == b"Sample document"
                 return {"id": paper_id}
 
+        monkeypatch.setattr(imports, "ensure_private_bucket", lambda: None)
         monkeypatch.setattr(imports, "storage", store)
         monkeypatch.setattr(import_worker, "library", lambda *_: Index())
         monkeypatch.setattr(settings, "QUEUE_IMPORTS", True)
@@ -101,3 +103,22 @@ def test_cloud_workflow(monkeypatch, tmp_path):
             assert not CloudIndex("another", Model()).inventory()
             index.withdraw("abc", result["sha256"])
             assert not index.inventory()
+
+
+def test_private_staging(monkeypatch):
+    calls = []
+
+    def request(client, method, url, **kwargs):
+        calls.append(method)
+        if method == "POST":
+            assert kwargs["json"]["public"] is False
+        data = {"id": settings.STORAGE_BUCKET, "public": len(calls) > 3}
+        return httpx.Response(404 if len(calls) == 1 else 200, request=httpx.Request(method, url), json=data)
+
+    monkeypatch.setattr(settings, "SUPABASE_URL", "https://example.supabase.co")
+    monkeypatch.setattr(settings, "STORAGE_KEY", secrets.token_urlsafe(32))
+    monkeypatch.setattr(httpx.Client, "request", request)
+    imports.ensure_private_bucket()
+    assert calls == ["GET", "POST", "GET"]
+    with pytest.raises(RuntimeError, match="private staging"):
+        imports.ensure_private_bucket()

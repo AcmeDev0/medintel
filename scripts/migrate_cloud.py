@@ -84,6 +84,9 @@ if __name__ == "__main__":
     parser.add_argument("--index-dir", type=Path)
     args = parser.parse_args()
     settings.check_runtime()
+    if settings.QUEUE_IMPORTS:
+        from app.imports import ensure_private_bucket
+        ensure_private_bucket()
     migrate()
     if args.from_sqlite:
         transfer(args.from_sqlite)
