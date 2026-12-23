@@ -15,6 +15,7 @@ langchain-text-splitters==1.1.2
 pypdf==6.16.1
 defusedxml==0.7.1
 httpx==0.28.1
+psycopg[binary]==3.3.10
 pydantic==2.13.4
 pydantic-settings==2.15.0
 aiofiles==25.1.0

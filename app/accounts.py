@@ -93,7 +93,7 @@ def membership(project_id, data: Membership):
         if data.access == "remove":
             db.execute("DELETE FROM members WHERE project_id=? AND username=?", (project_id, data.username))
         else:
-            db.execute("INSERT OR REPLACE INTO members VALUES (?, ?, ?)",
+            db.execute("INSERT INTO members VALUES (?, ?, ?) ON CONFLICT(project_id, username) DO UPDATE SET access=excluded.access",
                        (project_id, data.username, data.access))
         wb.event(db, project_id, "membership_changed", actor, None, data.model_dump())
     return data

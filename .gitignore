@@ -121,3 +121,6 @@ desktop.ini
 .codex/
 .gemini/
 .agents/
+
+.vercel/
+.web-deps/

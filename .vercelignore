@@ -1,0 +1,8 @@
+*
+!templates/
+!templates/**
+!static/
+!static/**
+!scripts/
+!scripts/build_web.py
+!vercel.json

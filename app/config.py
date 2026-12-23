@@ -3,6 +3,7 @@ MedIntel AI — Application configuration.
 Loads environment variables and provides centralized settings.
 """
 
+import re
 from pathlib import Path
 
 from pydantic_settings import BaseSettings
@@ -26,6 +27,12 @@ class Settings(BaseSettings):
     APP_ENV: str = "development"
     APP_HOST: str = "127.0.0.1"
     APP_PORT: int = 8000
+
+    DATABASE_URL: str = ""
+    QUEUE_IMPORTS: bool = False
+    SUPABASE_URL: str = ""
+    STORAGE_KEY: str = ""
+    STORAGE_BUCKET: str = "medintel-imports"
 
     # Security
     ADMIN_API_KEY: str = ""
@@ -68,6 +75,27 @@ class Settings(BaseSettings):
         "env_file_encoding": "utf-8",
         "extra": "ignore",
     }
+
+    def check_runtime(self):
+        if self.QUEUE_IMPORTS and (
+            not self.DATABASE_URL or not self.STORAGE_KEY
+            or not re.fullmatch(r"https://[a-z0-9-]+\.supabase\.co", self.SUPABASE_URL)
+            or not re.fullmatch(r"[A-Za-z0-9_-]+", self.STORAGE_BUCKET)
+        ):
+            raise RuntimeError("Queued imports require PostgreSQL and private Supabase storage.")
+        if self.APP_ENV.lower() not in {"production", "prod"}:
+            return
+        if not self.admin_key_configured or len(self.ADMIN_API_KEY.strip()) < 32:
+            raise RuntimeError("Set a strong production ADMIN_API_KEY of at least 32 characters.")
+        if not self.RATE_LIMIT_ENABLED or self.ALLOW_BUILTIN_DEMO_CORPUS:
+            raise RuntimeError("Enable production rate limits and disable demo content.")
+        if any(not re.fullmatch(r"https://[a-zA-Z0-9.-]+(?::\d+)?", origin.strip())
+               for origin in self.ALLOWED_ORIGINS.split(",")):
+            raise RuntimeError("Specify explicit HTTPS production origins.")
+        if self.DATABASE_URL:
+            from psycopg.conninfo import conninfo_to_dict
+            if conninfo_to_dict(self.DATABASE_URL).get("sslmode") not in {"require", "verify-ca", "verify-full"}:
+                raise RuntimeError("Production PostgreSQL requires TLS.")
 
     @property
     def allowed_origins_list(self) -> list[str]:

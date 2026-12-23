@@ -20,11 +20,17 @@ Open [Research Explorer](docs/RESEARCH_EXPLORER.md) at `/research` to compare li
 
 The current registry contains 146 candidates, including the dedicated NAFDAC SaMD guideline. Open **Expert source validation** with an expert key to see the 17 selected records. See the [reviewer brief and invitation](docs/PILOT_BRIEF.md) and [source register](docs/PILOT_SOURCES.md). The selection is pinned to specific document hashes. Two records are held for clarification. All decisions remain human work.
 
+## Phase 6 deployment and open source
+
+The cloud path uses a static Vercel frontend, a Render API and worker, PostgreSQL with pgvector, and private Supabase upload staging. SQLite remains the local default. Read the [deployment and migration guide](docs/DEPLOYMENT.md) before provisioning or moving any data.
+
+Project code is available under the [Apache License 2.0](LICENSE). See [contribution instructions](CONTRIBUTING.md) and the [security policy](SECURITY.md). Third-party documents, models and datasets retain their own terms.
+
 ## Phase 5 proposal assistant
 
 Open **Evidence Workbench → Inspect plan and proposals** and expand an independently endorsed opportunity. Choose **Open proposal assistant** to develop a cited proposal, save drafts, submit a version for expert review and download the text. See the [proposal workflow](docs/RESEARCH_EXPLORER.md#proposal-assistant).
 
-**Hosting note.** This application currently requires a backend with persistent storage for SQLite, the research indexes and model files. Before deploying on Vercel, keep the backend on a persistent host or migrate state to durable services. [Vercel Functions storage guidance](https://vercel.com/docs/functions/runtimes) explains the limits of instance-local files. Keep credentials, project databases and raw source documents outside Git.
+**Hosting note.** Host the API and worker separately from the Vercel UI. The regulatory index still requires a persistent disk. [Vercel Functions storage guidance](https://vercel.com/docs/functions/runtimes) explains the limits of instance-local files. Keep credentials, project databases and raw source documents outside Git.
 
 ## Phase 4 research planning
 

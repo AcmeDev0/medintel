@@ -9,6 +9,12 @@ from app.config import settings
 from app.corpus import file_hash
 
 
+@pytest.fixture(autouse=True)
+def isolate_cloud(monkeypatch):
+    monkeypatch.setattr(settings, "DATABASE_URL", "")
+    monkeypatch.setattr(settings, "QUEUE_IMPORTS", False)
+
+
 @pytest.fixture
 def registered_source(tmp_path, monkeypatch):
     source = tmp_path / "source.txt"

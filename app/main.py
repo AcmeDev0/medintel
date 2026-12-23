@@ -28,8 +28,15 @@ logging.basicConfig(
 )
 logger = logging.getLogger(__name__)
 
+settings.check_runtime()
+production = settings.APP_ENV.lower() in {"production", "prod"}
+if production:
+    logging.getLogger("httpx").setLevel(logging.WARNING)
+    logging.getLogger("httpcore").setLevel(logging.WARNING)
+
 # --- App Initialization ---
 app = FastAPI(
+    openapi_url=None if production else "/openapi.json",
     title=settings.APP_NAME,
     version=settings.APP_VERSION,
     description="Regulatory decision-support prototype for medical devices and health AI.",
@@ -52,7 +59,14 @@ async def add_security_headers(request: Request, call_next):
     response.headers.setdefault("X-Content-Type-Options", "nosniff")
     response.headers.setdefault("X-Frame-Options", "DENY")
     response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
-    if request.url.path.startswith(("/api/projects", "/api/source-reviews", "/api/discovery")):
+    response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
+    if production:
+        response.headers["Strict-Transport-Security"] = "max-age=31536000"
+    if request.url.path in {"/research", "/workbench"}:
+        response.headers["Content-Security-Policy"] = (
+            "default-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; "
+            "base-uri 'none'; frame-ancestors 'none'; form-action 'self'")
+    if request.url.path.startswith("/api/"):
         response.headers["Cache-Control"] = "no-store"
     return response
 
@@ -60,7 +74,7 @@ async def add_security_headers(request: Request, call_next):
 @app.exception_handler(Exception)
 async def unhandled_exception_handler(request: Request, exc: Exception):
     """Prevent raw internal exception strings from leaking to clients."""
-    logger.exception("Unhandled error on %s %s", request.method, request.url.path)
+    logger.error("Unhandled %s on %s", type(exc).__name__, request.method)
     return JSONResponse(
         status_code=500,
         content={"detail": "An internal server error occurred."},
@@ -141,3 +155,17 @@ async def about_page(request: Request):
 async def health_check():
     """Health check endpoint."""
     return {"status": "healthy", "app": settings.APP_NAME, "version": settings.APP_VERSION}
+
+
+@app.get("/ready")
+def readiness():
+    if settings.DATABASE_URL:
+        try:
+            from app.postgres import database
+            with database(independent=True) as db:
+                db.execute("SELECT id FROM imports LIMIT 0")
+                if not db.execute("SELECT 1 FROM pg_extension WHERE extname='vector'").fetchone():
+                    return JSONResponse({"status": "unavailable"}, status_code=503)
+        except Exception:
+            return JSONResponse({"status": "unavailable"}, status_code=503)
+    return {"status": "ready"}

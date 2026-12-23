@@ -23,6 +23,16 @@ jobs:
 
   lint-and-test:
     name: Lint & Test (Python 3.11)
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_PASSWORD: ci-only-temporary
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s --health-timeout 5s --health-retries 10
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -35,6 +45,24 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt -r requirements-dev.txt
       - name: Lint with ruff
-        run: ruff check app tests main.py
+        run: ruff check app tests scripts main.py
+      - name: Check JavaScript and build Vercel output
+        run: |
+          for file in static/js/*.js; do node --check "$file"; done
+          BACKEND_ORIGIN=https://example.org python scripts/build_web.py
+      - name: Enable pgvector in disposable database
+        env:
+          PGPASSWORD: ci-only-temporary
+        run: psql -h localhost -U postgres -c 'CREATE EXTENSION vector'
       - name: Run unit and API tests
+        env:
+          TEST_POSTGRES_URL: postgresql://postgres@localhost:5432/postgres
+          PGPASSWORD: ci-only-temporary
         run: pytest -v
+
+  container:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build application image and verify model
+        run: docker build -t medintel:ci .

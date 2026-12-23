@@ -136,11 +136,23 @@
         }
     }
     project.onchange = () => { clearLibrary(); libraryTask(refreshLibrary); };
+    async function importPaper(endpoint, data) {
+        const task = await api(libraryPath() + endpoint, data);
+        if (!task.job) return task;
+        status.textContent = 'Queued for indexing. You can return to this library later.';
+        for (let attempt = 0; attempt < 45; attempt++) {
+            await new Promise(resolve => setTimeout(resolve, 6000));
+            const job = await api(libraryPath() + '/imports/' + task.job);
+            if (job.status === 'complete') return job.result;
+            if (job.status === 'failed') throw new Error('Import failed. Check the file, permissions and current version.');
+        }
+        throw new Error('Processing continues. Reopen the project library later to check the index.');
+    }
     el('pmc-import').onsubmit = e => {
         e.preventDefault();
         const f = e.target.elements;
         libraryTask(async () => {
-            const result = await api(libraryPath() + '/pmc', {pmcid: f.pmcid.value, allow_ai: f.allow_ai.checked});
+            const result = await importPaper('/pmc', {pmcid: f.pmcid.value, allow_ai: f.allow_ai.checked});
             await refreshLibrary();
             status.textContent = result.id + ' · ' + result.chunks + ' indexed passages';
         });
@@ -149,7 +161,7 @@
         e.preventDefault();
         const data = new FormData(upload);
         libraryTask(async () => {
-            const result = await api(libraryPath() + '/documents', data);
+            const result = await importPaper('/documents', data);
             await refreshLibrary();
             status.textContent = result.id + (result.changed ? ' indexed' : ' already indexed') + ' · ' + result.chunks + ' passages' +
                 (result.skipped_pages?.length ? ' · No extracted text on pages ' + result.skipped_pages.join(', ') : '');

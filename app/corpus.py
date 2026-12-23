@@ -132,6 +132,10 @@ def registry(db=None):
     entries = read_manifest(manifest)
     if version != file_hash(manifest):
         raise ValueError("Manifest changed while reading")
+    if db is None and settings.DATABASE_URL:
+        from app.postgres import database
+        with database(independent=True) as conn:
+            return apply_reviews(conn, entries, version)
     path = Path(settings.WORKBENCH_DB)
     if db is None and not path.exists():
         return entries, version

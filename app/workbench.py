@@ -122,6 +122,11 @@ def now():
 @contextmanager
 def database():
     """Versioned schema and transactions; serialize writers, including first initialization."""
+    if settings.DATABASE_URL:
+        from app.postgres import database as cloud_database
+        with cloud_database() as db:
+            yield db
+        return
     path = Path(settings.WORKBENCH_DB)
     path.parent.mkdir(parents=True, exist_ok=True)
     db = sqlite3.connect(path, timeout=10)

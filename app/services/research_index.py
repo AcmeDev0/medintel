@@ -120,7 +120,7 @@ class ResearchIndex:
                     DELETE FROM terms WHERE rowid=old.id;
                 END;
             """)
-            db.execute("BEGIN IMMEDIATE")
+            self.begin(db, True)
             current = db.execute("SELECT model FROM config").fetchone()
             if not current:
                 db.execute("INSERT INTO config VALUES (?)", (model.name,))
@@ -137,6 +137,10 @@ class ResearchIndex:
                 yield db
         finally:
             db.close()
+
+    @staticmethod
+    def begin(db, write=False):
+        db.execute("BEGIN IMMEDIATE" if write else "BEGIN")
 
     def inventory(self):
         with self.connection() as db:
@@ -179,7 +183,7 @@ class ResearchIndex:
                 self.model, [body for _, body in chunks[start:start + 16]]))
         # Slow extraction and inference happen outside the write transaction.
         with self.connection() as db:
-            db.execute("BEGIN IMMEDIATE")
+            self.begin(db, True)
             current = db.execute("SELECT * FROM papers WHERE id=? OR digest=?", (paper_id, digest)).fetchall()
             if current != existing:
                 raise IndexConflict("Library changed during import. Refresh before retrying.")
@@ -188,16 +192,13 @@ class ResearchIndex:
             db.execute("INSERT INTO papers VALUES (?,?,?,?)",
                        (paper_id, digest, json.dumps(metadata), len(chunks)))
             for ordinal, ((page, text), vector) in enumerate(zip(chunks, encoded, strict=True), 1):
-                row = db.execute("INSERT INTO passages(paper,page,ordinal,body,vector) VALUES(?,?,?,?,?)",
-                                 (paper_id, page, ordinal, text, vector))
-                db.execute("INSERT INTO terms(rowid,title,body) VALUES(?,?,?)",
-                           (row.lastrowid, metadata["title"], text))
+                self.insert_passage(db, paper_id, page, ordinal, text, vector, metadata["title"])
         return {"id": paper_id, "sha256": digest, "chunks": len(chunks), "changed": True,
                 "skipped_pages": skipped}
 
     def withdraw(self, paper_id, digest):
         with self.connection() as db:
-            db.execute("BEGIN IMMEDIATE")
+            self.begin(db, True)
             if not db.execute("SELECT 1 FROM papers WHERE id=? AND digest=?", (paper_id, digest)).fetchone():
                 raise IndexConflict("Version unavailable. Refresh the library.")
             db.execute("DELETE FROM passages WHERE paper=?", (paper_id,))
@@ -213,21 +214,11 @@ class ResearchIndex:
         if not keywords:
             return []
         with self.connection() as db:
-            db.execute("BEGIN")
+            self.begin(db)
             if not db.execute("SELECT 1 FROM papers LIMIT 1").fetchone():
                 return []
-            match = " OR ".join(f'"{w}"' for w in dict.fromkeys(keywords[:64]))
-            lexical = [r[0] for r in db.execute(
-                "SELECT rowid FROM terms WHERE terms MATCH ? ORDER BY bm25(terms,0.25,1),rowid LIMIT 60",
-                (match,))]
             q = vectors(self.model, [query])[0]
-            dense = []
-            cursor = db.execute("SELECT id, vector FROM passages")
-            while batch := cursor.fetchmany(512):
-                matrix = np.stack([np.frombuffer(r["vector"], dtype="<f4") for r in batch])
-                sims = matrix @ q
-                dense.extend((float(s), row["id"]) for s, row in zip(sims, batch, strict=True))
-                dense = sorted(dense, reverse=True)[:60]
+            lexical, dense = self.candidates(db, keywords, q)
             similarity = {i: s for s, i in dense}
             semantic = [i for s, i in dense if s >= 0.30]
             ranks = [{i: n for n, i in enumerate(ids, 1)} for ids in (lexical, semantic)]
@@ -259,3 +250,25 @@ class ResearchIndex:
             counts[best["id"]] = counts.get(best["id"], 0) + 1
             selected.append(best)
         return selected
+
+    @staticmethod
+    def insert_passage(db, paper_id, page, ordinal, text, vector, title):
+        row = db.execute("INSERT INTO passages(paper,page,ordinal,body,vector) VALUES(?,?,?,?,?)",
+                         (paper_id, page, ordinal, text, vector))
+        db.execute("INSERT INTO terms(rowid,title,body) VALUES(?,?,?)",
+                   (row.lastrowid, title, text))
+
+    @staticmethod
+    def candidates(db, keywords, q):
+        match = " OR ".join(f'"{w}"' for w in dict.fromkeys(keywords[:64]))
+        lexical = [r[0] for r in db.execute(
+            "SELECT rowid FROM terms WHERE terms MATCH ? ORDER BY bm25(terms,0.25,1),rowid LIMIT 60",
+            (match,))]
+        dense = []
+        cursor = db.execute("SELECT id, vector FROM passages")
+        while batch := cursor.fetchmany(512):
+            matrix = np.stack([np.frombuffer(r["vector"], dtype="<f4") for r in batch])
+            sims = matrix @ q
+            dense.extend((float(s), row["id"]) for s, row in zip(sims, batch, strict=True))
+            dense = sorted(dense, reverse=True)[:60]
+        return lexical, dense

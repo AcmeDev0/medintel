@@ -9,7 +9,7 @@ from fastapi import APIRouter, Depends, Form, HTTPException, UploadFile
 from pydantic import Field, HttpUrl
 from starlette.concurrency import run_in_threadpool
 
-from app import accounts, workbench
+from app import accounts, imports, workbench
 from app.api.discovery import authorize
 from app.config import settings
 from app.security import rate_limit, validate_and_read_upload
@@ -52,6 +52,9 @@ def library(project_id, owner=False):
     except Exception:
         raise HTTPException(503, "Local research model unavailable. Run python -m scripts.setup_research_model.") from None
     try:
+        if settings.DATABASE_URL:
+            from app.services.cloud_index import CloudIndex
+            return CloudIndex(project_id, model)
         return ResearchIndex(path, model)
     except IndexConflict as exc:
         raise HTTPException(409, str(exc)) from None
@@ -74,10 +77,15 @@ async def upload(project_id: str, file: UploadFile, paper_id: str = Form(pattern
                  allow_ai: bool = Form(False), previous: str = Form("", pattern=r"^$|^[a-f0-9]{64}$")):
     if not permitted or len(rights.strip()) < 5 or len(title.strip()) < 3:
         raise HTTPException(422, "Confirm permission to index and share with this project.")
-    index = await run_in_threadpool(library, project_id, True)
+    await run_in_threadpool(access, project_id, True)
     filename, raw = await validate_and_read_upload(file)
     metadata = {"title": title.strip(), "url": str(url), "rights": rights.strip(),
                 "allow_ai": allow_ai, "owner": workbench.identity()}
+    if settings.QUEUE_IMPORTS:
+        return await run_in_threadpool(imports.enqueue, project_id, {
+            "paper_id": paper_id, "suffix": Path(filename).suffix.lower(),
+            "metadata": metadata, "previous": previous or None}, raw)
+    index = await run_in_threadpool(library, project_id, True)
     try:
         return await run_in_threadpool(index.ingest, paper_id, raw, Path(filename).suffix.lower(),
                                        metadata, previous or None)
@@ -94,6 +102,9 @@ class ImportArticle(workbench.InputModel):
 
 @router.post("/{project_id}/pmc")
 def import_article(project_id: str, data: ImportArticle):
+    if settings.QUEUE_IMPORTS:
+        access(project_id, True)
+        return imports.enqueue(project_id, data.model_dump())
     index = library(project_id, True)
     try:
         raw = pmc.fetch(data.pmcid)
@@ -107,6 +118,14 @@ def import_article(project_id: str, data: ImportArticle):
         raise HTTPException(409, str(exc)) from None
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from None
+
+
+@router.get("/{project_id}/imports/{job}")
+def import_status(project_id: str, job: str):
+    access(project_id, True)
+    if not settings.QUEUE_IMPORTS:
+        raise HTTPException(404, "Queue disabled.")
+    return imports.job_status(project_id, job)
 
 
 @router.post("/{project_id}/withdraw")
@@ -196,7 +215,7 @@ def assess(project_id: str, data: Assessment, user=Depends(accounts.authenticate
         raise HTTPException(403, "A named research reviewer or expert is required.")
     index = library(project_id)
     with index.connection() as papers:
-        papers.execute("BEGIN IMMEDIATE")
+        index.begin(papers, True)
         meta = checked_paper(papers, data)
         row = papers.execute("SELECT body,page FROM passages WHERE paper=? AND ordinal=?",
                              (data.id, data.chunk)).fetchone()
@@ -232,7 +251,7 @@ def compare(project_id: str, data: Comparison):
     index = library(project_id)
     records = []
     with index.connection() as papers:
-        papers.execute("BEGIN")
+        index.begin(papers)
         for version in data.papers:
             meta = checked_paper(papers, version)
             rows = papers.execute("SELECT page,ordinal,body FROM passages WHERE paper=? ORDER BY ordinal",
@@ -243,7 +262,7 @@ def compare(project_id: str, data: Comparison):
     result.update(question=data.question, at=workbench.now(), sample=len(records),
                   library="Project study comparison", claims=[], query="Selected full texts")
     with index.connection() as papers:
-        papers.execute("BEGIN IMMEDIATE")
+        index.begin(papers, True)
         for version in data.papers:
             checked_paper(papers, version)
         with workbench.database() as db:
