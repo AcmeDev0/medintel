@@ -162,6 +162,7 @@
             const row = node('tr'); const cell = node('td', 'No review items yet. Add a planning prompt or proposed source mapping.');
             cell.colSpan = 4; row.append(cell); el('matrix').append(row);
         }
+        const plans = new Map(events.filter(e => e.action === 'research_plan').map(e => [e.after.item_id, e.after]));
         const searches = new Map(events.filter(e => e.action === 'literature_search').map(e => [e.after.item_id, e.after]));
         items.forEach(item => {
             const row = node('tr');
@@ -184,12 +185,38 @@
                 check.addEventListener('click', () => perform(() => showMapping(item)));
                 description.append(check);
             } else description.append(node('p', 'Planning prompt · no verified regulatory source', 'muted'));
+            const plan = plans.get(item.id);
+            if (plan) {
+                const reviews = events.filter(e => e.action === 'opportunity_review' && e.after.item_id === item.id);
+                const open = node('button', 'Inspect research plan · ' + reviews.length + ' reviews', 'secondary');
+                description.append(open);
+                open.onclick = () => {
+                    const dialog = node('dialog', '', 'plan-dialog');
+                    const close = node('button', 'Close plan', 'secondary');
+                    close.onclick = () => dialog.close();
+                    dialog.onclose = () => dialog.remove();
+                    dialog.append(close);
+                    const eligible = ['expert', 'research_reviewer'].includes(state.user.role) && state.user.username !== plan.creator;
+                    if (!eligible) dialog.append(node('p', 'Only another project expert or research reviewer can validate this plan.'));
+                    renderPlan(dialog, plan, reviews, eligible ? async data => {
+                        await api('/discovery/' + project.id + '/' + item.id + '/validations', data);
+                        dialog.close();
+                        if (state.project?.project.id === project.id) await perform(async () => {
+                            await openProject(project.id);
+                            feedback('Assessment saved separately from the evidence decision.');
+                        });
+                    } : null);
+                    description.append(dialog);
+                    dialog.showModal();
+                };
+            }
             const search = searches.get(item.id);
             if (search) {
                 const info = node('details');
                 info.append(node('summary', 'Inspect literature search · ' + search.sample + ' sampled'),
                     node('p', [search.library, search.at, search.query, search.question].join(' · ')),
-                    node('p', search.embedding ? 'Retrieved passages · ' + search.embedding : search.abstracts + ' available abstracts. Limited sample only.'));
+                    node('p', search.method || (search.embedding ? 'Retrieved passages · ' + search.embedding : search.abstracts + ' available abstracts. Limited sample only.')));
+                if (search.method && search.gaps) renderComparison(info, search);
                 if (search.focus) info.append(node('p', search.mentions + ' mention “' + search.focus + '”. Verify other terms and sources.'));
                 for (const claim of search.claims) {
                     info.append(node('p', claim.text));

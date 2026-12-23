@@ -1,11 +1,17 @@
 <details class="panel" id="library-panel">
-  <summary>Project full text · Search inside your papers</summary>
+  <summary>Project full text · Search and compare studies</summary>
   <p>Search PDF, text and Markdown passages with a local model. Everyone in this project can read retrieved text. Only the owner can manage documents.</p>
   <label>Project<select id="full-project"><option value="">Choose a project</option></select></label>
   <p id="index-status" role="status"></p>
   <div id="index-tools" hidden>
-    <details><summary>Manage indexed papers</summary>
+    <details><summary>Indexed papers</summary>
       <div id="papers"></div>
+      <form id="pmc-import" class="grid-form">
+        <label>Europe PMC full text<input name="pmcid" required pattern="PMC[1-9][0-9]{0,11}" placeholder="PMC12345"></label>
+        <label class="check"><input name="allow_ai" type="checkbox">Permit optional Gemini comparisons.</label>
+        <p class="wide muted">Europe PMC receives the PMCID. Import includes article prose with supported CC BY or CC0 terms. Check the original for figures, tables, updates and third-party rights.</p>
+        <div><button>Import article</button></div>
+      </form>
       <form id="import-paper" class="grid-form">
         <label>Paper ID<input name="paper_id" required pattern="[A-Za-z0-9_\-]{1,80}" placeholder="PMCID or stable local ID"></label>
         <label>Title<input name="title" required minlength="3" maxlength="300"></label>
@@ -16,6 +22,18 @@
         <label class="wide check"><input type="checkbox" name="allow_ai">Allow selected passages to be sent to Gemini when requested by a project member.</label>
         <input type="hidden" name="previous"><div class="wide actions"><button>Index document</button><button class="quiet" type="reset">Clear form</button></div>
       </form>
+    </details>
+    <details>
+      <summary>Compare studies and assess evidence</summary>
+      <form id="compare-studies">
+        <label>Research question<textarea name="question" required minlength="5" maxlength="500" placeholder="How well do these studies represent rural hospitals?"></textarea></label>
+        <fieldset><legend>Select 2–8 indexed papers</legend><div id="study-list"></div></fieldset>
+        <p class="muted">Local English-language screening. The question scopes reviewer grades. Use the same wording to retrieve prior grades. Named project reviewers can assess studies after comparison.</p>
+        <button>Compare studies</button>
+        <button class="secondary" value="save">Compare and save a snapshot to Evidence Workbench</button>
+        <p class="muted">Saved comparisons and reviewer grades retain quoted excerpts in project history even after paper withdrawal.</p>
+      </form>
+      <div id="study-results"></div>
     </details>
     <form id="ask-paper">
       <label>Search within this project<textarea name="query" required minlength="2" maxlength="500" placeholder="Which studies describe problems with unreliable power?"></textarea></label>

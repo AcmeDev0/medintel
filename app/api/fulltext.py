@@ -1,15 +1,20 @@
 """Project-scoped full text. No connection to the regulatory library."""
 import hashlib
+import json
 from pathlib import Path
+from typing import Literal
 
+import httpx
 from fastapi import APIRouter, Depends, Form, HTTPException, UploadFile
 from pydantic import Field, HttpUrl
 from starlette.concurrency import run_in_threadpool
 
 from app import accounts, workbench
-from app.api.discovery import authorize, generate
+from app.api.discovery import authorize
 from app.config import settings
 from app.security import rate_limit, validate_and_read_upload
+from app.services import literature, pmc
+from app.services.research_answers import generate
 from app.services.research_index import IndexConflict, ResearchIndex, encoder
 
 router = APIRouter(prefix="/discovery/fulltext", dependencies=[
@@ -53,8 +58,13 @@ def library(project_id, owner=False):
 
 
 @router.get("/{project_id}")
-def inventory(project_id: str):
-    return {"documents": library(project_id).inventory()}
+def inventory(project_id: str, user=Depends(accounts.authenticate)):
+    documents = library(project_id).inventory()
+    with workbench.database() as db:
+        authorize(db, project_id)
+        owner = db.execute("SELECT access FROM members WHERE project_id=? AND username=?",
+                           (project_id, workbench.identity())).fetchone()[0] == "owner"
+    return {"documents": documents, "owner": owner, "can_grade": user["role"] in REVIEWERS}
 
 
 @router.post("/{project_id}/documents")
@@ -71,6 +81,28 @@ async def upload(project_id: str, file: UploadFile, paper_id: str = Form(pattern
     try:
         return await run_in_threadpool(index.ingest, paper_id, raw, Path(filename).suffix.lower(),
                                        metadata, previous or None)
+    except IndexConflict as exc:
+        raise HTTPException(409, str(exc)) from None
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from None
+
+
+class ImportArticle(workbench.InputModel):
+    pmcid: str = Field(pattern=r"^PMC[1-9][0-9]{0,11}$")
+    allow_ai: bool = False
+
+
+@router.post("/{project_id}/pmc")
+def import_article(project_id: str, data: ImportArticle):
+    index = library(project_id, True)
+    try:
+        raw = pmc.fetch(data.pmcid)
+        metadata, sections = pmc.parse(raw, data.pmcid)
+        metadata.update(allow_ai=data.allow_ai, owner=workbench.identity())
+        access(project_id, True)
+        return index.ingest(data.pmcid, raw, ".xml", metadata, sections=sections)
+    except httpx.HTTPError:
+        raise HTTPException(503, "Europe PMC full text unavailable. Check the PMCID or try later.") from None
     except IndexConflict as exc:
         raise HTTPException(409, str(exc)) from None
     except ValueError as exc:
@@ -94,8 +126,9 @@ def ask(project_id: str, data: Question):
     except ValueError:
         raise HTTPException(422, "Supply a searchable question.") from None
     for h in hits:
-        h["locator"] = f"{h['id']} · p. {h['page']} · passage {h['chunk']}"
-    allowed = [{**h, "abstract": h["text"]} for h in hits if h["allow_ai"]][:6]
+        location = h.get("section") or f"p. {h['page']}"
+        h["locator"] = f"{h['id']} · {location} · passage {h['chunk']}"
+    allowed = [h for h in hits if h["allow_ai"]][:6]
     state = "Retrieval only." if hits else "No matching passages. Try different terms or add sources."
     claims = []
     access(project_id)
@@ -125,4 +158,102 @@ def ask(project_id: str, data: Question):
                             records=[{k: v for k, v in h.items() if k != "text"} for h in hits])
             workbench.event(db, project_id, "literature_search", workbench.identity(), None, snapshot)
             result["item_id"] = item["id"]
+    return result
+
+
+REVIEWERS = {"expert", "research_reviewer"}
+Concern = Literal["low", "some", "high", "unclear"]
+
+
+class Comparison(workbench.InputModel):
+    question: str = Field(min_length=5, max_length=500)
+    papers: list[Version] = Field(min_length=2, max_length=8)
+    save: bool = False
+
+
+class Assessment(Version):
+    question: str = Field(min_length=5, max_length=500)
+    bias: Concern
+    directness: Concern
+    precision: Concern
+    measurement: Concern
+    rationale: str = Field(min_length=20, max_length=2000)
+    chunk: int = Field(ge=1, le=1000000)
+    quote: str = Field(min_length=12, max_length=650)
+
+
+def checked_paper(db, version):
+    row = db.execute("SELECT metadata FROM papers WHERE id=? AND digest=?",
+                     (version.id, version.sha256)).fetchone()
+    if not row:
+        raise HTTPException(409, "Paper missing or replaced. Refresh the project library.")
+    return json.loads(row[0])
+
+
+@router.post("/{project_id}/grades", status_code=201)
+def assess(project_id: str, data: Assessment, user=Depends(accounts.authenticate)):
+    if user["role"] not in REVIEWERS:
+        raise HTTPException(403, "A named research reviewer or expert is required.")
+    index = library(project_id)
+    with index.connection() as papers:
+        papers.execute("BEGIN IMMEDIATE")
+        meta = checked_paper(papers, data)
+        row = papers.execute("SELECT body,page FROM passages WHERE paper=? AND ordinal=?",
+                             (data.id, data.chunk)).fetchone()
+        if not row or data.quote not in row["body"]:
+            raise HTTPException(422, "Select a quotation from the current paper.")
+        record = data.model_dump()
+        record.update(label=literature.grade(record), rubric="MedIntel concern v1", page=row["page"],
+                      section=meta["sections"][row["page"] - 1] if meta.get("sections") else "")
+        with workbench.database() as db:
+            authorize(db, project_id)
+            workbench.event(db, project_id, "study_graded", user["username"], None, record)
+    return record
+
+
+def attach_grades(db, project_id, question, records):
+    latest = {}
+    rows = db.execute("""SELECT payload FROM events WHERE project_id=?
+                         AND json_extract(payload,'$.action')='study_graded' ORDER BY sequence""", (project_id,))
+    for row in rows:
+        event = json.loads(row[0])
+        grade = event["after"]
+        if grade["question"] == question:
+            key = grade["id"], grade["sha256"]
+            latest.setdefault(key, {})[event["actor"]] = dict(grade, reviewer=event["actor"], at=event["at"])
+    for paper in records:
+        paper["grades"] = list(latest.get((paper["id"], paper["sha256"]), {}).values())
+
+
+@router.post("/{project_id}/compare")
+def compare(project_id: str, data: Comparison):
+    if len({v.id for v in data.papers}) != len(data.papers):
+        raise HTTPException(422, "Select different papers.")
+    index = library(project_id)
+    records = []
+    with index.connection() as papers:
+        papers.execute("BEGIN")
+        for version in data.papers:
+            meta = checked_paper(papers, version)
+            rows = papers.execute("SELECT page,ordinal,body FROM passages WHERE paper=? ORDER BY ordinal",
+                                  (version.id,))
+            records.append({**version.model_dump(), "title": meta["title"], "url": meta["url"],
+                            "rights": meta["rights"], **literature.extract(rows, meta.get("sections"))})
+    result = literature.compare(records)
+    result.update(question=data.question, at=workbench.now(), sample=len(records),
+                  library="Project study comparison", claims=[], query="Selected full texts")
+    with index.connection() as papers:
+        papers.execute("BEGIN IMMEDIATE")
+        for version in data.papers:
+            checked_paper(papers, version)
+        with workbench.database() as db:
+            authorize(db, project_id)
+            attach_grades(db, project_id, data.question, records)
+            if data.save:
+                item = workbench.insert_item(db, project_id, workbench.ItemInput(
+                    title=("Study comparison · " + data.question)[:160],
+                    requested_evidence="Verify excerpts, study independence, applicability and search coverage.",
+                ), workbench.identity())
+                result["item_id"] = item["id"]
+                workbench.event(db, project_id, "literature_search", workbench.identity(), None, result)
     return result

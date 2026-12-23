@@ -53,3 +53,22 @@ def test_replacement_preserves_previous_version_on_failure(tmp_path):
     model.name = "different"
     with pytest.raises(IndexConflict):
         ResearchIndex(tmp_path / "test.db", model)
+
+
+def test_pmc_import_requires_matching_id_supported_licence_and_body():
+    from app.services.pmc import parse
+
+    article = b"""<article xmlns:xlink="http://www.w3.org/1999/xlink"><front><article-meta>
+    <article-id pub-id-type="pmcid">PMC123</article-id>
+    <title-group><article-title>Example study</article-title></title-group>
+    <permissions><copyright-statement>Test</copyright-statement>
+    <license xlink:href="https://creativecommons.org/licenses/by/4.0/"/></permissions>
+    <abstract><p>Overview</p></abstract></article-meta></front>
+    <body><sec><title>Methods</title><p>Original prose.</p></sec></body></article>"""
+    metadata, sections = parse(article, "PMC123")
+    assert metadata["sections"] == ["Abstract", "Methods"]
+    assert "Original prose" in sections[1][1]
+    for bad in [article.replace(b"by/", b"by-nc/"), article.replace(b"PMC123", b"PMC124"),
+                article.replace(b"body", b"back")]:
+        with pytest.raises(ValueError):
+            parse(bad, "PMC123")

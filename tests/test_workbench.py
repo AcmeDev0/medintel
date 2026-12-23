@@ -447,6 +447,8 @@ def test_fulltext_permissions_and_review_snapshot(client, monkeypatch, tmp_path)
     fields = {"title": "Sample study", "paper_id": "ref1", "url": "https://example.org/paper",
               "rights": "Synthetic study"}
     files = {"file": ("test.md", b"Private passage about the sample.", "text/markdown")}
+    assert client.get(route, headers=editor).json()["owner"] is False
+    assert client.get(route).json()["owner"] is True
     assert client.post(route + "/documents", data=fields, files=files).status_code == 422
     fields["permitted"] = "on"
     assert client.post(route + "/documents", headers=editor, data=fields, files=files).status_code == 403
@@ -471,3 +473,132 @@ def test_fulltext_permissions_and_review_snapshot(client, monkeypatch, tmp_path)
     assert client.post(route + "/withdraw", headers=editor, json=version).status_code == 403
     assert client.post(route + "/withdraw", json=version).is_success
     assert [d["id"] for d in client.get(route).json()["documents"]] == ["ref2"]
+
+
+def test_study_comparison_and_grading(client, monkeypatch, tmp_path):
+    class Model:
+        name = "testing"
+
+        def split(self, text):
+            yield text
+
+        def encode(self, texts):
+            return [[1, 0] for text in texts]
+
+    monkeypatch.setattr(settings, "RESEARCH_INDEX_DIR", str(tmp_path / "index"))
+    monkeypatch.setattr("app.api.fulltext.encoder", lambda _: Model())
+    pid = create(client)["project"]["id"]
+    route = "/api/discovery/fulltext/" + pid
+    reviewer = account(client, "methods", "research_reviewer")
+    quote = "Our small sample was a limitation."
+
+    def upload(name, text, previous=""):
+        response = client.post(route + "/documents",
+                               data={"paper_id": name, "title": "Sample " + name, "rights": "Synthetic",
+                                     "permitted": "on", "url": "https://example.org/", "previous": previous},
+                               files={"file": ("test.md", text.encode())})
+        assert response.is_success, response.text
+        return {"id": name, "sha256": response.json()["sha256"]}
+
+    a = upload("one", "We enrolled 45 patients in a cohort study. " + quote + " " + quote)
+    b = upload("two", "Further studies with a larger sample are needed.")
+    body = {"papers": [a, b], "question": "Do outcomes differ by site?"}
+    assert client.post(route + "/compare", headers=reviewer, json=body).status_code == 404
+    assert client.post(route + "/compare", json={**body, "papers": [a, a]}).status_code == 422
+    report = client.post(route + "/compare", json=body).json()
+    assert report["records"][0]["fields"]["Sample size"]["quote"].startswith("We enrolled 45")
+    assert report["not_detected"]["Sample size"] == ["two"]
+    assert [s["id"] for s in report["gaps"][0]["support"]] == ["one", "two"]
+    assert not report["records"][0]["grades"]
+    grade = {**a, "question": body["question"], "quote": quote, "chunk": 1, "bias": "low",
+             "directness": "some", "precision": "high", "measurement": "unclear",
+             "rationale": "A small sample may limit precision."}
+    assert client.post(route + "/grades", json=grade).status_code == 403
+    assert client.post(route + "/grades", json=grade, headers=reviewer).status_code == 404
+    assert client.post("/api/projects/" + pid + "/members",
+                       json={"username": "methods", "access": "editor"}).is_success
+    assert client.get(route, headers=reviewer).json()["can_grade"]
+    assert client.post(route + "/grades", headers=reviewer, json={**grade, "quote": "An invented finding."}).status_code == 422
+    assert client.post(route + "/grades", headers=reviewer, json=grade).status_code == 201
+    changed = client.post(route + "/compare", json={**body, "question": "Another question?"}).json()
+    assert not changed["records"][0]["grades"]
+    saved = client.post(route + "/compare", json={**body, "save": True}).json()
+    assessment = saved["records"][0]["grades"][0]
+    assert assessment["reviewer"] == "methods" and assessment["label"] == "High concern"
+    replacement = upload("one", "A new paper version with unrelated prose.", a["sha256"])
+    assert client.post(route + "/compare", json=body).status_code == 409
+    assert client.post(route + "/grades", headers=reviewer, json=grade).status_code == 409
+    current = client.post(route + "/compare", json={**body, "papers": [replacement, b]}).json()
+    assert not current["records"][0]["grades"]
+    export = client.get("/api/projects/" + pid + "/export").json()
+    assert export["events"][-1]["after"] == saved
+    assert export["items"][-1]["status"] == "missing"
+    path = "/api/discovery/" + pid + "/" + saved["item_id"] + "/appraisals"
+    assert client.post(path, headers=reviewer, json={"decision": "investigate",
+                       "rationale": "Check other studies for sample sizes."}).status_code == 201
+
+
+def test_research_planning(client, monkeypatch):
+    from fastapi import HTTPException
+
+    pid = create(client)["project"]["id"]
+    reviewer = account(client, "planner", "research_reviewer")
+    body = {"project_id": pid, "keywords": "school survey", "settings": ["Nigeria|Nigerian", "Ghana"],
+            "populations": ["students|pupils", "adults"], "outcome": "attendance"}
+    route = "/api/discovery/plans"
+    paper = {"id": "PMID 1", "title": "Nigerian pupils and attendance", "doi": "10.1/AA", "url": "https://example.org",
+             "excluded": False, "abstract": "Private unrelated content. Future research should check attendance."}
+    second = {**paper, "doi": "https://doi.org/10.1/aa", "id": "PMC:1", "abstract": ""}
+    excluded = {**paper, "id": "PMID 2", "doi": "", "title": "Ghana students"}
+    trial = {**second, "id": "NCT12345678", "doi": "", "title": "Attendance of pupils", "countries": ["Nigeria"]}
+
+    def lookup(terms, broad=False, *, keep_duplicates=False):
+        assert terms == ["school", "survey"] and keep_duplicates
+        return ([second, {**excluded, "excluded": True}] if broad else [paper, excluded]), 2, "query"
+
+    monkeypatch.setattr("app.api.discovery.pubmed", lookup)
+    monkeypatch.setattr("app.api.discovery.trials", lambda terms: ([trial], 1, "query"))
+    assert client.post(route, json=body, headers=reviewer).status_code == 404
+    for groups in [["A|"], ["Nigeria", "nigeria"], [], ["aa"] * 6]:
+        assert client.post(route, json={**body, "settings": groups}).status_code == 422
+    response = client.post(route, json=body)
+    assert response.status_code == 201, response.text
+    plan = response.json()
+    assert plan["duplicates"] == 2 and not plan["partial"]
+    assert len(plan["records"]) == 3 and "Private unrelated" not in response.text
+    first, *other = plan["opportunities"]
+    assert first["papers"] == ["PMID 1"] and first["trials"] == ["NCT12345678"]
+    assert first["signals"] == first["aligned"] == first["papers"]
+    assert next(r for r in plan["records"] if r["registration"])["country_matches"] == ["Nigeria|Nigerian"]
+    assert first["score"] == 2 and all(c["score"] is None for c in other)
+    path = "/api/discovery/" + pid + "/"
+
+    def validate(report, **changes):
+        return client.post(path + report["item_id"] + "/validations", headers=reviewer, json={
+            "decision": "endorse", "opportunity_id": first["id"], "reference": "PMID 1",
+            "rationale": "Check additional schools and local feasibility.", **changes})
+
+    assert validate(plan).status_code == 404
+    assert client.post("/api/projects/" + pid + "/members",
+                       json={"username": "planner", "access": "editor"}).is_success
+    assert validate(plan, reference=trial["id"]).status_code == 422
+    assert validate(plan, opportunity_id=other[0]["id"]).status_code == 422
+    assert validate(plan, opportunity_id="cell-99").status_code == 404
+    assert validate(plan).status_code == 201
+    exported = client.get("/api/projects/" + pid + "/export").json()
+    assert exported["events"][-1]["actor"] == "planner"
+    assert next(e["after"] for e in exported["events"] if e["action"] == "research_plan") == plan
+    assert exported["items"][-1]["status"] == "missing"
+    own = client.post(route, json=body, headers=reviewer).json()
+    assert validate(own).status_code == 403
+
+    def failed(*args, **kwargs):
+        raise HTTPException(503, "Unavailable")
+
+    monkeypatch.setattr("app.api.discovery.trials", failed)
+    partial = client.post(route, json=body).json()
+    assert partial["partial"] and all(c["score"] is None for c in partial["opportunities"])
+    assert validate(partial).status_code == 422
+    assert validate(partial, decision="revise").is_success
+    monkeypatch.setattr("app.api.discovery.pubmed", failed)
+    assert client.post(route, json=body).status_code == 503

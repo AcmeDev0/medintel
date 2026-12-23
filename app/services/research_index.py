@@ -143,7 +143,7 @@ class ResearchIndex:
             return [dict(json.loads(r["metadata"]), id=r["id"], sha256=r["digest"], chunks=r["chunks"])
                     for r in db.execute("SELECT * FROM papers ORDER BY rowid DESC")]
 
-    def ingest(self, paper_id, raw, suffix, metadata, previous=None):
+    def ingest(self, paper_id, raw, suffix, metadata, previous=None, *, sections=None):
         digest = hashlib.sha256(raw).hexdigest()
         with self.connection() as db:
             existing = db.execute("SELECT * FROM papers WHERE id=? OR digest=?", (paper_id, digest)).fetchall()
@@ -160,7 +160,7 @@ class ResearchIndex:
         chunks = []
         skipped = []
         size = 0
-        for page, text in pages(raw, suffix):
+        for page, text in (sections if sections is not None else pages(raw, suffix)):
             text = " ".join(text.split())
             if not text:
                 skipped.append(page)
@@ -236,6 +236,8 @@ class ResearchIndex:
                 row = db.execute("""SELECT p.*, d.metadata,d.digest FROM passages p
                     JOIN papers d ON p.paper=d.id WHERE p.id=?""", (i,)).fetchone()
                 meta = json.loads(row["metadata"])
+                if "sections" in meta:
+                    meta["section"] = meta.pop("sections")[row["page"] - 1]
                 tokens = re.findall(r"[^\W_]+", row["body"].casefold())
                 coverage = len(set(keywords) & set(tokens)) / len(set(keywords))
                 phrase = " " + " ".join(words) + " " in " " + " ".join(tokens) + " "

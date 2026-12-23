@@ -33,6 +33,7 @@
         try {
             const result = await api('projects');
             for (const project of result.projects) {
+                el('planner').elements.project_id.append(new Option(project.name, project.id));
                 fields.project_id.append(new Option(project.name, project.id));
                 el('full-project').append(new Option(project.name, project.id));
             }
@@ -54,9 +55,37 @@
         catch (err) { status.textContent = err.message; }
         finally { project.disabled = false; el('index-tools').inert = false; }
     }
+    const comparison = el('compare-studies'), results = el('study-results');
+    let canGrade = false;
+    comparison.oninput = () => results.replaceChildren();
+    async function runComparison(request) {
+        const report = await api(libraryPath() + '/compare', request);
+        results.replaceChildren();
+        renderComparison(results, report, canGrade ? grade => libraryTask(async () => {
+            await api(libraryPath() + '/grades', grade);
+            await runComparison({...request, save: false});
+            status.textContent = 'Grade recorded. Save a new snapshot to include it in a comparison.';
+        }) : null);
+        status.textContent = report.item_id ? 'Comparison saved in Evidence Workbench.' : 'Comparison ready.';
+    }
+    comparison.onsubmit = e => {
+        e.preventDefault();
+        const papers = [...comparison.querySelectorAll('input:checked')].map(input =>
+            ({id: input.value, sha256: input.dataset.digest}));
+        if (papers.length < 2 || papers.length > 8) {
+            status.textContent = 'Select between 2 and 8 papers.';
+            return;
+        }
+        const request = {question: comparison.elements.question.value.trim(), papers, save: e.submitter?.value === 'save'};
+        libraryTask(() => runComparison(request));
+    };
     function clearLibrary() {
+        comparison.reset();
+        results.replaceChildren();
+        el('study-list').replaceChildren();
         upload.reset();
         el('ask-paper').reset();
+        el('pmc-import').reset();
         el('papers').replaceChildren();
         el('passages').replaceChildren();
         status.textContent = '';
@@ -71,12 +100,22 @@
         clearLibrary();
         const data = await api(libraryPath());
         el('index-tools').hidden = false;
+        upload.hidden = el('pmc-import').hidden = !data.owner;
         status.textContent = data.documents.length + ' indexed documents';
+        canGrade = data.can_grade;
         for (const doc of data.documents) {
+            const label = add(el('study-list'), 'label', '', 'check');
+            const select = add(label, 'input', '');
+            select.type = 'checkbox';
+            select.value = doc.id;
+            select.dataset.digest = doc.sha256;
+            label.append(doc.id + ' · ' + doc.title);
             const row = add(el('papers'), 'article', '');
             add(row, 'strong', doc.title);
             add(row, 'p', [doc.id, doc.chunks + ' passages', doc.allow_ai ? 'AI permitted' : 'Local only', doc.rights].join(' · '));
+            if (!data.owner) continue;
             const replace = add(row, 'button', 'Replace version', 'secondary');
+            replace.hidden = doc.format === 'JATS';
             replace.onclick = () => {
                 upload.reset();
                 for (const name of ['title', 'url', 'rights']) upload.elements[name].value = doc[name];
@@ -97,6 +136,15 @@
         }
     }
     project.onchange = () => { clearLibrary(); libraryTask(refreshLibrary); };
+    el('pmc-import').onsubmit = e => {
+        e.preventDefault();
+        const f = e.target.elements;
+        libraryTask(async () => {
+            const result = await api(libraryPath() + '/pmc', {pmcid: f.pmcid.value, allow_ai: f.allow_ai.checked});
+            await refreshLibrary();
+            status.textContent = result.id + ' · ' + result.chunks + ' indexed passages';
+        });
+    };
     upload.onsubmit = e => {
         e.preventDefault();
         const data = new FormData(upload);
@@ -126,8 +174,29 @@
                 link.href = hit.url; link.target = '_blank'; link.rel = 'noopener noreferrer';
                 add(row, 'p', hit.locator + ' · ' + (hit.allow_ai ? 'AI permitted' : 'Local only'), 'muted small');
                 add(row, 'p', hit.text);
+                add(row, 'p', hit.rights, 'small muted');
             }
         });
+    };
+    const planner = el('planner'), planStatus = el('plan-status'), planResults = el('plan-results');
+    planner.oninput = () => {
+        planResults.replaceChildren();
+        planStatus.textContent = '';
+    };
+    planner.onsubmit = async e => {
+        e.preventDefault();
+        const request = Object.fromEntries(new FormData(planner));
+        for (const name of ['settings', 'populations']) request[name] = request[name].split(',').map(s => s.trim());
+        planner.inert = true;
+        planResults.replaceChildren();
+        planStatus.textContent = 'Searching PubMed, Europe PMC and ClinicalTrials.gov…';
+        try {
+            const plan = await api('discovery/plans', request);
+            planStatus.textContent = 'Plan saved. Ask a different project reviewer to assess each opportunity.';
+            add(planResults, 'a', 'Open Evidence Workbench').href = '/workbench';
+            renderPlan(planResults, plan);
+        } catch (err) { planStatus.textContent = err.message; }
+        finally { planner.inert = false; }
     };
     const remote = el('notice').textContent;
     fields.library.onchange = () => {
@@ -186,7 +255,7 @@
         if (!result.records.length) add(out, 'p', 'No matching records returned. Try fewer keywords.');
         for (const r of result.records) {
             const card = add(out, 'article', '');
-            add(card, 'p', [r.id, r.year, r.kind, r.site, r.license].filter(Boolean).join(' · '), 'muted small');
+            add(card, 'p', [r.id, r.pmcid, r.year, r.kind, r.site, r.license].filter(Boolean).join(' · '), 'muted small');
             const link = add(add(card, 'h3', ''), 'a', r.title);
             link.href = r.url;
             link.target = '_blank';

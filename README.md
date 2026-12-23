@@ -8,6 +8,10 @@ The first pilot targets **health-AI startups and research labs**. See the [proje
 
 **From sources to evidence.** The broader library now includes health AI, device software, computational modelling, clinical research and pharmaceutical research methods. This extends source coverage while preserving the Nigerian evidence-readiness pilot. Start studying the implementation with the [architecture and code guide](docs/ARCHITECTURE_AND_CODE_GUIDE.md), including system diagrams, then the [working brand foundation](docs/BRAND_FOUNDATION.md).
 
+## Local full-text search
+
+Install the requirements, then run `python -m scripts.setup_research_model` once from the repository root. This downloads and verifies MiniLM weights. Open **Research Explorer → Project full text**, choose an existing project, and expand **Indexed papers**. Owners can import a permitted PDF, Markdown or text document or enter an open-access PMCID. Search works locally without a Gemini key. See the [operating guide](docs/RESEARCH_EXPLORER.md) for permissions, backups and limitations.
+
 ## Two workspaces
 
 Open [Research Explorer](docs/RESEARCH_EXPLORER.md) at `/research` to compare literature and trial records. Select a project to send a search for appraisal in Evidence Workbench at `/workbench`. The research reviewer role can appraise searches in joined projects without source registry privileges.
@@ -15,6 +19,14 @@ Open [Research Explorer](docs/RESEARCH_EXPLORER.md) at `/research` to compare li
 ## Expert review pilot 01
 
 The current registry contains 146 candidates, including the dedicated NAFDAC SaMD guideline. Open **Expert source validation** with an expert key to see the 17 selected records. See the [reviewer brief and invitation](docs/PILOT_BRIEF.md) and [source register](docs/PILOT_SOURCES.md). The selection is pinned to specific document hashes. Two records are held for clarification. All decisions remain human work.
+
+## Phase 4 research planning
+
+Open **Research Explorer → Map research gaps and plan a study**. Search across PubMed via Europe PMC, the broader Europe PMC collection and ClinicalTrials.gov, then inspect the coverage map and ranked follow-up questions. A different project reviewer can assess individual opportunities in Evidence Workbench. See the [research planning guide](docs/RESEARCH_EXPLORER.md#research-planning).
+
+## Phase 3 study comparison
+
+In **Research Explorer → Project full text → Compare studies and assess evidence**, choose 2–8 papers. Inspect candidate excerpts and potential gaps, record reviewer grades and export the comparison. See the [screening rubric and workflow](docs/RESEARCH_EXPLORER.md#study-comparison).
 
 ## Local research pilot
 
