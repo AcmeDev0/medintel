@@ -25,6 +25,9 @@ function renderPlan(root, plan, reviews = [], submitReview = null, openProposal 
     add(box, 'h3', 'Coverage map');
     add(box, 'p', 'Each cell shows publication and trial mentions. Select a cell to inspect its plan. Records may appear in multiple cells.');
     const table = add(add(box, 'div', '', 'table-wrap'), 'table', '');
+    table.className = 'coverage-grid';
+    const peak = Math.max(1, ...plan.opportunities.map(c => c.papers.length));
+    add(box, 'p', 'Darker cells show more publication mentions within this search. Rows and columns can overlap.', 'muted small');
     const head = table.createTHead().insertRow();
     add(head, 'th', 'Setting');
     for (const p of populations) add(head, 'th', p);
@@ -35,8 +38,14 @@ function renderPlan(root, plan, reviews = [], submitReview = null, openProposal 
         add(row, 'th', s).scope = 'row';
         for (const p of populations) {
             const c = plan.opportunities.find(cell => cell.setting === s && cell.population === p);
-            const button = add(row.insertCell(), 'button', c.papers.length + ' papers · ' + c.trials.length + ' trials',
-                c.papers.length ? 'secondary' : 'quiet');
+            const paperLabel = c.papers.length === 1 ? 'paper' : 'papers';
+            const trialLabel = c.trials.length === 1 ? 'trial' : 'trials';
+            const button = add(row.insertCell(), 'button', '');
+            const level = Math.ceil(c.papers.length / peak * 4);
+            button.className = 'coverage-tile level-' + level;
+            button.setAttribute('aria-label', [s, p, c.papers.length + ' ' + paperLabel, c.trials.length + ' ' + trialLabel].join(' · '));
+            add(button, 'strong', c.papers.length);
+            add(button, 'span', paperLabel + ' · ' + c.trials.length + ' ' + trialLabel);
             button.onclick = () => {
                 const card = cards.get(c.id);
                 card.open = true;
@@ -66,6 +75,7 @@ function renderPlan(root, plan, reviews = [], submitReview = null, openProposal 
     add(box, 'p', 'Each paper with a limitation or future-work marker adds 2 points (up to 4). Outcome mentions add 1 per paper (up to 2). Trial overlap subtracts 1, with a minimum score of 0. Higher scores prioritise manual review. No matching paper means unranked.', 'muted');
     for (const cell of plan.opportunities) {
         const card = add(box, 'details', '', 'plan-cell');
+        card.dataset.cell = cell.id;
         cards.set(cell.id, card);
         const history = reviews.filter(r => r.after.opportunity_id === cell.id);
         const rank = cell.score === null ? 'Unranked' : cell.score + '/6';
@@ -86,7 +96,7 @@ function renderPlan(root, plan, reviews = [], submitReview = null, openProposal 
             add(card, 'p', review.after.rationale);
         }
         if (openProposal && history.some(r => r.after.decision === 'endorse')) {
-            const launch = add(card, 'button', 'Open proposal assistant', 'secondary');
+            const launch = add(card, 'button', 'Open proposal assistant', 'secondary open-proposal');
             launch.onclick = () => openProposal(cell, card, launch);
         }
         if (submitReview) {

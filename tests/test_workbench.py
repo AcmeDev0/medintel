@@ -656,3 +656,47 @@ def test_endorsed_proposal_lifecycle(client, monkeypatch):
     assert client.post(path + "/validations", headers=reviewer, json=validation).is_success
     assert not client.get(url, headers=reviewer).json()["can_review"]
     assert client.get(project + "/export").json()["items"][-1]["status"] == "missing"
+
+
+def test_map_benchmark_lifecycle(client, monkeypatch):
+    project = "/api/projects/" + create(client)["project"]["id"]
+    pid = project.split("/")[-1]
+    first = account(client, "first", "research_reviewer")
+    second = account(client, "second", "expert")
+    author = account(client, "author", "expert")
+    for name in ("author", "first"):
+        assert client.post(project + "/members", json={"username": name, "access": "editor"}).is_success
+    rows = [{"id": str(i), "title": title, "url": "https://example.org", "abstract": "", "excluded": i == 5}
+            for i, title in enumerate(["Ghana students", "Ghana students", "Ghana only", "Elsewhere",
+                                       "Missing detail", "Ghana students"])]
+    monkeypatch.setattr("app.api.discovery.pubmed", lambda *a, **kw: (rows, 6, "query"))
+    monkeypatch.setattr("app.api.discovery.trials", lambda terms: ([], 0, "query"))
+    plan = client.post("/api/discovery/plans", headers=author, json={"project_id": pid, "settings": ["Ghana"],
+                       "keywords": "school", "populations": ["students"], "outcome": "attendance"}).json()
+    item = plan["item_id"]
+    path = f"/api/discovery/{pid}/{item}/coverage"
+    labels = {"0": "include", "1": "exclude", "2": "include", "3": "exclude", "4": "uncertain"}
+    data = {"cell_id": "cell-1", "labels": labels, "previous": 0, "rationale": "Synthetic reference labels for testing."}
+
+    def report():
+        return client.get(project).json()["benchmarks"][item]
+
+    assert client.post(path, json=data).status_code == 403
+    assert client.post(path, headers=author, json=data).status_code == 403
+    assert client.post(path, headers=second, json=data).status_code == 404
+    assert client.post(project + "/members", json={"username": "second", "access": "editor"}).is_success
+    assert client.post(path, headers=first, json={**data, "labels": {"0": "include"}}).status_code == 422
+    assert client.post(path, headers=first, json=data).is_success
+    assert report()["precision"] is None and report()["scored"] == 0
+    assert client.post(path, headers=first, json=data).status_code == 409
+    assert client.post(path, headers=second, json=data).is_success
+    current = report()
+    assert current["precision"] == current["recall"] == 0.5
+    assert current["possible"] == 5 and current["scored"] == 4 and current["counts"]["uncertain"] == 1
+    data["previous"] = client.get(project).json()["events"][-1]["sequence"]
+    data["labels"]["2"] = "exclude"
+    assert client.post(path, headers=second, json=data).is_success
+    updated = client.get(project + "/export").json()
+    assert updated["benchmarks"][item]["counts"]["disagreement"] == 1
+    assert updated["benchmarks"][item]["scored"] == 3
+    assert updated["items"][-1]["status"] == "missing"

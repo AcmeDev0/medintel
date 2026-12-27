@@ -1,5 +1,11 @@
 'use strict';
 
+window.addEventListener('beforeunload', event => {
+    if (!document.querySelector('.proposal-editor [data-dirty]')) return;
+    event.preventDefault();
+    event.returnValue = true;
+});
+
 async function openProposalAssistant(card, launch, api, path) {
     const labels = {
         title: 'Title', problem: 'Problem and justification', question: 'Research question',
@@ -114,6 +120,12 @@ async function openProposalAssistant(card, launch, api, path) {
         add(editor, 'p', 'Saving makes you a proposal author and prevents independent review. Use research information only. Do not enter patient details.');
         for (const guidance of state.guidance) add(editor, 'p', guidance, 'muted');
         const form = add(editor, 'form', '','grid-form');
+        const meter = add(form, 'div', '', 'wide draft-meter');
+        const progress = add(meter, 'progress', '');
+        progress.setAttribute('aria-label', 'Required proposal sections complete');
+        const completion = add(meter, 'span', '');
+        const jump = add(meter, 'button', 'Next missing field', 'quiet');
+        jump.type = 'button';
         const hints = {};
         for (const [key, label] of Object.entries(labels)) {
             const field = add(form, 'label', label, 'wide');
@@ -150,11 +162,33 @@ async function openProposalAssistant(card, launch, api, path) {
             check.onchange();
             notes.push([paper.id, check, note]);
         }
+        function checkDraft() {
+            const checks = Object.entries({title:5, problem:20, question:5, objectives:10, sampling:15,
+                instruments:15, analysis:15, ethics:15, timeline:15, budget:15})
+                .map(([key, length]) => [form.elements[key], length]);
+            for (const [, check, note] of notes) if (check.checked) checks.push([note, 20]);
+            const missing = checks.filter(([control, length]) => control.value.trim().length < length);
+            progress.max = checks.length;
+            progress.value = checks.length - missing.length;
+            completion.textContent = progress.value + '/' + progress.max + ' fields complete' +
+                (form.dataset.dirty ? ' · Unsaved edits' : '');
+            jump.hidden = !missing.length;
+            jump.onclick = () => {
+                if (!missing.length) return;
+                const [field, min] = missing[0];
+                field.focus();
+                completion.textContent = 'Enter at least ' + min + ' characters in the highlighted field.';
+            };
+            return missing.length;
+        }
+        form.oninput = () => { form.dataset.dirty = 'yes'; checkDraft(); };
+        checkDraft();
         add(form, 'button', 'Save draft', 'secondary').value = 'draft';
         add(form, 'button', 'Submit for expert review').value = 'submit';
         form.onsubmit = event => {
             event.preventDefault();
             const submit = event.submitter?.value === 'submit';
+            if (submit && checkDraft()) { jump.click(); return; }
             const data = {sections:Object.fromEntries(new FormData(form)), submit,
                 endorsement:state.endorsement, version:latest?.version || 0,
                 notes:Object.fromEntries(notes.filter(([,check]) => check.checked).map(([id,,note]) => [id,note.value]))};

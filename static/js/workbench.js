@@ -163,6 +163,14 @@
             cell.colSpan = 4; row.append(cell); el('matrix').append(row);
         }
         const plans = new Map(events.filter(e => e.action === 'research_plan').map(e => [e.after.item_id, e.after]));
+        const launchers = new Map();
+        researchDashboard(el('research-dashboard'), state.project, state.user,
+            (item, cell, proposal) => launchers.get(item)(cell, proposal),
+            (item, data) => perform(async () => {
+                await api('/discovery/' + project.id + '/' + item + '/coverage', data);
+                await openProject(project.id);
+                feedback('Coverage assessment saved. The research dashboard now reflects the latest reviews.');
+            }));
         const searches = new Map(events.filter(e => e.action === 'literature_search').map(e => [e.after.item_id, e.after]));
         items.forEach(item => {
             const row = node('tr');
@@ -201,10 +209,13 @@
                 }
                 const open = node('button', 'Inspect plan and proposals · ' + reviews.length + ' gap reviews', 'secondary');
                 description.append(open);
-                open.onclick = () => {
+                open.onclick = () => launchers.get(item.id)();
+                launchers.set(item.id, (cellId, proposal) => {
                     const dialog = node('dialog', '', 'plan-dialog');
                     const close = node('button', 'Close plan', 'secondary');
-                    close.onclick = () => dialog.close();
+                    const discard = () => !dialog.querySelector('[data-dirty]') || confirm('Discard unsaved proposal edits?');
+                    close.onclick = () => { if (discard()) dialog.close(); };
+                    dialog.oncancel = event => { if (!discard()) event.preventDefault(); };
                     dialog.onclose = () => {
                         dialog.remove();
                         if (dialog.dataset.changed && state.project?.project.id === project.id && !state.busy) {
@@ -215,6 +226,7 @@
                     const eligible = ['expert', 'research_reviewer'].includes(state.user.role) && state.user.username !== plan.creator;
                     if (!eligible) dialog.append(node('p', 'Only another project expert or research reviewer can validate this plan.'));
                     renderPlan(dialog, plan, reviews, eligible ? async data => {
+                        if (!discard()) throw new Error('Gap assessment cancelled. Your proposal edits are still open.');
                         await api('/discovery/' + project.id + '/' + item.id + '/validations', data);
                         dialog.close();
                         if (state.project?.project.id === project.id) await perform(async () => {
@@ -227,7 +239,16 @@
                     }, current);
                     description.append(dialog);
                     dialog.showModal();
-                };
+                    if (cellId) {
+                        const selected = [...dialog.querySelectorAll('.plan-cell')].find(c => c.dataset.cell === cellId);
+                        if (selected) {
+                            selected.open = true;
+                            if (proposal) selected.querySelector('.open-proposal')?.click();
+                            selected.querySelector('summary').focus();
+                            selected.scrollIntoView({block:'start'});
+                        }
+                    }
+                });
             }
             const search = searches.get(item.id);
             if (search) {
@@ -454,6 +475,8 @@
             el('source-select').replaceChildren(new Option('Planning prompt — no source', ''));
             corpus.documents.forEach(source => el('source-select').append(new Option(`${source.title} (${source.review_status})`, source.doc_id)));
             el('access').hidden = true; el('workspace').hidden = false; el('lock').hidden = false;
+            el('welcome').hidden = true;
+            if (location.hash === '#new') startProject();
         } catch (error) { state.key = ''; throw error; }
         finally { form.reset(); }
     });
@@ -465,16 +488,17 @@
         el('review-queue').hidden = true;
         el('account-tools').open = el('expert-tools').open = false;
         state.key = ''; state.project = null; state.decision = null; state.mapping = null; state.session++;
-        ['project-list', 'matrix', 'evidence-list', 'event-list', 'evidence-choices', 'summary'].forEach(id => el(id).replaceChildren());
+        ['research-dashboard', 'project-list', 'matrix', 'evidence-list', 'event-list', 'evidence-choices', 'summary'].forEach(id => el(id).replaceChildren());
         ['project-title', 'project-meta', 'project-use', 'project-context', 'decision-title'].forEach(id => { el(id).textContent = ''; });
         document.querySelectorAll('form').forEach(form => form.reset());
         ['workspace', 'project-detail', 'project-create', 'decision-panel', 'mapping-panel', 'lock'].forEach(id => { el(id).hidden = true; });
-        el('access').hidden = false; el('empty').hidden = false; feedback('Workspace locked.');
+        el('welcome').hidden = false; el('access').hidden = false; el('empty').hidden = false; feedback('Workspace locked.');
     });
-    el('new-project').addEventListener('click', () => {
+    el('new-project').addEventListener('click', startProject);
+    function startProject() {
         el('project-create').hidden = false; el('project-detail').hidden = true; el('empty').hidden = true;
         el('project-form').elements.name.focus();
-    });
+    }
     onForm('project-form', async form => {
         const data = formData(form); data.include_planning_prompts = form.elements.include_planning_prompts.checked;
         const project = await api('/projects', data); form.reset(); await openProject(project.id); feedback('Project saved. Start by registering evidence references.');

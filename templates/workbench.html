@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Evidence Workbench — MedIntel</title>
   <link rel="stylesheet" href="/static/css/workbench.css">
+  <script defer src="/static/js/dashboard.js"></script>
   <script defer src="/static/js/proposals.js"></script>
   <script defer src="/static/js/planning.js"></script>
 <script defer src="/static/js/comparison.js"></script>
@@ -13,10 +14,10 @@
 <body>
   <header><a class="brand" href="/">MedIntel<span> / Evidence workbench</span></a><nav aria-label="Main"><a href="/research">Research Explorer</a><a href="/chat">Source Q&amp;A</a><a href="/about">About</a><button id="lock" class="quiet" hidden>Lock workspace</button></nav></header>
   <main>
-    <div class="intro"><div><p class="eyebrow">HEALTH-AI PROJECTS · LOCAL PILOT</p><h1>Build a reviewable evidence pack.</h1><p>Connect intended use, evidence and reviewer decisions. See what is missing and keep a record of why.</p></div><span class="pill">For qualified review</span></div>
+    <div class="intro" id="welcome"><div><p class="eyebrow">PROJECT WORKSPACE</p><h1>Your research and reviews</h1><p>Open a project to check research gaps, prepare proposals and follow reviewer decisions.</p></div><span class="pill">For qualified review</span></div>
     <p class="notice">Use synthetic or non-patient project information only. Planning prompts and proposed source mappings are not verified regulatory requirements.</p>
     <div id="feedback" role="status" aria-live="polite" hidden></div>
-    <section id="access" class="panel narrow"><h2>Open your local workspace</h2><p>Enter your personal access key. Projects are private until their owner grants access. The key stays in memory until you lock or reload this page.</p><form id="unlock-form"><label>Workspace access key<input id="access-key" type="password" required autocomplete="off"></label><button>Open workspace</button></form></section>
+    <section id="access" class="panel narrow"><h2>Access your workspace</h2><p>Enter your personal access key. Projects are private until their owner grants access. The key stays in memory until you lock or reload this page.</p><details class="starter"><summary>First time here?</summary><ol><li>Ask your workspace administrator for a personal key.</li><li>Create a project or try a synthetic example. Use the project access panel to invite a reviewer.</li><li>Save a plan in Research Explorer, then return here to check coverage and write a proposal.</li></ol></details><form id="unlock-form"><label>Workspace access key<input id="access-key" type="password" required autocomplete="off"></label><button>Open workspace</button></form></section>
     <div id="workspace" hidden>
       {% include "access.html" %}
       <div class="layout">
@@ -33,6 +34,7 @@
           <section id="empty" class="panel empty"><h2>Start with the intended use.</h2><p>Create a project or open the synthetic example. Then add versioned evidence references and record review decisions.</p></section>
           <div id="project-detail" hidden>
             <section class="panel"><div class="section-head"><div><p class="eyebrow" id="project-meta"></p><h2 id="project-title"></h2></div><div class="actions"><button data-export="csv" class="secondary">Export matrix</button><button data-export="json" class="secondary">Full review record</button></div></div><p id="project-use"></p><p id="project-context" class="muted"></p><div id="summary" class="stats"></div></section>
+            <section class="panel" id="research-dashboard"></section>
             <section class="panel"><details><summary>Project access</summary>
               <p id="members"></p>
               <form id="membership-form" hidden>

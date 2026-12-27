@@ -15,11 +15,17 @@ main{max-width:1150px}.intro{max-width:850px}h1{color:#102a43}
 <body><header><a class="brand" href="/">MedIntel<span> / Research Explorer</span></a>
 <nav><a href="/workbench">Evidence Workbench</a><button id="lock" class="quiet" hidden>Lock</button></nav></header>
 <main>
-<div class="intro"><div><p class="eyebrow">RESEARCH DISCOVERY · PILOT</p><h1>What has been studied?</h1>
+<div class="intro"><div><p class="eyebrow">RESEARCH EXPLORER</p><h1>What has been studied?</h1>
 <p>Explore a topic, look for a specific population or setting, and bring a question to your reviewer.</p></div></div>
-<section class="panel" id="access"><form id="login"><label>Personal access key<input type="password" autocomplete="off" required id="key"></label><button>Open Research Explorer</button></form></section>
+<section class="panel narrow" id="access"><h2>Start exploring</h2><p>Use your personal key from the workspace administrator. You can search without a project. To save a map, <a href="/workbench#new">create a project</a> or join an existing one.</p><form id="login"><label>Personal access key<input type="password" autocomplete="off" required id="key"></label><button>Open Research Explorer</button></form></section>
 <section id="workspace" hidden>
-<details class="panel">
+<nav class="pathways" aria-label="Research tools">
+<a href="#search"><small>01 · Discover</small>Search studies</a>
+<a href="#library-panel"><small>02 · Analyse</small>Compare full texts</a>
+<a href="#map"><small>03 · Plan</small>Map research gaps</a>
+<a href="/workbench"><small>04 · Review</small>Open dashboard</a>
+</nav>
+<details class="panel" id="map">
 <summary>Map research gaps and plan a study</summary>
 <form id="planner" class="grid-form">
 <label>Save to project<select name="project_id" required><option value="">Choose a project</option></select></label>
@@ -29,13 +35,13 @@ main{max-width:1150px}.intro{max-width:850px}h1{color:#102a43}
 <label>Populations<input name="populations" required maxlength="504" placeholder="infants|newborns, mothers"></label>
 <label class="wide">Outcome of interest<input name="outcome" required maxlength="100" placeholder="readmission|rehospitalisation"></label>
 <p class="wide notice">Only topic keywords go to Europe PMC (including PubMed) and ClinicalTrials.gov. Up to 25 records per search are screened locally. Each run saves criteria, citations and eligible limitation excerpts in project history. Use public research terms only.</p>
-<button>Search libraries and save plan</button>
+<button>Search libraries and save plan</button><button type="button" class="secondary" id="example-map">Fill example criteria</button>
 </form>
 <p id="plan-status" role="status"></p><div id="plan-results"></div>
 </details>
 {% include "fulltext.html" %}
 <form class="panel grid-form" id="search">
-<label>Library<select name="library"><option value="pubmed">PubMed via Europe PMC</option><option value="europe">Europe PMC · all sources</option><option value="trials">ClinicalTrials.gov · trial registrations</option><option value="local">Local research collection</option></select></label>
+<h2 class="wide">Search studies</h2><label>Library<select name="library"><option value="pubmed">PubMed via Europe PMC</option><option value="europe">Europe PMC · all sources</option><option value="trials">ClinicalTrials.gov · trial registrations</option><option value="local">Local research collection</option></select></label>
 <label>Topic keywords<input required name="keywords" maxlength="180" placeholder="phototherapy Nigeria"></label>
 <label class="wide">Focus phrase (optional)<input name="focus" maxlength="100" placeholder="power interruptions"></label>
 <p class="muted wide">We look for this exact phrase in the sampled titles and available abstract text. Try alternative terms before interpreting low coverage.</p>

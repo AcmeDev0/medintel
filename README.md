@@ -20,6 +20,10 @@ Open [Research Explorer](docs/RESEARCH_EXPLORER.md) at `/research` to compare li
 
 The current registry contains 146 candidates, including the dedicated NAFDAC SaMD guideline. Open **Expert source validation** with an expert key to see the 17 selected records. See the [reviewer brief and invitation](docs/PILOT_BRIEF.md) and [source register](docs/PILOT_SOURCES.md). The selection is pinned to specific document hashes. Two records are held for clarification. All decisions remain human work.
 
+## Phase 7 research dashboard and validation
+
+Start at the homepage for a guided route to project setup, literature search and proposal review. Open a Workbench project to filter research opportunities, check proposal status or **Validate map coverage**. The coverage benchmark uses independent reviewer judgements on the sampled publications. Read the [validation protocol](docs/RESEARCH_VALIDATION.md) before interpreting any scores.
+
 ## Phase 6 deployment and open source
 
 The cloud path uses a static Vercel frontend, a Render API and worker, PostgreSQL with pgvector, and private Supabase upload staging. SQLite remains the local default. Read the [deployment and migration guide](docs/DEPLOYMENT.md) before provisioning or moving any data.

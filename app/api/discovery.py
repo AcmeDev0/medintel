@@ -13,7 +13,7 @@ from pydantic import Field, field_validator
 from app import accounts, research, workbench
 from app.config import settings
 from app.security import rate_limit
-from app.services import planning
+from app.services import planning, validation
 from app.services.research_answers import generate
 
 router = APIRouter(prefix="/discovery", dependencies=[
@@ -306,4 +306,40 @@ def validate_opportunity(project_id: str, item_id: str, data: Validation, user=D
             raise HTTPException(422, "Endorsement requires a complete search run and a matching publication.")
         record = {"item_id": item_id, **data.model_dump()}
         workbench.event(db, project_id, "opportunity_review", user["username"], None, record)
+    return record
+
+
+class AssessmentBatch(workbench.InputModel):
+    cell_id: str = Field(pattern=r"^cell-[0-9]{1,2}$")
+    labels: dict[str, Literal["include", "exclude", "uncertain"]] = Field(min_length=1, max_length=50)
+    rationale: str = Field(min_length=20, max_length=2000)
+    previous: int = Field(ge=0)
+
+
+@router.post("/{project_id}/{item_id}/coverage", status_code=201)
+def assess_coverage(project_id: str, item_id: str, data: AssessmentBatch, user=Depends(accounts.authenticate)):
+    if user["role"] not in {"expert", "research_reviewer"}:
+        raise HTTPException(403, "A research reviewer or expert is required.")
+    with workbench.database() as db:
+        authorize(db, project_id)
+        rows = db.execute("""SELECT sequence,payload FROM events WHERE project_id=?
+                          AND json_extract(payload,'$.after.item_id')=? ORDER BY sequence""", (project_id, item_id))
+        plan, previous = None, 0
+        for row in rows:
+            entry = json.loads(row["payload"])
+            if entry["action"] == "research_plan":
+                plan = entry["after"]
+            elif (entry["action"] == "coverage_assessment" and entry["actor"] == user["username"]
+                  and entry["after"]["cell_id"] == data.cell_id):
+                previous = row["sequence"]
+        if not plan or not any(c["id"] == data.cell_id for c in plan["opportunities"]):
+            raise HTTPException(404, "Saved map cell unavailable.")
+        if plan["creator"] == user["username"]:
+            raise HTTPException(403, "Plan authors cannot assess their own map.")
+        if set(data.labels) != set(validation.candidates(plan)):
+            raise HTTPException(422, "Assess every eligible publication in this search, including unmatched records.")
+        if previous != data.previous:
+            raise HTTPException(409, "A newer assessment exists. Refresh the project.")
+        record = {"item_id": item_id, **data.model_dump()}
+        workbench.event(db, project_id, "coverage_assessment", user["username"], None, record)
     return record

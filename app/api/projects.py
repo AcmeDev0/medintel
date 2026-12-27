@@ -10,6 +10,7 @@ from fastapi.responses import Response
 from app import accounts, research, workbench
 from app.config import settings
 from app.security import rate_limit
+from app.services.validation import benchmark
 
 router = APIRouter(prefix="/projects", dependencies=[
     Depends(rate_limit("workbench", lambda: settings.RATE_LIMIT_WORKBENCH_PER_MINUTE)),
@@ -78,7 +79,9 @@ def link_research(project_id: str, item_id: str, data: research.Link):
 
 @router.get("/{project_id}")
 def get_project(project_id: str):
-    return run(workbench.project_snapshot, project_id)
+    snapshot = run(workbench.project_snapshot, project_id)
+    snapshot["benchmarks"] = benchmark(snapshot["events"])
+    return snapshot
 
 
 @router.post("/{project_id}/evidence", status_code=201)
@@ -121,6 +124,7 @@ def csv_cell(value):
 def export_project(project_id: str, format: str = Query(default="json", pattern="^(json|csv)$")):
     snapshot = run(workbench.project_snapshot, project_id)
     if format == "json":
+        snapshot["benchmarks"] = benchmark(snapshot["events"])
         body = json.dumps({"exported_at": workbench.now(), **snapshot}, ensure_ascii=False, indent=2)
         media_type = "application/json"
     else:

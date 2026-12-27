@@ -1,116 +1,46 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>MedIntel AI — Regulatory Decision-Support Prototype</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
-    <link rel="stylesheet" href="/static/css/style.css">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MedIntel · Health research and evidence review</title>
+<link rel="stylesheet" href="/static/css/workbench.css">
 </head>
-<body>
-    <!-- Navigation -->
-    <nav class="navbar navbar-expand-lg navbar-dark bg-dark sticky-top">
-        <div class="container">
-            <a class="navbar-brand fw-bold text-primary" href="/">
-                <i class="bi bi-shield-check me-2"></i>MedIntel AI
-            </a>
-            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
-                <span class="navbar-toggler-icon"></span>
-            </button>
-            <div class="collapse navbar-collapse" id="navbarNav">
-                <ul class="navbar-nav ms-auto">
-                    <li class="nav-item"><a class="nav-link" href="/workbench">Evidence Workbench</a></li>
-                    <li class="nav-item">
-                        <a class="nav-link active" href="/">Home</a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link" href="/chat">Intel Chat</a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link" href="/checklists">Checklists</a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link" href="/classify">Classification Helper</a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link" href="/about">About</a>
-                    </li>
-                </ul>
-            </div>
-        </div>
-    </nav>
-
-    <!-- Hero Section -->
-    <div class="hero-section text-center text-white py-5 mb-5 bg-dark" style="background: linear-gradient(135deg, #1e293b, #0f172a);">
-        <div class="container py-5">
-            <span class="badge bg-warning text-dark px-3 py-2 mb-3 rounded-pill">Research &amp; Engineering Prototype</span>
-            <h1 class="display-4 fw-bold mb-4">Explore health research and prepare evidence for review</h1>
-            <p class="lead mb-5 mx-auto text-light" style="max-width: 720px;">
-                Search studies, investigate unanswered questions and bring your findings into a private project for expert review.
-            </p>
-            <div class="d-flex justify-content-center gap-3">
-                <a href="/workbench" class="btn btn-primary btn-lg px-4 py-3 rounded-pill fw-bold">
-                    <i class="bi bi-chat-dots me-2"></i> Open Evidence Workbench
-                </a>
-                <a href="/research" class="btn btn-outline-light btn-lg px-4 py-3 rounded-pill fw-bold">
-                    Open Research Explorer
-                </a>
-            </div>
-        </div>
-    </div>
-
-    <!-- Features -->
-    <div class="container mb-5">
-        <div class="row g-4">
-            <div class="col-md-4">
-                <div class="card h-100 border-0 shadow-sm feature-card p-3">
-                    <div class="card-body text-center">
-                        <div class="feature-icon bg-primary bg-opacity-10 text-primary mb-3 mx-auto rounded-circle d-flex align-items-center justify-content-center" style="width: 60px; height: 60px; font-size: 24px;">
-                            <i class="bi bi-robot"></i>
-                        </div>
-                        <h4 class="card-title fw-bold">Intel Chat (Prototype)</h4>
-                        <p class="card-text text-muted">Retrieval-augmented Q&amp;A over indexed documents in the local corpus, surfacing retrieved passages alongside responses.</p>
-                        <a href="/chat" class="btn btn-sm btn-outline-primary mt-2">Open Chat <i class="bi bi-arrow-right"></i></a>
-                    </div>
-                </div>
-            </div>
-
-            <div class="col-md-4">
-                <div class="card h-100 border-0 shadow-sm feature-card p-3">
-                    <div class="card-body text-center">
-                        <div class="feature-icon bg-success bg-opacity-10 text-success mb-3 mx-auto rounded-circle d-flex align-items-center justify-content-center" style="width: 60px; height: 60px; font-size: 24px;">
-                            <i class="bi bi-list-check"></i>
-                        </div>
-                        <h4 class="card-title fw-bold">Research Explorer</h4>
-                        <p class="card-text text-muted">Search PubMed and local studies, compare coverage and save questions for review.</p>
-                        <a href="/research" class="btn btn-sm btn-outline-success mt-2">Explore studies <i class="bi bi-arrow-right"></i></a>
-                    </div>
-                </div>
-            </div>
-
-            <div class="col-md-4">
-                <div class="card h-100 border-0 shadow-sm feature-card p-3">
-                    <div class="card-body text-center">
-                        <div class="feature-icon bg-warning bg-opacity-10 text-warning mb-3 mx-auto rounded-circle d-flex align-items-center justify-content-center" style="width: 60px; height: 60px; font-size: 24px;">
-                            <i class="bi bi-search"></i>
-                        </div>
-                        <h4 class="card-title fw-bold">Classification Helper</h4>
-                        <p class="card-text text-muted">Classification is unavailable until reviewed rules and a validated rules engine are in place.</p>
-                        <a href="/classify" class="btn btn-sm btn-outline-warning mt-2">Open Helper <i class="bi bi-arrow-right"></i></a>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- Footer -->
-    <footer class="bg-dark text-light py-4 mt-auto">
-        <div class="container text-center">
-            <p class="mb-0">&copy; 2026 MedIntel AI. Informational decision-support prototype only — not legal or regulatory advice.</p>
-        </div>
-    </footer>
-
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<body class="home">
+<header><a class="brand" href="/">MedIntel</a><nav aria-label="Main"><a href="/research">Research Explorer</a><a href="/workbench">Evidence Workbench</a><a href="/about">About</a></nav></header>
+<main>
+<section class="hero">
+<div>
+<p class="eyebrow">Health research · Evidence review</p>
+<h1>Which questions still need evidence?</h1>
+<p>Compare published studies and trial registrations. See where coverage is thin, check the original papers and develop a proposal with an independent reviewer.</p>
+<div class="actions"><a class="cta" href="/research">Explore research →</a><a class="cta secondary" href="/workbench">Open workspace</a></div>
+</div>
+<figure class="panel">
+<figcaption><span class="eyebrow">Illustrative map</span><h2>Study coverage</h2></figcaption>
+<table class="coverage-grid"><thead><tr><th>Setting</th><th>Infants</th><th>Children</th><th>Adults</th></tr></thead>
+<tbody>
+{% for name, counts in [('Rural',[1,4,2]),('Urban',[5,8,6]),('Regional',[0,2,4])] %}
+<tr><th scope="row">{{ name }}</th>
+{% for n in counts %}<td><span class="coverage-tile level-{{ (n+1)//2 }}">{{ n }}</span></td>{% endfor %}
+</tr>
+{% endfor %}
+</tbody></table>
+<p class="muted small">Fictional paper counts. A zero means no match in this sample. Other studies may exist.</p>
+</figure>
+</section>
+<section class="home-steps">
+<p class="eyebrow">Getting started</p><h2>From a question to a proposal</h2>
+<nav class="pathways" aria-label="Research steps">
+<a href="/workbench#new"><small>01 · Set up</small>Create a project<span>Use a personal key from your administrator. Invite a reviewer.</span></a>
+<a href="/research#map"><small>02 · Investigate</small>Map a topic<span>Try sample search criteria or choose your own study settings.</span></a>
+<a href="/research#library-panel"><small>03 · Compare</small>Check full texts<span>Compare methods, outcomes and limitations side by side.</span></a>
+<a href="/workbench"><small>04 · Review</small>Develop a proposal<span>Open an endorsed gap and prepare a draft for expert review.</span></a>
+</nav>
+</section>
+<section class="panel"><h2>Regulatory tools</h2><div class="actions"><a href="/chat">Source Q&amp;A</a><a href="/checklists">Review checklists</a><a href="/classify">Classification helper</a></div>
+<p class="muted small">Classification is unavailable pending rule validation. Review all guidance against the original sources.</p></section>
+</main>
+<footer>MedIntel · Research prototype for qualified review. Do not enter identifiable patient data.</footer>
 </body>
 </html>

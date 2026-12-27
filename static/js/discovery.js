@@ -41,6 +41,7 @@
             el('access').hidden = true;
             el('workspace').hidden = el('lock').hidden = false;
             message('');
+            activateTool();
         } catch (err) { key = ''; message(err.message); }
         finally { el('login').querySelector('button').disabled = false; }
     };
@@ -191,6 +192,27 @@
         });
     };
     const planner = el('planner'), planStatus = el('plan-status'), planResults = el('plan-results');
+    function activateTool() {
+        if (el('workspace').hidden) return;
+        const target = location.hash.slice(1);
+        if (!['map', 'library-panel', 'search'].includes(target)) return;
+        if (target !== 'search') el(target).open = true;
+        el(target).scrollIntoView();
+    }
+    window.addEventListener('hashchange', activateTool);
+    document.querySelectorAll('.pathways a').forEach(link => {
+        link.addEventListener('click', () => {
+            if (link.hash && link.hash === location.hash) activateTool();
+        });
+    });
+    el('example-map').onclick = () => {
+        const sample = {keywords:'neonatal phototherapy', settings:'Nigeria|Nigerian, Ghana|Ghanaian',
+            populations:'infants|newborns|neonates, mothers', outcome:'bilirubin'};
+        if (Object.keys(sample).some(k => planner.elements[k].value) && !confirm('Replace the current study criteria?')) return;
+        for (const [key, value] of Object.entries(sample)) planner.elements[key].value = value;
+        planner.oninput();
+        planner.elements.keywords.focus();
+    };
     planner.oninput = () => {
         planResults.replaceChildren();
         planStatus.textContent = '';
