@@ -234,22 +234,31 @@ class RAGEngine:
         return await asyncio.to_thread(self._classify_device_sync, description)
 
     def get_collection_stats(self) -> dict:
-        """Get statistics about the knowledge base."""
+        """Count only the metadata matching the current source gate as reviewed coverage."""
+        result = {"collection_name": settings.CHROMA_COLLECTION_NAME, "total_chunks": None,
+                  "eligible_sources": None, "indexed_sources": None, "reviewed_chunks": None, "status": "error"}
         try:
-            vs = self._get_vectorstore()
-            count = vs._collection.count()
-            return {
-                "total_chunks": count,
-                "collection_name": settings.CHROMA_COLLECTION_NAME,
-                "status": "ready" if count > 0 else "empty",
-            }
-        except Exception:
-            logger.exception("Failed to read Chroma collection stats")
-            return {
-                "total_chunks": 0,
-                "collection_name": settings.CHROMA_COLLECTION_NAME,
-                "status": "error",
-            }
+            entries, version = registry()
+            root = Path(settings.CORPUS_ROOT)
+            eligible = {e.doc_id for e in entries if inspect_entry(e, root)["eligible_for_indexing"]}
+            result["eligible_sources"] = len(eligible)
+            collection = self._get_vectorstore()._collection
+            result["total_chunks"] = collection.count()
+            indexed = set()
+            reviewed = 0
+            if eligible:
+                for offset in range(0, result["total_chunks"], 500):
+                    batch = collection.get(limit=500, offset=offset, include=["metadatas"])
+                    for metadata in batch["metadatas"]:
+                        if metadata and metadata.get("manifest_hash") == version and metadata.get("doc_id") in eligible:
+                            reviewed += 1
+                            indexed.add(metadata["doc_id"])
+            status = "no_reviewed_sources" if not eligible else (
+                "indexed" if indexed == eligible else "incomplete_index")
+            result.update(reviewed_chunks=reviewed, indexed_sources=len(indexed), status=status)
+        except Exception as exc:
+            logger.error("Collection inventory unavailable (%s)", type(exc).__name__)
+        return result
 
 
 # Singleton instance

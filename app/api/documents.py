@@ -26,12 +26,13 @@ def inspect_corpus():
         raise HTTPException(status_code=503, detail="Corpus registry is unavailable or invalid.") from None
 
 
-@router.get("/documents")
-async def list_documents():
+@router.get("/documents", dependencies=[
+    Depends(rate_limit("admin", lambda: settings.RATE_LIMIT_ADMIN_PER_MINUTE)),
+    Depends(require_admin_api_key),
+])
+def list_documents():
     """List all regulatory documents in the documents directory and vector store stats."""
     docs_path = Path(settings.DOCS_DIR)
-    docs_path.mkdir(parents=True, exist_ok=True)
-
     files = []
     for f in sorted(docs_path.rglob("*")):
         if f.is_file() and f.suffix.lower() in {".pdf", ".txt", ".md"}:
@@ -45,7 +46,6 @@ async def list_documents():
     stats = rag_engine.get_collection_stats()
 
     return {
-        "documents_directory": str(docs_path),
         "total_documents": len(files),
         "documents": files,
         "vector_store_stats": stats,

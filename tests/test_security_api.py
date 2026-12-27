@@ -187,3 +187,31 @@ class SecurityAPITests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def test_inventory_requires_admin_and_excludes_stale_chunks(registered_source, monkeypatch, tmp_path):
+    from app.corpus import registry
+    from app.services.rag_engine import rag_engine
+
+    monkeypatch.setattr(settings, "ADMIN_API_KEY", "test-admin-secret-key")
+    monkeypatch.setattr(settings, "DOCS_DIR", str(tmp_path))
+    monkeypatch.setattr(settings, "WORKBENCH_DB", str(tmp_path / "test.db"))
+    version = registry()[1]
+    with TestClient(app) as client, patch.object(rag_engine, "_get_vectorstore") as store:
+        assert client.get("/api/documents").status_code == 401
+        store.assert_not_called()
+        collection = store.return_value._collection
+        collection.count.return_value = 3
+        collection.get.return_value = {"metadatas": [
+            {"source": "Built-in demo"}, {"manifest_hash": "old", "doc_id": "example"},
+            {"manifest_hash": version, "doc_id": "other"}]}
+        headers = {"X-API-Key": "test-admin-secret-key"}
+        result = client.get("/api/documents", headers=headers).json()
+        assert "documents_directory" not in result
+        stats = result["vector_store_stats"]
+        assert stats["total_chunks"] == 3 and stats["reviewed_chunks"] == 0
+        assert stats["status"] == "incomplete_index"
+        collection.get.return_value["metadatas"][0] = {"manifest_hash": version, "doc_id": "example"}
+        current = client.get("/api/documents", headers=headers).json()["vector_store_stats"]
+        assert current["indexed_sources"] == current["reviewed_chunks"] == 1
+        assert current["status"] == "indexed"

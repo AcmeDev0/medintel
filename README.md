@@ -22,6 +22,8 @@ The current registry contains 146 candidates, including the dedicated NAFDAC SaM
 
 ## Phase 7 research dashboard and validation
 
+Read the [pilot readiness assessment](docs/PILOT_READINESS.md) for the evidence inventory, walkthrough and public release checks.
+
 Start at the homepage for a guided route to project setup, literature search and proposal review. Open a Workbench project to filter research opportunities, check proposal status or **Validate map coverage**. The coverage benchmark uses independent reviewer judgements on the sampled publications. Read the [validation protocol](docs/RESEARCH_VALIDATION.md) before interpreting any scores.
 
 ## Phase 6 deployment and open source
@@ -143,6 +145,7 @@ pytest -v
 ```
 
 ## Security & Privacy Notes
+- The administrator-only inventory at `GET /api/documents` separates total chunks from current reviewed chunks. Index coverage alone does not establish answer quality.
 - Corpus write endpoints (`POST /api/documents/upload`, `POST /api/documents/reindex`) fail closed when `ADMIN_API_KEY` is unset and require `X-API-Key` or `Authorization: Bearer <token>`.
 - Never commit `.env` or real API keys. Pre-commit and CI run `gitleaks`.
 - Never upload or enter real patient data.
