@@ -5,6 +5,7 @@
 <link rel="stylesheet" href="/static/css/workbench.css">
 <script defer src="/static/js/planning.js"></script>
 <script defer src="/static/js/comparison.js"></script>
+<script defer src="/static/js/pilot.js"></script>
 <script defer src="/static/js/discovery.js"></script>
 <style>
 main{max-width:1150px}.intro{max-width:850px}h1{color:#102a43}
@@ -19,6 +20,11 @@ main{max-width:1150px}.intro{max-width:850px}h1{color:#102a43}
 #region-grid td{background:#e1f4ed;text-align:center;color:#124635}
 #region-grid .sparse{background:#faf4e9;color:#795125}
 #region-papers article{border-top:1px solid var(--line);padding:12px 0;overflow-wrap:anywhere}
+#pilot-board{overflow-wrap:anywhere}
+#pilot-board table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+#pilot-board td,#pilot-board th{border-bottom:1px solid var(--line);padding:9px;text-align:left}
+#pilot-board blockquote{margin:10px 0 16px;background:#f3f6f5;padding:14px;border-left:3px solid var(--green)}
+#pilot-board select{max-width:100%}
 </style></head>
 <body><header><a class="brand" href="/">MedIntel<span> / Research Explorer</span></a>
 <nav><a href="/workbench">Evidence Workbench</a><button id="lock" class="quiet" hidden>Lock</button></nav></header>
@@ -33,6 +39,24 @@ main{max-width:1150px}.intro{max-width:850px}h1{color:#102a43}
 <a href="#map"><small>03 · Plan</small>Map research gaps</a>
 <a href="/workbench"><small>04 · Review</small>Open dashboard</a>
 </nav>
+<details class="panel" id="pilot">
+<summary>Expert evaluation · Neonatal phototherapy in Nigeria</summary>
+<p>Check study settings, source passages and draft claims independently. The benchmark compares keyword and hybrid retrieval. Rankings and predicted locations stay hidden during scoring.</p>
+<div class="grid-form">
+<label>Project<select id="pilot-project"><option value="">Choose a project</option></select></label>
+<label>Review queue<select id="pilot-track">
+<option value="site">Study locations</option><option value="citation">Draft claims and citations</option>
+<option value="passage">Phase 9 passages</option><option value="benchmark">100 research questions</option>
+</select></label>
+<label>Domain<select id="pilot-domain"><option value="">All domains</option>
+<option value="neonatal">Neonatal care</option><option value="devices">Devices</option>
+<option value="imaging">Imaging</option><option value="digital">Digital health</option>
+<option value="maternal">Maternal and child health</option></select></label>
+<button id="pilot-refresh" class="secondary">Refresh evaluation</button>
+</div>
+<p role="status" id="pilot-status">Choose a project to open its review queue. Create one in Evidence Workbench if needed.</p>
+<div id="pilot-board"></div>
+</details>
 <details class="panel" id="africa">
 <summary>African research coverage</summary>
 <p>Explore five African subregions and 54 countries. Counts show where papers mention a country. A mention may refer to background research. Check the original methods before treating a location as a study site.</p>

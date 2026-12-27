@@ -24,6 +24,7 @@
         if (!response.ok) throw new Error(typeof body.detail === 'string' ? body.detail : 'Check your keywords and access.');
         return body;
     }
+    setupPilot(el, add, api);
     const geography = el('region-form'), areaFields = geography.elements;
     const areaGrid = el('region-grid'), areaList = el('region-papers'), areaStatus = el('region-status');
     let areasLoaded = false;
@@ -170,6 +171,7 @@
             for (const project of result.projects) {
                 el('planner').elements.project_id.append(new Option(project.name, project.id));
                 fields.project_id.append(new Option(project.name, project.id));
+                el('pilot-project').append(new Option(project.name, project.id));
                 el('full-project').append(new Option(project.name, project.id));
             }
             if (!result.projects.length) el('index-status').textContent = 'Create or join a project in Evidence Workbench first.';
@@ -330,7 +332,7 @@
     function activateTool() {
         if (el('workspace').hidden) return;
         const target = location.hash.slice(1);
-        if (!['map', 'library-panel', 'search', 'catalogue', 'africa'].includes(target)) return;
+        if (!['map', 'library-panel', 'search', 'catalogue', 'africa', 'pilot'].includes(target)) return;
         if (target !== 'search') el(target).open = true;
         el(target).scrollIntoView();
     }

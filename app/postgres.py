@@ -20,6 +20,10 @@ CREATE TABLE IF NOT EXISTS events (sequence bigserial PRIMARY KEY,project_id tex
     payload text NOT NULL);
 CREATE TABLE IF NOT EXISTS source_reviews (seq bigserial PRIMARY KEY,doc_id text NOT NULL,
     fingerprint text NOT NULL,payload text NOT NULL);
+CREATE TABLE IF NOT EXISTS pilot_reviews (
+                project_id TEXT NOT NULL REFERENCES projects(id), packet TEXT NOT NULL,
+                case_id TEXT NOT NULL, actor TEXT NOT NULL, position_no INTEGER NOT NULL,
+                payload TEXT NOT NULL, PRIMARY KEY(project_id,packet,case_id,actor));
 CREATE INDEX IF NOT EXISTS evidence_project ON evidence(project_id);
 CREATE INDEX IF NOT EXISTS items_project ON items(project_id);
 CREATE INDEX IF NOT EXISTS events_project ON events(project_id,sequence);

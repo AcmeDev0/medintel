@@ -8,6 +8,7 @@ from contextlib import closing, contextmanager
 
 from app.config import BASE_DIR, settings
 from app.services import pmc
+from app.services.medical_terms import Concepts
 from app.services.research_index import ResearchIndex, encoder
 
 ROOT = BASE_DIR / "data" / "africa-library"
@@ -83,6 +84,17 @@ class Catalogue(ResearchIndex):
             db.row_factory = sqlite3.Row
             with db:
                 yield db
+
+    def search(self, query, limit=8, *, enhanced=True):
+        return super().search(query, limit, concepts=Concepts if enhanced else None)
+
+    def phrase_candidates(self, db, phrases):
+        match = " OR ".join(f'"{phrase}"' for phrase in phrases[:24])
+        return [r[0] for r in db.execute("""SELECT terms.rowid FROM terms
+            CROSS JOIN passages p ON p.id=terms.rowid
+            WHERE terms MATCH ? AND (?='' OR p.paper IN (
+                SELECT id FROM papers WHERE json_extract(metadata,'$.domain')=?))
+            ORDER BY bm25(terms,2,1),terms.rowid LIMIT 60""", (match, self.domain or "", self.domain))]
 
     def candidates(self, db, keywords, q):
         return super().candidates(db, keywords, q, self.domain)

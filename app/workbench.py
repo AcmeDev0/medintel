@@ -152,8 +152,13 @@ def database():
             db.execute("INSERT INTO members SELECT id, ?, 'owner' FROM projects", (ADMIN,))
             db.execute("CREATE TABLE source_reviews (seq INTEGER PRIMARY KEY, doc_id TEXT NOT NULL, fingerprint TEXT NOT NULL, payload TEXT NOT NULL)")
             db.execute("CREATE INDEX review_document ON source_reviews(doc_id, seq)")
-            db.execute("PRAGMA user_version = 2")
-        elif version != 2:
+        if version in (0, 1, 2):
+            db.execute("""CREATE TABLE IF NOT EXISTS pilot_reviews (
+                project_id TEXT NOT NULL REFERENCES projects(id), packet TEXT NOT NULL,
+                case_id TEXT NOT NULL, actor TEXT NOT NULL, position_no INTEGER NOT NULL,
+                payload TEXT NOT NULL, PRIMARY KEY(project_id,packet,case_id,actor))""")
+            db.execute("PRAGMA user_version = 3")
+        elif version != 3:
             raise RuntimeError("Unsupported workbench schema version")
         yield db
         db.commit()

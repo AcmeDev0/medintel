@@ -18,6 +18,7 @@ TABLES = {
     "items": "id project_id payload version",
     "evidence": "id project_id payload",
     "events": "sequence project_id payload",
+    "pilot_reviews": "project_id packet case_id actor position_no payload",
     "source_reviews": "seq doc_id fingerprint payload",
 }
 
@@ -25,9 +26,12 @@ TABLES = {
 def transfer(path):
     with closing(sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True)) as src, database() as dest:
         src.execute("BEGIN")
-        if src.execute("PRAGMA user_version").fetchone()[0] != 2:
-            raise ValueError("Expected schema v2")
+        version = src.execute("PRAGMA user_version").fetchone()[0]
+        if version not in (2, 3):
+            raise ValueError("Expected schema v2 or v3")
         for table, columns in TABLES.items():
+            if version == 2 and table == "pilot_reviews":
+                continue
             name = sql.Identifier(table)
             if dest.conn.execute(sql.SQL("SELECT 1 FROM {} LIMIT 1").format(name)).fetchone():
                 raise ValueError("Destination must be empty")

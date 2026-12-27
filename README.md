@@ -8,6 +8,10 @@ The first pilot targets **health-AI startups and research labs**. See the [proje
 
 **From sources to evidence.** The broader library now includes health AI, device software, computational modelling, clinical research and pharmaceutical research methods. This extends source coverage while preserving the Nigerian evidence-readiness pilot. Start studying the implementation with the [architecture and code guide](docs/ARCHITECTURE_AND_CODE_GUIDE.md), including system diagrams, then the [working brand foundation](docs/BRAND_FOUNDATION.md).
 
+## Phase 10 · Expert evaluation
+
+Open [the local evaluation dashboard](http://127.0.0.1:8000/research#pilot) for the Nigeria neonatal phototherapy pilot. The [review guide](docs/PILOT_REVIEW.md) covers packet generation, reviewer setup, study location and citation checks, and paired keyword and hybrid evaluation. The [100 questions](corpus/pilot-questions.txt) are draft prompts for expert review. Scientific validation is pending.
+
 ## African research coverage and the full-text library
 
 The [current collection](docs/AFRICAN_RESEARCH.md) has 2,500 open-access papers across neonatal care, diagnostic AI, biomedical devices, digital health and maternal and child health. In Research Explorer, open **African research coverage** to compare subregions, see country mentions in methods and prepare a local coverage review. The five domains have equal quotas. Domain mix, language and archive selection limit what counts can establish.

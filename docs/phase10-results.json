@@ -1,0 +1,31 @@
+{
+  "snapshot": "006a64f7200b6217da02d84260a17b4d5f068de01a8251ede69bc36a527ab994",
+  "packet": "32059bc87f6e27909c77629d676e83f74a56b09036fe6eab327e0c53123fc507",
+  "development_ranks": {
+    "PMC11290675": 1,
+    "PMC10112003": 1,
+    "PMC10869685": 1,
+    "PMC11169143": 1,
+    "PMC5050383": 1,
+    "PMC5851543": 1,
+    "PMC11892818": 1,
+    "PMC12042231": 1,
+    "PMC11770989": 1,
+    "PMC11809890": 1
+  },
+  "questions": 100,
+  "sites": 100,
+  "nigeria_phototherapy": [
+    "PMC12193846",
+    "PMC11035125",
+    "PMC8895087",
+    "PMC7347129",
+    "PMC8893663"
+  ],
+  "independent_review": "pending",
+  "unique_passage_pairs": 865,
+  "five_results": {
+    "keyword": 100,
+    "hybrid": 100
+  }
+}

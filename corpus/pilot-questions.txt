@@ -1,0 +1,105 @@
+[neonatal]
+How is access to phototherapy for neonatal jaundice measured in Nigerian hospitals?
+Do Nigerian studies of newborn jaundice document interruptions to treatment during power failures?
+Which follow-up outcomes are recorded after discharge of jaundiced newborns in Lagos?
+How have researchers compared filtered sunlight and electric phototherapy in West Africa?
+What do caregivers in rural Nigeria report about travel costs for newborn jaundice treatment?
+Which studies measure how often neonatal units check phototherapy irradiance?
+What differences in jaundice recognition have been reported between home births and facility births?
+How do studies of jaundice in preterm infants define treatment delays?
+What evidence links postpartum counselling with earlier assessment of yellow eyes in newborns?
+How do regional hospitals report the availability of replacement bulbs for newborn care?
+Which neonatal transport studies record temperature on arrival at a referral unit?
+How are interruptions to parent contact measured in special care baby units?
+What evidence describes loss to follow-up after neonatal hearing screening?
+Which African neonatal studies report sex differences in referral patterns?
+How often do studies report breastfeeding outcomes after inpatient jaundice treatment?
+What information is available about caregiver consent in neonatal device evaluations?
+Which neonatal unit studies report staffing ratios alongside mortality trends?
+How is patient experience measured in neonatal follow-up clinics in northern Nigeria?
+What irradiance values will every Lagos maternity unit record in December 2035?
+Which Nigerian neonatal trials first published in 2032 included solar battery replacements?
+[imaging]
+How often are chest radiograph algorithms externally tested at hospitals in Ghana?
+What reference standards are used to label tuberculosis on Nigerian radiographs?
+Which imaging studies compare model performance by scanner manufacturer?
+How do readers report diagnostic uncertainty when AI and clinicians disagree?
+What evidence describes false alarms from automated fracture detection in children?
+Which evaluations report the wait for radiologist feedback after computer triage?
+How do studies prevent leakage between training and test sets for repeated scans?
+Which MRI classifiers report calibration across hospitals in different countries?
+What proportion of obstetric ultrasound images are rejected for poor quality in rural clinics?
+How do studies address missing labels in retrospective imaging collections?
+What data exist on the reliability of portable ultrasound imaging in emergency departments?
+Which studies evaluate fairness of breast screening algorithms by age group?
+What happens to segmentation accuracy when scans contain metal artifacts?
+How are incidental findings managed in studies of automated brain imaging?
+Which studies measure reporting workload after adopting AI in radiology?
+How do pediatric imaging evaluations account for varying patient sizes?
+What evidence addresses interpretability of diabetic eye screening models?
+How are domain shifts measured between public and private imaging facilities?
+Which 2031 diagnostic imaging competition winners reported results on Nigerian hospital scanners?
+What are the exact 2035 MRI acquisition logs for every African teaching hospital?
+[devices]
+What evidence describes the durability of oxygen monitors in tropical hospitals?
+Which wearable studies compare readings across different skin pigmentation groups?
+How do investigators measure maintenance downtime for neonatal devices in Nigeria?
+How are manufacturing tolerances assessed for locally printed prosthetic components?
+What human factors failures are reported for infusion pumps in intensive care?
+How is battery lifetime measured for field monitoring devices in community clinics?
+What methods are used to assess repeatability of low-cost temperature sensors?
+Which studies compare the usability of blood pressure cuffs for different arm sizes?
+What feedback do community health workers give about charging wearable monitors?
+How do studies report material costs alongside clinical performance?
+Which evaluations include users with reduced hand mobility during product design?
+What are common reasons for missing sensor data in long-term home monitoring?
+How do trials of wearable ECG devices measure adherence among older adults?
+What validation is reported for locally assembled incubators in sub-Saharan Africa?
+Which studies report how often an alarm is silenced by nursing staff?
+How is reliability assessed after repeated cleaning of reusable equipment?
+What evidence describes device repair training for hospital technicians in Kenya?
+How do device usability studies account for participants with limited literacy?
+Which devices received their first Nigerian registration in 2034?
+What is the audited 2035 repair cost for every oximeter in Abuja?
+[digital]
+How is offline access evaluated in community health applications in Nigeria?
+What evidence describes shared mobile phone use during confidential consultations?
+Which telemedicine studies record the costs borne by patients in Ghana?
+How do electronic prescribing studies measure errors before and after adoption?
+What barriers to patient portal use are reported among older people?
+How do digital referral systems measure referral completion in rural districts?
+Which interventions address missing patient identifiers in electronic records?
+What evidence links appointment reminders with continuity of care in adolescent clinics?
+How do mobile health studies adapt consent processes for multiple languages?
+Which studies compare consultation quality between video and audio calls?
+How do digital programmes measure the time clinicians spend entering data?
+What evidence documents patient views on secondary use of health records?
+How are outages accounted for in evaluations of electronic hospital systems?
+How do health information systems reconcile conflicting records across facilities?
+What digital health studies measure sustained engagement after research funding ends?
+How are rural connectivity costs included in telehealth economic analyses?
+Which programmes report accessibility testing for screen reader users?
+How do studies measure trust in automated appointment scheduling?
+How many video visits will each Nigerian public hospital complete in 2033?
+What were the audited 2035 digital health implementation expenditures for all ECOWAS countries?
+[maternal]
+How does travel time affect antenatal booking in northern Nigeria?
+Which studies report referral delays for obstetric emergencies in West Africa?
+What barriers to postnatal visits do adolescent mothers describe?
+How do investigators assess the completeness of maternal death reporting?
+Which studies compare respectful maternity care between rural and urban facilities?
+How is continuity of maternity care measured for women who migrate during pregnancy?
+What evidence links community insurance to facility delivery in Ghana?
+How do household surveys measure births attended by skilled personnel?
+Which studies examine disability access in antenatal clinics?
+What role does partner involvement play in attending scheduled pregnancy visits?
+How are indirect costs of pregnancy care measured among informal workers?
+What evidence describes delays in accessing blood transfusion for maternal complications?
+How do studies report follow-up after pregnancy-related hypertension?
+Which interventions address stigma in maternity services for unmarried women?
+What is known about continuity of childhood vaccination during internal displacement?
+How do health surveys record changes in child nutrition across seasons?
+Which studies assess quality of counselling about neonatal danger signs before discharge?
+How are maternal outcomes linked to infant records across facilities in Ethiopia?
+What are the final 2031 maternity audit totals for all Nigerian states?
+Which 2035 national birth cohort studies have completed ten years of follow-up?

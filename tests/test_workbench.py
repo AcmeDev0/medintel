@@ -91,7 +91,7 @@ def test_workflow_persists_and_exports_complete_history(client):
     assert audit["actor_assurance"] == "self_reported_admin_workspace"
     assert "test-admin-secret-key" not in str(exported)
     with sqlite3.connect(settings.WORKBENCH_DB) as db:
-        assert db.execute("PRAGMA user_version").fetchone()[0] == 2
+        assert db.execute("PRAGMA user_version").fetchone()[0] == 3
 
 
 @pytest.mark.parametrize("status", ["evidence_supplied", "under_review", "reviewer_accepted"])
@@ -700,3 +700,48 @@ def test_map_benchmark_lifecycle(client, monkeypatch):
     assert updated["benchmarks"][item]["counts"]["disagreement"] == 1
     assert updated["benchmarks"][item]["scored"] == 3
     assert updated["items"][-1]["status"] == "missing"
+
+
+def test_pilot_dual_review_blinding_and_third_adjudicator(client, monkeypatch):
+    from app.services import pilot
+
+    pid = create(client)["project"]["id"]
+    path = "/api/pilot/" + pid
+    packet = "b" * 64
+    case_id = "a" * 24
+    pool = {case_id: {"id": case_id, "track": "site", "domain": "neonatal", "prompt": "Nigeria",
+                      "prediction": True, "first_case": True, "ref": ["PMC1"]}}
+    monkeypatch.setattr(pilot, "load", lambda: (packet, {"PMC1": {}}, {"retrieval": {}}, pool))
+    monkeypatch.setattr(pilot, "evidence", lambda *_: {"passages": [{"chunk": 1, "text": "Proof in the methods section."}]})
+    reviewers = [account(client, name, "expert") for name in ("first", "second", "third")]
+    assert client.get(path, headers=reviewers[0]).status_code == 404
+    criteria = {"packet": packet, "population": "Newborns", "location": "Nigeria",
+                "intervention": "phototherapy", "outcomes": "Readmission"}
+    vote = {"packet": packet, "case_id": case_id, "chunk": 1, "quote": "Proof in the methods",
+            "label": "site", "scope": "evaluated", "rationale": "Detailed independent assessment."}
+    assert client.post(path + "/ratings", json=vote).status_code == 403
+    for name, headers in zip(("first", "second", "third"), reviewers, strict=True):
+        assert client.post("/api/projects/" + pid + "/members", json={"username": name, "access": "editor"}).is_success
+        assert client.get(path, headers=headers).json()["queue"] == []
+        assert client.post(path + "/ratings", headers=headers, json=vote).status_code == 403
+        assert client.post(path + "/criteria", headers=headers, json=criteria).is_success
+        assert client.post(path + "/criteria", headers=headers, json=criteria).status_code == 409
+
+    def submit(n, **changes):
+        return client.post(path + "/ratings", headers=reviewers[n], json=vote | changes)
+
+    assert submit(0, packet="a" * 64).status_code == 409
+    assert submit(0, quote="Fabricated excerpt").status_code == 422
+    assert submit(0).is_success
+    assert submit(0).status_code == 409
+    detail = path + "?case_id=" + case_id
+    blind = client.get(detail, headers=reviewers[1]).json()
+    assert "decisions" not in blind["detail"] and "prediction" not in str(blind)
+    assert vote["rationale"] not in client.get("/api/projects/" + pid + "/export").text
+    assert submit(1, label="background").is_success
+    assert submit(1, adjudicate=True).status_code == 409
+    assert submit(2).status_code == 409
+    assert len(client.get(detail, headers=reviewers[2]).json()["detail"]["decisions"]) == 2
+    assert submit(2, adjudicate=True).is_success
+    assert client.get(detail).json()["summary"]["nigeria"]["evaluated"] == 1
+    assert client.get("/api/pilot/" + create(client)["project"]["id"]).json()["summary"]["nigeria"]["pending"] == 1

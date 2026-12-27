@@ -17,6 +17,7 @@ from app.api.classify import router as classify_router
 from app.api.discovery import router as discovery_router
 from app.api.documents import router as documents_router
 from app.api.fulltext import router as fulltext_router
+from app.api.pilot import router as pilot_router
 from app.api.projects import router as projects_router
 from app.api.proposals import router as proposals_router
 from app.api.reviews import router as review_router
@@ -101,6 +102,7 @@ app.include_router(checklist_router, prefix="/api", tags=["Checklists"])
 app.include_router(classify_router, prefix="/api", tags=["Classification"])
 app.include_router(documents_router, prefix="/api", tags=["Documents"])
 app.include_router(review_router, prefix="/api", tags=["Expert review"])
+app.include_router(pilot_router, prefix="/api", tags=["Research pilot"])
 app.include_router(projects_router, prefix="/api", tags=["Workbench"])
 
 

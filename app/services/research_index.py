@@ -204,7 +204,7 @@ class ResearchIndex:
             db.execute("DELETE FROM passages WHERE paper=?", (paper_id,))
             db.execute("DELETE FROM papers WHERE id=?", (paper_id,))
 
-    def search(self, query, limit=8):
+    def search(self, query, limit=8, *, concepts=None):
         words = re.findall(r"[^\W_]+", query.casefold())
         if not words or not 1 <= limit <= 25:
             raise ValueError("Supply a search phrase and a limit from 1 to 25.")
@@ -218,7 +218,14 @@ class ResearchIndex:
             if not db.execute("SELECT 1 FROM papers LIMIT 1").fetchone():
                 return []
             q = vectors(self.model, [query])[0]
-            lexical, dense = self.candidates(db, keywords, q)
+            ranker = concepts(query, keywords) if concepts else None
+            lexical, dense = self.candidates(db, ranker.terms if ranker else keywords, q)
+            if ranker:
+                # Multi-word concepts can disappear in an OR pool dominated by common terms.
+                phrases = [p for group in ranker.groups for p in group if " " in p]
+                if phrases:
+                    extra = self.phrase_candidates(db, phrases)
+                    lexical = list(dict.fromkeys([*lexical, *extra]))
             similarity = {i: s for s, i in dense}
             semantic = [i for s, i in dense if s >= 0.30]
             ranks = [{i: n for n, i in enumerate(ids, 1)} for ids in (lexical, semantic)]
@@ -237,10 +244,17 @@ class ResearchIndex:
                     cosine = float(np.frombuffer(row["vector"], dtype="<f4") @ q)
                 fusion = sum(1 / (60 + rank[i]) for rank in ranks if i in rank)
                 score = 12 * fusion + 0.35 * cosine + 0.25 * coverage + 0.2 * phrase
+                if ranker:
+                    score += ranker.bonus(meta["title"], row["body"])
                 hits.append({**meta, "id": row["paper"], "sha256": row["digest"],
                              "page": row["page"], "chunk": row["ordinal"], "text": row["body"],
                              "lexical_rank": ranks[0].get(i), "vector_rank": ranks[1].get(i),
                              "similarity": round(cosine, 5), "score": round(score, 5)})
+        if concepts:
+            unique = {}
+            for hit in sorted(hits, key=lambda h: (-h["score"], h["id"], h["chunk"])):
+                unique.setdefault(hit["id"], hit)
+            return list(unique.values())[:limit]
         # Penalise repeated papers without starving a one-paper collection.
         selected = []
         counts = {}
