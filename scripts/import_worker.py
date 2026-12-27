@@ -8,7 +8,7 @@ from app import imports, workbench
 from app.api.fulltext import library
 from app.config import settings
 from app.postgres import database
-from app.services import pmc
+from app.services import catalogue, pmc
 
 
 def process():
@@ -33,7 +33,7 @@ def process():
             result = index.ingest(payload["paper_id"], raw, payload["suffix"], payload["metadata"], payload["previous"])
         else:
             paper_id = payload["pmcid"]
-            raw = pmc.fetch(paper_id)
+            raw = catalogue.source(paper_id) if payload.get("from_sample") else pmc.fetch(paper_id)
             meta, sections = pmc.parse(raw, paper_id)
             meta.update(owner=job["owner_name"], allow_ai=payload["allow_ai"])
             result = index.ingest(paper_id, raw, ".xml", meta, sections=sections)

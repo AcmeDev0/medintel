@@ -12,7 +12,7 @@ function renderPlan(root, plan, reviews = [], submitReview = null, openProposal 
     const {settings, populations, keywords, outcome} = plan.criteria;
     add(box, 'p', plan.method + ' · ' + plan.at + ' · ' + plan.creator, 'eyebrow');
     add(box, 'h2', keywords + ' · ' + outcome);
-    if (plan.partial) add(box, 'p', 'Incomplete search. Retry before ranking or endorsing any opportunity.', 'notice');
+    if (plan.partial) add(box, 'p', plan.criteria.sample_only ? 'Local sample only. Check coverage with independent reviewers and run a live search before endorsement.' : 'Incomplete search. Retry before ranking or endorsing any opportunity.', 'notice');
     for (const source of plan.coverage) {
         add(box, 'p', source.library + ' — ' + (source.error ||
             source.sample + ' sampled from ' + source.total + ' results · ' + source.query), 'small');

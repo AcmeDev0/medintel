@@ -11,6 +11,9 @@ main{max-width:1150px}.intro{max-width:850px}h1{color:#102a43}
 #results article{border-top:1px solid var(--line);padding:18px 0;overflow-wrap:anywhere}
 #results h3{font-size:17px;margin:4px 0}#results blockquote{margin:8px 0 16px;border-left:3px solid #087f8c;padding-left:12px}
 #results h2{margin-top:18px}#results .stats{margin-bottom:20px}#results a{overflow-wrap:anywhere}
+#sample-results article{border-top:1px solid var(--line);padding:18px 0;overflow-wrap:anywhere}
+#sample-results h3{margin:0;font-size:17px}
+#sample-results blockquote{margin:12px 0;padding:12px 16px;border-left:3px solid var(--green);background:#f3f6f5}
 </style></head>
 <body><header><a class="brand" href="/">MedIntel<span> / Research Explorer</span></a>
 <nav><a href="/workbench">Evidence Workbench</a><button id="lock" class="quiet" hidden>Lock</button></nav></header>
@@ -25,6 +28,18 @@ main{max-width:1150px}.intro{max-width:850px}h1{color:#102a43}
 <a href="#map"><small>03 · Plan</small>Map research gaps</a>
 <a href="/workbench"><small>04 · Review</small>Open dashboard</a>
 </nav>
+<details class="panel" id="catalogue">
+<summary>Search the local full-text research sample</summary>
+<p class="muted">Explore indexed passages without sending your query to an external provider. This sample is selective and awaits expert review. Always check the original article for context and updates.</p>
+<p id="sample-counts" class="eyebrow"></p>
+<form id="sample-search" class="grid-form">
+<label>Research question<input name="query" required minlength="2" maxlength="300" placeholder="What affects uptake of kangaroo mother care?"></label>
+<label>Research domain<select name="domain"><option value="">All domains</option></select></label>
+<button disabled>Find passages</button>
+</form>
+<p role="status" id="sample-status"></p>
+<div id="sample-results"></div>
+</details>
 <details class="panel" id="map">
 <summary>Map research gaps and plan a study</summary>
 <form id="planner" class="grid-form">
@@ -34,7 +49,8 @@ main{max-width:1150px}.intro{max-width:850px}h1{color:#102a43}
 <label>Settings or locations<input name="settings" required maxlength="504" placeholder="Nigeria|Nigerian, Ghana|Ghanaian"></label>
 <label>Populations<input name="populations" required maxlength="504" placeholder="infants|newborns, mothers"></label>
 <label class="wide">Outcome of interest<input name="outcome" required maxlength="100" placeholder="readmission|rehospitalisation"></label>
-<p class="wide notice">Only topic keywords go to Europe PMC (including PubMed) and ClinicalTrials.gov. Up to 25 records per search are screened locally. Each run saves criteria, citations and eligible limitation excerpts in project history. Use public research terms only.</p>
+<p class="wide notice">Live searches send topic keywords to Europe PMC (including PubMed) and ClinicalTrials.gov. Local searches use only the frozen sample and cannot establish novelty. Up to 25 records per search are screened locally. Each run saves criteria, citations and eligible limitation excerpts in project history. Use public research terms only.</p>
+<label class="check wide"><input name="sample_only" type="checkbox">Use the local sample only for coverage review. Run a live search before endorsement.</label>
 <button>Search libraries and save plan</button><button type="button" class="secondary" id="example-map">Fill example criteria</button>
 </form>
 <p id="plan-status" role="status"></p><div id="plan-results"></div>

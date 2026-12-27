@@ -13,7 +13,7 @@ from app import accounts, imports, workbench
 from app.api.discovery import authorize
 from app.config import settings
 from app.security import rate_limit, validate_and_read_upload
-from app.services import literature, pmc
+from app.services import catalogue, literature, pmc
 from app.services.research_answers import generate
 from app.services.research_index import IndexConflict, ResearchIndex, encoder
 
@@ -98,6 +98,7 @@ async def upload(project_id: str, file: UploadFile, paper_id: str = Form(pattern
 class ImportArticle(workbench.InputModel):
     pmcid: str = Field(pattern=r"^PMC[1-9][0-9]{0,11}$")
     allow_ai: bool = False
+    from_sample: bool = False
 
 
 @router.post("/{project_id}/pmc")
@@ -107,11 +108,13 @@ def import_article(project_id: str, data: ImportArticle):
         return imports.enqueue(project_id, data.model_dump())
     index = library(project_id, True)
     try:
-        raw = pmc.fetch(data.pmcid)
+        raw = catalogue.source(data.pmcid) if data.from_sample else pmc.fetch(data.pmcid)
         metadata, sections = pmc.parse(raw, data.pmcid)
         metadata.update(allow_ai=data.allow_ai, owner=workbench.identity())
         access(project_id, True)
         return index.ingest(data.pmcid, raw, ".xml", metadata, sections=sections)
+    except (OSError, KeyError):
+        raise HTTPException(503, "Local paper unavailable.") from None
     except httpx.HTTPError:
         raise HTTPException(503, "Europe PMC full text unavailable. Check the PMCID or try later.") from None
     except IndexConflict as exc:

@@ -259,13 +259,26 @@ class ResearchIndex:
                    (row.lastrowid, title, text))
 
     @staticmethod
-    def candidates(db, keywords, q):
+    def candidates(db, keywords, q, domain=None):
         match = " OR ".join(f'"{w}"' for w in dict.fromkeys(keywords[:64]))
+        if domain:
+            args = (domain,)
+            vector_sql = """SELECT id, vector FROM passages WHERE paper IN (
+                SELECT id FROM papers WHERE json_extract(metadata,'$.domain')=?)"""
+            # Scan the matching FTS postings once, then filter their papers. Using
+            # rowid IN (...) here makes SQLite repeat the MATCH for every passage.
+            lexical_sql = """SELECT terms.rowid AS rowid FROM terms
+                CROSS JOIN passages AS p ON p.id=terms.rowid
+                WHERE terms MATCH ? AND p.paper IN (
+                    SELECT id FROM papers WHERE json_extract(metadata,'$.domain')=?)"""
+        else:
+            args = ()
+            vector_sql = "SELECT id, vector FROM passages"
+            lexical_sql = "SELECT rowid FROM terms WHERE terms MATCH ?"
         lexical = [r[0] for r in db.execute(
-            "SELECT rowid FROM terms WHERE terms MATCH ? ORDER BY bm25(terms,0.25,1),rowid LIMIT 60",
-            (match,))]
+            lexical_sql + " ORDER BY bm25(terms,0.25,1),terms.rowid LIMIT 60", (match, *args))]
         dense = []
-        cursor = db.execute("SELECT id, vector FROM passages")
+        cursor = db.execute(vector_sql, args)
         while batch := cursor.fetchmany(512):
             matrix = np.stack([np.frombuffer(r["vector"], dtype="<f4") for r in batch])
             sims = matrix @ q

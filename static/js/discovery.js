@@ -24,6 +24,65 @@
         if (!response.ok) throw new Error(typeof body.detail === 'string' ? body.detail : 'Check your keywords and access.');
         return body;
     }
+    const sample = el('sample-search'), sampleResults = el('sample-results'), sampleStatus = el('sample-status');
+    const sampleButton = sample.querySelector('button');
+    let loadingSample = false;
+    el('catalogue').ontoggle = async () => {
+        if (!key || !el('catalogue').open || loadingSample || !sampleButton.disabled) return;
+        loadingSample = true;
+        sampleStatus.textContent = 'Checking the local index…';
+        try {
+            const {domains} = await api('discovery/catalogue');
+            let count = 0, passages = 0;
+            for (const d of domains) {
+                count += d.papers;
+                passages += d.passages;
+                sample.elements.domain.append(new Option(d.name + ' · ' + d.papers + ' papers', d.domain));
+            }
+            el('sample-counts').textContent = count + ' papers · ' + passages.toLocaleString() + ' passages';
+            sampleStatus.textContent = '';
+            sampleButton.disabled = false;
+        } catch (err) { sampleStatus.textContent = err.message; }
+        finally { loadingSample = false; }
+    };
+    sample.onsubmit = async e => {
+        e.preventDefault();
+        if (loadingSample) return;
+        loadingSample = sampleButton.disabled = true;
+        sampleResults.replaceChildren();
+        sampleStatus.textContent = 'Searching the local index…';
+        try {
+            const {hits} = await api('discovery/catalogue', Object.fromEntries(new FormData(sample)));
+            sampleStatus.textContent = hits.length ? 'Ranked passages · Check each source before drawing conclusions.' :
+                'No matches. Try another phrase or broaden the domain.';
+            for (const hit of hits) {
+                const card = add(sampleResults, 'article', '');
+                const link = add(add(card, 'h3', ''), 'a', hit.title);
+                link.href = hit.url;
+                link.target = '_blank';
+                link.rel = 'noopener noreferrer';
+                add(card, 'p', [hit.id, hit.journal, hit.year, hit.section, 'Passage ' + hit.chunk].join(' · '), 'muted small');
+                add(card, 'blockquote', hit.text);
+                add(card, 'p', hit.rights + ' · Extracted excerpt', 'muted small');
+                const prepare = add(card, 'button', 'Prepare project import', 'secondary');
+                prepare.onclick = () => {
+                    el('library-panel').open = true;
+                    const f = el('pmc-import');
+                    if (!project.value || project.disabled || el('index-tools').hidden || f.hidden) {
+                        sampleStatus.textContent = 'Choose a project you own under Project full text, then return to this passage.';
+                        project.focus();
+                        return;
+                    }
+                    f.closest('details').open = true;
+                    f.elements.pmcid.value = hit.id;
+                    f.elements.from_sample.checked = true;
+                    f.elements.allow_ai.checked = false;
+                    f.elements.pmcid.focus();
+                };
+            }
+        } catch (err) { sampleStatus.textContent = err.message; }
+        finally { loadingSample = sampleButton.disabled = false; }
+    };
     el('lock').onclick = () => location.reload();
     el('login').onsubmit = async e => {
         e.preventDefault();
@@ -153,7 +212,7 @@
         e.preventDefault();
         const f = e.target.elements;
         libraryTask(async () => {
-            const result = await importPaper('/pmc', {pmcid: f.pmcid.value, allow_ai: f.allow_ai.checked});
+            const result = await importPaper('/pmc', {pmcid: f.pmcid.value, from_sample: f.from_sample.checked, allow_ai: f.allow_ai.checked});
             await refreshLibrary();
             status.textContent = result.id + ' · ' + result.chunks + ' indexed passages';
         });
@@ -195,7 +254,7 @@
     function activateTool() {
         if (el('workspace').hidden) return;
         const target = location.hash.slice(1);
-        if (!['map', 'library-panel', 'search'].includes(target)) return;
+        if (!['map', 'library-panel', 'search', 'catalogue'].includes(target)) return;
         if (target !== 'search') el(target).open = true;
         el(target).scrollIntoView();
     }
@@ -221,9 +280,10 @@
         e.preventDefault();
         const request = Object.fromEntries(new FormData(planner));
         for (const name of ['settings', 'populations']) request[name] = request[name].split(',').map(s => s.trim());
+        request.sample_only = planner.elements.sample_only.checked;
         planner.inert = true;
         planResults.replaceChildren();
-        planStatus.textContent = 'Searching PubMed, Europe PMC and ClinicalTrials.gov…';
+        planStatus.textContent = request.sample_only ? 'Screening local papers…' : 'Searching PubMed, Europe PMC and ClinicalTrials.gov…';
         try {
             const plan = await api('discovery/plans', request);
             planStatus.textContent = 'Plan saved. Ask a different project reviewer to assess each opportunity.';

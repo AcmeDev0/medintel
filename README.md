@@ -8,6 +8,10 @@ The first pilot targets **health-AI startups and research labs**. See the [proje
 
 **From sources to evidence.** The broader library now includes health AI, device software, computational modelling, clinical research and pharmaceutical research methods. This extends source coverage while preserving the Nigerian evidence-readiness pilot. Start studying the implementation with the [architecture and code guide](docs/ARCHITECTURE_AND_CODE_GUIDE.md), including system diagrams, then the [working brand foundation](docs/BRAND_FOUNDATION.md).
 
+## Phase 8 · Shared research sample
+
+Search 500 openly licensed full-text papers across neonatal care, diagnostic AI, biomedical devices, digital health and maternal and child health. Open **Research Explorer → Search the local full-text research sample**. The [setup and review guide](docs/PHASE8.md) explains the [manifest](corpus/phase8.jsonl), retrieval checks and independent review process. Only metadata and tools ship here. Rebuild the index locally before use. Expert validation is pending.
+
 ## Local full-text search
 
 Install the requirements, then run `python -m scripts.setup_research_model` once from the repository root. This downloads and verifies MiniLM weights. Open **Research Explorer → Project full text**, choose an existing project, and expand **Indexed papers**. Owners can import a permitted PDF, Markdown or text document or enter an open-access PMCID. Search works locally without a Gemini key. See the [operating guide](docs/RESEARCH_EXPLORER.md) for permissions, backups and limitations.

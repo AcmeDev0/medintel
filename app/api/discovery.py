@@ -2,6 +2,7 @@
 import hashlib
 import json
 import re
+import sqlite3
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from typing import Annotated, Literal
@@ -13,7 +14,7 @@ from pydantic import Field, field_validator
 from app import accounts, research, workbench
 from app.config import settings
 from app.security import rate_limit
-from app.services import planning, validation
+from app.services import catalogue, planning, validation
 from app.services.research_answers import generate
 
 router = APIRouter(prefix="/discovery", dependencies=[
@@ -21,6 +22,29 @@ router = APIRouter(prefix="/discovery", dependencies=[
     Depends(accounts.authenticate),
 ])
 ENDPOINT = "https://www.ebi.ac.uk/europepmc/webservices/rest/search"
+
+
+class CatalogueQuery(workbench.InputModel):
+    query: str = Field(min_length=2, max_length=300, pattern=r"\w")
+    domain: str = Field(default="", max_length=20)
+
+
+@router.get("/catalogue")
+def catalogue_summary():
+    try:
+        return {"domains": catalogue.Catalogue().summary()}
+    except (OSError, ValueError, sqlite3.Error, KeyError, RuntimeError):
+        raise HTTPException(503, "Local research sample unavailable. Check the index and model.") from None
+
+
+@router.post("/catalogue")
+def catalogue_search(data: CatalogueQuery):
+    if data.domain and data.domain not in catalogue.LABELS:
+        raise HTTPException(422, "Unknown research domain.")
+    try:
+        return {"hits": catalogue.Catalogue(data.domain).search(data.query)}
+    except (OSError, ValueError, sqlite3.Error, KeyError, RuntimeError):
+        raise HTTPException(503, "Local research sample unavailable. Check the index and model.") from None
 
 
 class Search(workbench.InputModel):
@@ -222,6 +246,7 @@ Group = Annotated[str, Field(min_length=2, max_length=100)]
 
 
 class Plan(workbench.InputModel):
+    sample_only: bool = False
     project_id: str = Field(min_length=1, max_length=64)
     keywords: str = Field(min_length=2, max_length=180, pattern=r"^[\w ,'-]+$")
     settings: list[Group] = Field(min_length=1, max_length=5)
@@ -244,11 +269,7 @@ class Plan(workbench.InputModel):
         return value
 
 
-@router.post("/plans", status_code=201)
-def plan(data: Plan):
-    with workbench.database() as db:
-        authorize(db, data.project_id)
-    terms = keywords(data.keywords)
+def live_search(terms):
     batches, coverage = {}, []
     with ThreadPoolExecutor(max_workers=3) as pool:
         jobs = {"PubMed via Europe PMC": pool.submit(pubmed, terms, keep_duplicates=True),
@@ -262,6 +283,21 @@ def plan(data: Plan):
                 continue
             batches[name] = rows
             coverage.append({"library": name, "total": total, "query": query, "sample": len(rows), "error": ""})
+    return batches, coverage
+
+
+@router.post("/plans", status_code=201)
+def plan(data: Plan):
+    with workbench.database() as db:
+        authorize(db, data.project_id)
+    terms = keywords(data.keywords)
+    if data.sample_only:
+        try:
+            batches, coverage = catalogue.Catalogue().screening(terms)
+        except (OSError, ValueError, sqlite3.Error, KeyError, RuntimeError):
+            raise HTTPException(503, "Local research sample unavailable. No plan saved.") from None
+    else:
+        batches, coverage = live_search(terms)
     if not batches:
         raise HTTPException(503, "All libraries unavailable. No plan saved.")
     report = planning.build(data, batches, coverage)

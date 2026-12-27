@@ -102,7 +102,7 @@ def opportunity(request, setting, population, records, partial, index):
 
 def build(request, batches, coverage):
     records = [screen(row, request) for row in merge(batches)]
-    partial = any(c["error"] for c in coverage)
+    partial = getattr(request, "sample_only", False) or any(c["error"] for c in coverage)
     cells = [opportunity(request, s, p, records, partial, i)
              for i, (s, p) in enumerate(product(request.settings, request.populations), 1)]
     cells.sort(key=lambda c: -(c["score"] if c["score"] is not None else -1))

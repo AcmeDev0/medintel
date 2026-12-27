@@ -7,9 +7,10 @@
     <details><summary>Indexed papers</summary>
       <div id="papers"></div>
       <form id="pmc-import" class="grid-form">
-        <label>Europe PMC full text<input name="pmcid" required pattern="PMC[1-9][0-9]{0,11}" placeholder="PMC12345"></label>
+        <label>Full-text article<input name="pmcid" required pattern="PMC[1-9][0-9]{0,11}" placeholder="PMC12345"></label>
+        <label class="check"><input name="from_sample" type="checkbox">Use the local research sample</label>
         <label class="check"><input name="allow_ai" type="checkbox">Permit optional Gemini comparisons.</label>
-        <p class="wide muted">Europe PMC receives the PMCID. Import includes article prose with supported CC BY or CC0 terms. Check the original for figures, tables, updates and third-party rights.</p>
+        <p class="wide muted">Unless you choose the local sample, Europe PMC receives the PMCID. Import includes article prose with supported CC BY or CC0 terms. Check the original for figures, tables, updates and third-party rights.</p>
         <div><button>Import article</button></div>
       </form>
       <form id="import-paper" class="grid-form">
