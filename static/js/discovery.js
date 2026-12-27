@@ -24,6 +24,82 @@
         if (!response.ok) throw new Error(typeof body.detail === 'string' ? body.detail : 'Check your keywords and access.');
         return body;
     }
+    const geography = el('region-form'), areaFields = geography.elements;
+    const areaGrid = el('region-grid'), areaList = el('region-papers'), areaStatus = el('region-status');
+    let areasLoaded = false;
+    async function coverage(offset = 0) {
+        if (!key || geography.inert) return;
+        geography.inert = true;
+        areaStatus.textContent = 'Checking local papers…';
+        areaGrid.replaceChildren();
+        areaList.replaceChildren();
+        const params = {domain: areaFields.domain.value, country: areaFields.country.value,
+            methods: areaFields.methods.checked, keywords: areaFields.keywords.value.trim(), offset};
+        try {
+            const data = await api('discovery/regions', params);
+            if (!areasLoaded) {
+                for (const [id, name] of Object.entries(data.domains)) areaFields.domain.add(new Option(name, id));
+                areasLoaded = true;
+            }
+            areaFields.country.length = 1;
+            for (const [name, count] of Object.entries(data.countries)) {
+                areaFields.country.add(new Option(name + ' · ' + count, name));
+            }
+            areaFields.country.value = params.country;
+            areaStatus.textContent = data.matched + ' of ' + data.screened + ' papers match the country mention criteria. ' +
+                data.broad_only + ' mention Africa or African without a recognized country.';
+            const table = add(areaGrid, 'table', '');
+            const header = add(add(table, 'thead', ''), 'tr', '');
+            add(header, 'th', 'Subregion');
+            const columns = Object.entries(data.domains).filter(([id]) => !params.domain || id === params.domain);
+            for (const [id, name] of columns) add(header, 'th', name + ' (' + (data.totals[id] || 0) + ' screened)');
+            const body = add(table, 'tbody', '');
+            for (const [region, counts] of Object.entries(data.regions)) {
+                const row = add(body, 'tr', '');
+                add(row, 'th', region + ' Africa').scope = 'row';
+                for (const [id] of columns) add(row, 'td', String(counts[id] || 0), counts[id] ? '' : 'sparse');
+            }
+            add(areaList, 'h3', (params.country || 'All listed countries') + ' · ' + data.selected + ' papers');
+            if (params.country && params.keywords) {
+                const plan = add(areaList, 'button', 'Prepare a local gap review', 'secondary');
+                plan.onclick = () => {
+                    if (!confirm('Start a new local map with this topic and country? This replaces unsaved criteria.')) return;
+                    planner.reset();
+                    planner.elements.keywords.value = params.keywords;
+                    planner.elements.settings.value = params.country;
+                    planner.elements.sample_only.checked = true;
+                    planner.oninput();
+                    el('map').open = true;
+                    planner.elements.project_id.focus();
+                };
+                add(areaList, 'p', 'The map screens up to 25 topic matches across all domains, including papers without a country match.', 'muted small');
+            }
+            for (const paper of data.records) {
+                const card = add(areaList, 'article', '');
+                const link = add(card, 'a', paper.title);
+                link.href = paper.url;
+                link.target = '_blank';
+                link.rel = 'noopener noreferrer';
+                add(card, 'p', [paper.id, paper.year, data.domains[paper.domain]].join(' · '), 'muted small');
+                add(card, 'p', Object.entries(paper.signals).map(([place, fields]) =>
+                    place + ' (' + fields.join(', ') + ')').join(' · '));
+            }
+            for (const [label, start] of [['Previous', offset - 20], ['Next', offset + 20]]) {
+                if (start >= 0 && start < data.selected) add(areaList, 'button', label, 'secondary').onclick = () => {
+                    coverage(start);
+                    areaStatus.scrollIntoView();
+                };
+            }
+        } catch (err) { areaStatus.textContent = err.message; }
+        finally { geography.inert = false; }
+    }
+    el('africa').ontoggle = () => { if (el('africa').open && !areasLoaded) coverage(); };
+    geography.onsubmit = e => { e.preventDefault(); coverage(); };
+    geography.oninput = () => {
+        areaGrid.replaceChildren();
+        areaList.replaceChildren();
+        areaStatus.textContent = 'Check coverage to update the results.';
+    };
     const sample = el('sample-search'), sampleResults = el('sample-results'), sampleStatus = el('sample-status');
     const sampleButton = sample.querySelector('button');
     let loadingSample = false;
@@ -254,7 +330,7 @@
     function activateTool() {
         if (el('workspace').hidden) return;
         const target = location.hash.slice(1);
-        if (!['map', 'library-panel', 'search', 'catalogue'].includes(target)) return;
+        if (!['map', 'library-panel', 'search', 'catalogue', 'africa'].includes(target)) return;
         if (target !== 'search') el(target).open = true;
         el(target).scrollIntoView();
     }

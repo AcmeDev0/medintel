@@ -1,0 +1,377 @@
+{
+  "earliest_xml_year": {
+    "2015": 4,
+    "2016": 13,
+    "2017": 17,
+    "2018": 21,
+    "2019": 37,
+    "2020": 74,
+    "2021": 98,
+    "2022": 148,
+    "2023": 203,
+    "2024": 492,
+    "2025": 1393
+  },
+  "article_types": {
+    "research-article": 2097,
+    "review-article": 381,
+    "case-report": 9,
+    "systematic-review": 13
+  },
+  "xml_bytes": 355162995,
+  "journal_labels": 515,
+  "model": "all-MiniLM-L6-v2:4f148ba8:mean:220-32:v1",
+  "papers": 2500,
+  "domains": [
+    {
+      "domain": "devices",
+      "name": "Biomedical device development",
+      "papers": 500,
+      "passages": 27136
+    },
+    {
+      "domain": "digital",
+      "name": "Digital health and health informatics",
+      "papers": 500,
+      "passages": 22935
+    },
+    {
+      "domain": "imaging",
+      "name": "Medical imaging and diagnostic AI",
+      "papers": 500,
+      "passages": 25059
+    },
+    {
+      "domain": "maternal",
+      "name": "Maternal and child health",
+      "papers": 500,
+      "passages": 22233
+    },
+    {
+      "domain": "neonatal",
+      "name": "Neonatal care and phototherapy",
+      "papers": 500,
+      "passages": 19145
+    }
+  ],
+  "passages": 116508,
+  "licences": {
+    "https://creativecommons.org/licenses/by/4.0/": 2340,
+    "https://creativecommons.org/publicdomain/zero/1.0/": 20,
+    "https://creativecommons.org/licenses/by/3.0/": 7,
+    "http://creativecommons.org/licenses/by/4.0/": 119,
+    "https://creativecommons.org/licenses/by/2.0/": 2,
+    "http://creativecommons.org/licenses/by/2.0/": 9,
+    "https://creativecommons.org/licenses/by/4.0": 1,
+    "http://creativecommons.org/licenses/by/4.0": 2
+  },
+  "regional_query_matches": {
+    "digital": 300,
+    "neonatal": 300,
+    "maternal": 300,
+    "imaging": 15,
+    "devices": 19
+  },
+  "title_controls": {
+    "queries": 50,
+    "first": 35,
+    "top_five": 45,
+    "misses": [
+      "PMC12507151",
+      "PMC6802077",
+      "PMC12126900",
+      "PMC11936323",
+      "PMC12725567"
+    ]
+  },
+  "known_item_test": {
+    "queries": 10,
+    "first": 7,
+    "top_five": 8,
+    "mrr_at_5": 0.75,
+    "review_cases": 50,
+    "results": [
+      {
+        "domain": "neonatal",
+        "query": "What prevents families in Uganda from starting kangaroo care before babies stabilise?",
+        "target": "PMC11290675",
+        "rank_at_5": 1,
+        "top_five": [
+          [
+            "PMC11290675",
+            1
+          ],
+          [
+            "PMC12529736",
+            37
+          ],
+          [
+            "PMC11884690",
+            4
+          ],
+          [
+            "PMC10093798",
+            3
+          ],
+          [
+            "PMC7388203",
+            5
+          ]
+        ]
+      },
+      {
+        "domain": "neonatal",
+        "query": "Skin to skin care alongside light therapy for newborn jaundice",
+        "target": "PMC10112003",
+        "rank_at_5": null,
+        "top_five": [
+          [
+            "PMC12753984",
+            7
+          ],
+          [
+            "PMC11706865",
+            8
+          ],
+          [
+            "PMC10406009",
+            4
+          ],
+          [
+            "PMC12220874",
+            9
+          ],
+          [
+            "PMC12295268",
+            10
+          ]
+        ]
+      },
+      {
+        "domain": "imaging",
+        "query": "Can two mammographic views improve automated breast cancer screening?",
+        "target": "PMC10869685",
+        "rank_at_5": null,
+        "top_five": [
+          [
+            "PMC12563406",
+            1
+          ],
+          [
+            "PMC11727873",
+            3
+          ],
+          [
+            "PMC12563406",
+            4
+          ],
+          [
+            "PMC11202482",
+            8
+          ],
+          [
+            "PMC12608565",
+            3
+          ]
+        ]
+      },
+      {
+        "domain": "imaging",
+        "query": "How does AI assistance affect radiologists reading chest radiographs?",
+        "target": "PMC11169143",
+        "rank_at_5": 2,
+        "top_five": [
+          [
+            "PMC11428307",
+            60
+          ],
+          [
+            "PMC11169143",
+            38
+          ],
+          [
+            "PMC11169143",
+            27
+          ],
+          [
+            "PMC12289065",
+            1
+          ],
+          [
+            "PMC12095762",
+            50
+          ]
+        ]
+      },
+      {
+        "domain": "devices",
+        "query": "How accurately do wrist wearables measure heart rate in hospital patients?",
+        "target": "PMC5050383",
+        "rank_at_5": 1,
+        "top_five": [
+          [
+            "PMC5050383",
+            1
+          ],
+          [
+            "PMC5050383",
+            25
+          ],
+          [
+            "PMC12483337",
+            46
+          ],
+          [
+            "PMC12650581",
+            38
+          ],
+          [
+            "PMC12126900",
+            29
+          ]
+        ]
+      },
+      {
+        "domain": "devices",
+        "query": "Can a stethoscope made using a 3D printer be validated inexpensively?",
+        "target": "PMC5851543",
+        "rank_at_5": 1,
+        "top_five": [
+          [
+            "PMC5851543",
+            17
+          ],
+          [
+            "PMC11723357",
+            24
+          ],
+          [
+            "PMC5851543",
+            7
+          ],
+          [
+            "PMC11723357",
+            1
+          ],
+          [
+            "PMC7817256",
+            34
+          ]
+        ]
+      },
+      {
+        "domain": "digital",
+        "query": "Can changing addresses in patient records flag housing insecurity?",
+        "target": "PMC11892818",
+        "rank_at_5": 1,
+        "top_five": [
+          [
+            "PMC11892818",
+            3
+          ],
+          [
+            "PMC11892818",
+            37
+          ],
+          [
+            "PMC12049873",
+            8
+          ],
+          [
+            "PMC11784709",
+            21
+          ],
+          [
+            "PMC12165431",
+            28
+          ]
+        ]
+      },
+      {
+        "domain": "digital",
+        "query": "What challenges affect electronic record implementation in sub Saharan Africa?",
+        "target": "PMC12042231",
+        "rank_at_5": 1,
+        "top_five": [
+          [
+            "PMC12042231",
+            8
+          ],
+          [
+            "PMC12594368",
+            5
+          ],
+          [
+            "PMC12042231",
+            6
+          ],
+          [
+            "PMC12912428",
+            36
+          ],
+          [
+            "PMC12122447",
+            1
+          ]
+        ]
+      },
+      {
+        "domain": "maternal",
+        "query": "How are prenatal visits linked with breastfeeding in African household surveys?",
+        "target": "PMC11770989",
+        "rank_at_5": 1,
+        "top_five": [
+          [
+            "PMC11770989",
+            1
+          ],
+          [
+            "PMC12680262",
+            23
+          ],
+          [
+            "PMC13754757",
+            29
+          ],
+          [
+            "PMC9287398",
+            72
+          ],
+          [
+            "PMC4385207",
+            29
+          ]
+        ]
+      },
+      {
+        "domain": "maternal",
+        "query": "Relationship between antenatal contacts and place of birth in Ethiopia",
+        "target": "PMC11809890",
+        "rank_at_5": 1,
+        "top_five": [
+          [
+            "PMC11809890",
+            1
+          ],
+          [
+            "PMC10884275",
+            15
+          ],
+          [
+            "PMC12375549",
+            22
+          ],
+          [
+            "PMC11809890",
+            34
+          ],
+          [
+            "PMC11809890",
+            5
+          ]
+        ]
+      }
+    ]
+  },
+  "independent_relevance_review": "pending"
+}

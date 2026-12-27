@@ -10,7 +10,7 @@ from app.config import BASE_DIR, settings
 from app.services import pmc
 from app.services.research_index import ResearchIndex, encoder
 
-ROOT = BASE_DIR / "data" / "research-library"
+ROOT = BASE_DIR / "data" / "africa-library"
 MANIFEST = BASE_DIR / "corpus" / "phase8.jsonl"
 LABELS = {
     "neonatal": "Neonatal care and phototherapy",
@@ -19,13 +19,20 @@ LABELS = {
     "digital": "Digital health and health informatics",
     "maternal": "Maternal and child health",
 }
-TARGET = 100
+TARGET = 500
+
+
+def phase8():
+    return [json.loads(line) for line in MANIFEST.read_text(encoding="utf8").splitlines()]
 
 
 def manifest():
-    rows = [json.loads(line) for line in MANIFEST.read_text(encoding="utf8").splitlines()]
+    path = MANIFEST.with_name("phase9.jsonl")
+    rows = phase8() + [json.loads(line) for line in path.read_text(encoding="utf8").splitlines()]
     if (Counter(r["domain"] for r in rows) != dict.fromkeys(LABELS, TARGET)
             or len({r["id"] for r in rows}) != len(rows)
+            or len({r["doi"] for r in rows}) != len(rows)
+            or len({r["pmid"] for r in rows}) != len(rows)
             or len({r["sha256"] for r in rows}) != len(rows)
             or any(not re.fullmatch(r"PMC[1-9][0-9]{0,11}", r["id"]) for r in rows)):
         raise ValueError("Invalid research manifest")
@@ -98,14 +105,20 @@ class Catalogue(ResearchIndex):
                     or any(meta.get(k) != v for k, v in record.items())):
                 raise ValueError("Index does not match manifest")
 
-    def screening(self, terms):
-        """Collect unique papers in order of best matching full-text passage."""
+    def matching(self, terms):
+        """All unique papers ranked by their best matching passage."""
         query = " AND ".join(f'"{term}"' for term in terms)
         with self.connection() as db:
             self.begin(db)
+            if not terms:
+                return [r[0] for r in db.execute("SELECT id FROM papers ORDER BY id")], query
             hits = db.execute("""SELECT p.paper FROM terms JOIN passages p ON terms.rowid=p.id
                 WHERE terms MATCH ? ORDER BY bm25(terms,0.25,1), p.paper, p.ordinal""", (query,))
             ids = list(dict.fromkeys(hit["paper"] for hit in hits))
+        return ids, query
+
+    def screening(self, terms):
+        ids, query = self.matching(terms)
         snapshot = checked_manifest()
         rows = []
         for key in ids[:25]:

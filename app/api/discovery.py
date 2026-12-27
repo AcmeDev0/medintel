@@ -14,7 +14,7 @@ from pydantic import Field, field_validator
 from app import accounts, research, workbench
 from app.config import settings
 from app.security import rate_limit
-from app.services import catalogue, planning, validation
+from app.services import catalogue, planning, regions, validation
 from app.services.research_answers import generate
 
 router = APIRouter(prefix="/discovery", dependencies=[
@@ -45,6 +45,29 @@ def catalogue_search(data: CatalogueQuery):
         return {"hits": catalogue.Catalogue(data.domain).search(data.query)}
     except (OSError, ValueError, sqlite3.Error, KeyError, RuntimeError):
         raise HTTPException(503, "Local research sample unavailable. Check the index and model.") from None
+
+
+class RegionalQuery(workbench.InputModel):
+    keywords: str = Field(default="", max_length=180, pattern=r"^[\w ,'-]*$")
+    domain: str = Field(default="", max_length=20)
+    country: str = Field(default="", max_length=60)
+    methods: bool = False
+    offset: int = Field(default=0, ge=0, le=2500)
+
+
+@router.post("/regions")
+def regional_coverage(data: RegionalQuery):
+    if ((data.country and data.country not in regions.COUNTRIES)
+            or (data.domain and data.domain not in catalogue.LABELS)):
+        raise HTTPException(422, "Choose a listed country or research domain.")
+    terms = keywords(data.keywords) if data.keywords.strip() else []
+    try:
+        ids, _ = catalogue.Catalogue().matching(terms)
+        rows = catalogue.checked_manifest()
+        return regions.summarize(rows, regions.read_signals(rows), ids, data.country,
+                                 data.methods, data.domain, data.offset)
+    except (OSError, ValueError, sqlite3.Error, KeyError, RuntimeError):
+        raise HTTPException(503, "Regional data unavailable. Rebuild the regional index.") from None
 
 
 class Search(workbench.InputModel):

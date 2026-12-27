@@ -8,9 +8,11 @@ The first pilot targets **health-AI startups and research labs**. See the [proje
 
 **From sources to evidence.** The broader library now includes health AI, device software, computational modelling, clinical research and pharmaceutical research methods. This extends source coverage while preserving the Nigerian evidence-readiness pilot. Start studying the implementation with the [architecture and code guide](docs/ARCHITECTURE_AND_CODE_GUIDE.md), including system diagrams, then the [working brand foundation](docs/BRAND_FOUNDATION.md).
 
-## Phase 8 · Shared research sample
+## African research coverage and the full-text library
 
-Search 500 openly licensed full-text papers across neonatal care, diagnostic AI, biomedical devices, digital health and maternal and child health. Open **Research Explorer → Search the local full-text research sample**. The [setup and review guide](docs/PHASE8.md) explains the [manifest](corpus/phase8.jsonl), retrieval checks and independent review process. Only metadata and tools ship here. Rebuild the index locally before use. Expert validation is pending.
+The [current collection](docs/AFRICAN_RESEARCH.md) has 2,500 open-access papers across neonatal care, diagnostic AI, biomedical devices, digital health and maternal and child health. In Research Explorer, open **African research coverage** to compare subregions, see country mentions in methods and prepare a local coverage review. The five domains have equal quotas. Domain mix, language and archive selection limit what counts can establish.
+
+[Phase 8](docs/PHASE8.md) documents the original 500-paper pilot. The repository contains metadata and rebuild tools. Keep downloaded papers, vectors and reviewer worksheets local. Independent study-site and scientific review is pending.
 
 ## Local full-text search
 

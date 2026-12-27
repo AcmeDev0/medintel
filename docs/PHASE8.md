@@ -1,5 +1,7 @@
 # Phase 8 research library and validation pilot
 
+> Historical results for the first 500 papers. Current commands build the [2,500-paper collection](AFRICAN_RESEARCH.md) in a new directory. For the original setup, use the Phase 8 revision in a separate working directory.
+
 ## What a researcher can do
 
 Sign in at `/research#catalogue`. Search the full collection or choose a domain. Try *What makes early kangaroo care difficult for families in Uganda?* Inspect the section, passage number, article link and attribution. Check the original paper before citing any finding. Results are extracted text and may repeat a paper.

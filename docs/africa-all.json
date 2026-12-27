@@ -1,0 +1,113 @@
+{
+  "domains": {
+    "neonatal": "Neonatal care and phototherapy",
+    "imaging": "Medical imaging and diagnostic AI",
+    "devices": "Biomedical device development",
+    "digital": "Digital health and health informatics",
+    "maternal": "Maternal and child health"
+  },
+  "totals": {
+    "neonatal": 500,
+    "digital": 500,
+    "maternal": 500,
+    "devices": 500,
+    "imaging": 500
+  },
+  "screened": 2500,
+  "matched": 871,
+  "broad_only": 124,
+  "regions": {
+    "Northern": {
+      "digital": 18,
+      "maternal": 19,
+      "imaging": 3,
+      "devices": 2,
+      "neonatal": 13
+    },
+    "Western": {
+      "digital": 62,
+      "neonatal": 65,
+      "maternal": 93,
+      "imaging": 7,
+      "devices": 4
+    },
+    "Middle": {
+      "digital": 13,
+      "maternal": 24,
+      "devices": 3,
+      "neonatal": 12,
+      "imaging": 1
+    },
+    "Eastern": {
+      "neonatal": 234,
+      "digital": 136,
+      "maternal": 207,
+      "imaging": 7,
+      "devices": 11
+    },
+    "Southern": {
+      "digital": 52,
+      "neonatal": 17,
+      "maternal": 41,
+      "devices": 3,
+      "imaging": 1
+    }
+  },
+  "countries": {
+    "Algeria": 7,
+    "Angola": 16,
+    "Benin": 23,
+    "Botswana": 12,
+    "Burkina Faso": 29,
+    "Burundi": 25,
+    "Cabo Verde": 7,
+    "Cameroon": 21,
+    "Central African Republic": 8,
+    "Chad": 13,
+    "Comoros": 12,
+    "Côte d’Ivoire": 18,
+    "Democratic Republic of the Congo": 23,
+    "Djibouti": 10,
+    "Egypt": 25,
+    "Equatorial Guinea": 4,
+    "Eritrea": 13,
+    "Eswatini": 8,
+    "Ethiopia": 259,
+    "Gabon": 12,
+    "Gambia": 18,
+    "Ghana": 91,
+    "Guinea": 17,
+    "Guinea-Bissau": 7,
+    "Kenya": 121,
+    "Lesotho": 14,
+    "Liberia": 18,
+    "Libya": 7,
+    "Madagascar": 24,
+    "Malawi": 79,
+    "Mali": 26,
+    "Mauritania": 12,
+    "Mauritius": 7,
+    "Morocco": 11,
+    "Mozambique": 35,
+    "Namibia": 12,
+    "Niger": 15,
+    "Nigeria": 106,
+    "Republic of the Congo": 1,
+    "Rwanda": 47,
+    "Senegal": 15,
+    "Seychelles": 7,
+    "Sierra Leone": 26,
+    "Somalia": 20,
+    "South Africa": 100,
+    "South Sudan": 15,
+    "Sudan": 24,
+    "São Tomé and Príncipe": 5,
+    "Tanzania": 95,
+    "Togo": 10,
+    "Tunisia": 9,
+    "Uganda": 110,
+    "Zambia": 41,
+    "Zimbabwe": 38
+  },
+  "selected": 871
+}

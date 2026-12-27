@@ -10,6 +10,7 @@
 !corpus/
 !corpus/manifest.csv
 !corpus/phase8.jsonl
+!corpus/phase9.jsonl
 !main.py
 !requirements.txt
 **/__pycache__/

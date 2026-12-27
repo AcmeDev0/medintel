@@ -15,7 +15,7 @@ from scripts.validate_library import QUESTIONS, safe_cell
 
 def test_frozen_sample_has_five_quotas_and_no_collisions():
     rows = catalogue.manifest()
-    assert len(rows) == 500
+    assert len(rows) == 2500
     assert Counter(rows[k]["domain"] for k in QUESTIONS) == dict.fromkeys(catalogue.LABELS, 2)
     seen = set()
     for row in rows.values():
@@ -118,9 +118,20 @@ def test_sample_api_project_boundaries_and_local_map(tmp_path, monkeypatch):
     route = "/api/discovery/catalogue"
     with TestClient(app) as client:
         assert client.get(route).status_code in {401, 403}
+        assert client.post("/api/discovery/regions", json={}).status_code in {401, 403}
         client.headers.update({"X-API-Key": "test-admin-secret-key"})
         assert len(client.get(route).json()["domains"]) == 2
         assert client.post(route, json={"query": "infants", "domain": "../etc"}).status_code == 422
+        regions = "/api/discovery/regions"
+        assert client.post(regions, json={"country": "bad-country"}).status_code == 422
+        assert client.post(regions, json={}).status_code == 503
+        dataset = {"snapshot": catalogue.snapshot_id(catalogue.manifest()),
+                   "records": {k: {"countries": {"Uganda": ["abstract"]}, "africa_term": False}
+                               for k in catalogue.manifest()}}
+        (tmp_path / "regions.json").write_text(json.dumps(dataset))
+        assert client.post(regions, json={}).json()["selected"] == 2
+        assert client.post(regions, json={"methods": True}).json()["matched"] == 0
+        assert client.post(regions, json={"keywords": "phototherapy", "domain": "devices"}).json()["matched"] == 1
         hits = client.post(route, json={"query": "care", "domain": "neonatal"}).json()["hits"]
         assert hits and all(h["id"] == "PMC1" and not h["allow_ai"] for h in hits)
         project = client.post("/api/projects", json={

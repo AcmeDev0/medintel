@@ -11,8 +11,9 @@ import httpx
 from defusedxml import ElementTree
 
 from app.services import pmc
-from app.services.catalogue import ROOT, TARGET, manifest, snapshot_id
+from app.services.catalogue import ROOT, manifest, snapshot_id
 
+TARGET = 100  # Historical discovery quota. Restore always uses the current manifests.
 BASE = "https://www.ebi.ac.uk/europepmc/webservices/rest/"
 DOMAINS = {
     "neonatal": '(TITLE:"phototherapy" OR TITLE:"neonatal jaundice" OR TITLE:"kangaroo mother care" OR TITLE:"neonatal care" OR TITLE:"newborn care") AND (TITLE_ABS:neonatal OR TITLE_ABS:newborn OR TITLE_ABS:neonates)',
@@ -213,7 +214,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--discover", action="store_true", help="Sample current search results instead of restoring the frozen set.")
     if parser.parse_args().discover:
-        ROOT = ROOT / "discovery"
+        ROOT = ROOT / "phase8-discovery"
         collect()
     else:
         restore()
