@@ -6,7 +6,7 @@ services:
     region: frankfurt
     healthCheckPath: /ready
     preDeployCommand: python -m scripts.migrate_cloud
-    autoDeployTrigger: checksPass
+    autoDeployTrigger: "off"
     disk:
       name: regulatory-data
       mountPath: /app/data
@@ -27,7 +27,7 @@ services:
     plan: starter
     region: frankfurt
     dockerCommand: python -m scripts.import_worker
-    autoDeployTrigger: checksPass
+    autoDeployTrigger: "off"
     envVars:
       - fromGroup: medintel-private
       - key: QUEUE_IMPORTS

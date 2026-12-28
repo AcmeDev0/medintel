@@ -64,6 +64,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Compile Azure staging template without deployment
+        run: az bicep build --file infra/azure/smoke.bicep --stdout > /dev/null
       - name: Build application image and verify model
         run: docker build -t medintel:ci .
       - name: Check packaged research metadata and runtime isolation
@@ -76,3 +78,5 @@ jobs:
             for path in .env review_portal data/reviewer-invitations corpus/raw; do
               test ! -e "$path"
             done'
+      - name: Test production API startup in an isolated container
+        run: timeout 180 docker run --rm --network none --cpus 1 --memory 2g medintel:ci python -m scripts.staging_smoke
