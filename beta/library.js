@@ -5,11 +5,6 @@ const el=(tag,text)=>{const n=document.createElement(tag);n.textContent=text;ret
 const link=(text,p)=>{const a=el('a',text);a.href='https://europepmc.org/articles/'+p.id;a.target='_blank';a.rel='noopener noreferrer';return a};
 const endpoint=location.hostname==='medintel.dev'?'https://app.medintel.dev/':'';
 if(location.hostname.endsWith('.medintel.dev')||endpoint)$('review').href='https://review.medintel.dev/';
-for(let n=0;n<24;n++){
-  const path=document.createElementNS('http://www.w3.org/2000/svg','path');
-  path.setAttribute('d','M0 '+(95+n*3)+' Q70 '+(145-n*6)+' 145 '+(73+n*2)+' T300 '+(20+n*4));
-  path.setAttribute('fill','none');path.setAttribute('stroke','#84d2ab');path.setAttribute('opacity',.12+n*.018);path.setAttribute('stroke-width','.8');$('wave').append(path);
-}
 let papers=[],onlySaved=false,limit=10,query='',saved=new Set();
 const storage='medintel.public.reading.v1';
 try{saved=new Set(JSON.parse(localStorage.getItem(storage)||'[]'))}catch{}
@@ -35,12 +30,13 @@ function save(p,button){
   if(onlySaved)render();else{update();mark(p,button)}
 }
 function mark(p,button){
-  button.textContent=endpoint?'Open in workspace ↗':saved.has(p.id)?'✓ Saved':'+ Save';
+  button.textContent=endpoint?'Save in app ↗':saved.has(p.id)?'Saved':'Save';
   button.setAttribute('aria-pressed',saved.has(p.id));
 }
 function card(p){
   const article=el('article',''),top=el('div',''),title=el('h3',''),button=el('button','');
   mark(p,button);button.onclick=()=>save(p,button);
+  article.dataset.domain=p.domain;
   top.append(el('b',fields[p.domain]),el('span',p.year),button);
   title.append(link(p.title+' ↗',p));
   article.append(top,title,el('p',[p.journal,p.id,p.doi].filter(Boolean).join(' · ')));

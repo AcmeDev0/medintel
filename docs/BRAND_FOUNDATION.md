@@ -22,9 +22,13 @@ These are a navigation direction, not three separate deployed products. Pharmace
 
 Speak clearly, precisely and calmly. Use “source reviewed”, “excerpt matched” and “expert review pending” where those are the actual states. Avoid “guaranteed compliance”, “clinically validated AI”, “all regulations covered” and unsupported time-saving claims.
 
-Use deep navy `#102A43` for text, teal `#087F8C` for emphasis, warm white `#F7FAFC` for surfaces and amber `#B45309` for pending states. Always pair status colours with text. Use a system sans-serif typeface for readable local rendering.
+## Library and workspace identity
 
-The initial SVG mark is two document forms connected by an evidence link. It expresses traceability without suggesting an approval seal, medical authority or certification. Keep the name readable beside it. The asset is a working design, not trademark clearance.
+The [MedIntel mark](../beta/mark.svg) combines an open book, the letter M and a green health cross. Keep it beside the MedIntel name except at favicon size. It identifies the product and carries no certification or expert approval. Trademark clearance remains pending.
+
+Use deep green ink `#102F29` on paper `#FCFCF8`. Reserve emerald `#056149` for actions, mint `#E2F2E6` for the library introduction and amber `#C58932` for focus outlines. Always pair status colours with text.
+
+Use Newsreader for large headlines and paper titles, with italics for a single emphasis. Use DM Sans for search, controls, metadata and reading text. The [font files and licences](../beta/fonts/) ship with the public build. The [ginkgo plate](../beta/plate.js) is decorative. Keep its linework clear of the search controls and omit its caption on narrow screens.
 
 ## Suggested introduction
 

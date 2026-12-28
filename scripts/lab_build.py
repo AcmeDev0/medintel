@@ -1,5 +1,6 @@
 """Stage only the public files for manual Vercel deployment."""
 
+import base64
 import json
 import os
 import re
@@ -7,6 +8,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 FILES = (
+    "mark.svg",
+    "plate.js",
+    "fonts.css",
     "library.html",
     "library.js",
     "library.css",
@@ -17,6 +21,25 @@ FILES = (
     "lab-core.mjs",
     "lab-worker.js",
 )
+
+
+def fonts():
+    root = ROOT / "beta" / "fonts"
+    css = []
+    for family, slug, styles in [
+        ("DM Sans", "dm-sans", ("normal",)),
+        ("Newsreader", "newsreader", ("normal", "italic")),
+    ]:
+        license_text = (root / f"{slug}-LICENSE.txt").read_text(encoding="utf8")
+        css.append("/*" + license_text.replace("*/", "* /") + "*/")
+        for style in styles:
+            data = (root / f"{slug}-latin-wght-{style}.woff2").read_bytes()
+            src = base64.b64encode(data).decode()
+            css.append(
+                f"@font-face{{font-family:'{family}';font-style:{style};"
+                f"font-weight:200 800;font-display:swap;src:url(data:font/woff2;base64,{src}) format('woff2')}}"
+            )
+    return "\n".join(css)
 
 
 def main():
@@ -31,7 +54,7 @@ def main():
     if any(p.name not in FILES or p.is_symlink() or not p.is_file() for p in target.iterdir()):
         raise ValueError("Unexpected file in deployment folder")
     for name in FILES:
-        text = (ROOT / "beta" / name).read_text(encoding="utf8")
+        text = fonts() if name == "fonts.css" else (ROOT / "beta" / name).read_text(encoding="utf8")
         if name == "lab.js":
             text = text.replace("SUPABASE_URL", url).replace("PUBLISHABLE_KEY", public)
         if name == "vercel.json":
