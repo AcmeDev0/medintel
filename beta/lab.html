@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex"><title>MedIntel · Research workspace</title>
+<link rel="stylesheet" href="/library.css"><link rel="stylesheet" href="/lab.css">
+<script type="module" src="/lab.js"></script></head>
+<body><header><div><a class="brand" href="/">MedIntel</a><small>RESEARCH LAB</small>
+<nav><a href="/">Library</a><a href="https://review.medintel.dev/">Expert review ↗</a><button id="out" hidden>Sign out</button></nav></div></header>
+<main>
+<div role="status" aria-live="polite" id="notice"></div>
+<section id="gate">
+<div class="intro"><p class="tag">INVITATION BETA</p><h1>Your research workspace</h1>
+<p>Search full-text passages, follow the citations and turn potential gaps into a proposal for expert review.</p>
+<p>Use a researcher invitation issued by MedIntel. Expert reviewer codes work only on the review portal.</p>
+<p>Do not enter patient details, identifiers or confidential study data. Questions, source selections, responses and drafts are stored in your cloud project. Sign out on shared devices.</p></div>
+<form id="auth" class="panel">
+<h2 id="authTitle">Researcher sign-in</h2>
+<label><span id="loginLabel">Researcher ID</span><input id="user" autocomplete="username" maxlength="64" required></label>
+<label>Password<input type="password" autocomplete="current-password" id="password" minlength="14" maxlength="70" required></label>
+<p id="hint">Your session lasts until sign-out, expiry or reload. Keep your researcher ID and password safe.</p>
+<button class="primary" id="login">Sign in</button>
+<button type="button" id="switch">Activate an invitation</button>
+</form></section>
+<section id="lab" hidden>
+<div class="toolbar"><label>Project<select id="projects" aria-label="Project"></select></label><button id="new">+ New project</button><button id="rename">Rename</button><button id="download">Export project</button><button id="reload">Reload</button><button id="remove">Delete</button></div>
+<p id="account"></p>
+<form id="creation" class="panel" hidden><label>Project name<input id="name" maxlength="120" required></label><button class="primary">Save project</button> <button id="cancel" type="button">Cancel</button></form>
+<div id="desk" hidden>
+<div class="tabs"><button data-tab="chat" aria-pressed="true">Ask the literature</button><button data-tab="sources">Sources</button><button data-tab="map">Research gaps</button><button data-tab="plan">Proposal</button></div>
+<section id="chat">
+<div class="panel">
+<form id="ask">
+<label>Research question<textarea required id="question" minlength="3" maxlength="450" placeholder="What limitations do the studies report about neonatal phototherapy in Nigeria?"></textarea></label>
+<div class="toolbar"><label>Search scope<select id="scope"><option value="all">Full index</option><option value="project">Project sources</option></select></label>
+<label>Retrieval<select id="engine"><option value="seed">Keyword + vector</option><option value="model">MiniLM + keyword</option></select></label>
+<button class="primary">Ask</button></div>
+<label class="check"><input type="checkbox" id="follow" checked> Use the previous question for context</label>
+<label class="check"><input type="checkbox" id="generate"> Add an on-device AI interpretation (experimental)</label>
+<details><summary>Privacy, models and limitations</summary>
+<p>Default search uses matching articles to build a query vector from MiniLM passage embeddings. The optional MiniLM model downloads to this browser for direct semantic search. Optional Qwen generation may download hundreds of MB and take several minutes. Models run locally. The browser contacts Hugging Face and jsDelivr for model files and software. No external text-generation service receives passages.</p>
+<p>AI interpretations can be wrong even when cited. Check each quote and the original paper before using an answer. Matches can include citations or background mentions. Drafts are not clinical guidance or expert validation.</p></details>
+</form></div><div id="history"></div></section>
+<section id="sources" hidden>
+<div class="panel"><h2>Project sources</h2><p>Save sources from answers or import up to 100 papers from the reading list in this browser. Project sources sync across devices.</p>
+<button id="import">Import reading list</button> · <a href="/" target="_blank" rel="noopener">Browse library ↗</a></div><div id="papers"></div></section>
+<section id="map" hidden>
+<form id="gap" class="panel"><h2>Map a potential research gap</h2><p>Compare coverage across the indexed collection using specific topic and setting terms. Check matching passages before drafting.</p>
+<div class="toolbar"><label>Topic<input id="topic" placeholder="phototherapy" required maxlength="80"></label><label>Setting or population<input id="setting" placeholder="Nigeria" required maxlength="80"></label><button class="primary">Map coverage</button></div></form>
+<div id="coverage"></div></section>
+<section id="plan" hidden>
+<div class="panel"><h2>Proposal for expert review</h2><p>Start with a gap map and relevant source passages. A draft does not certify a gap or replace a methods or ethics review.</p>
+<label>Study design<select id="design"><option>Scoping review</option><option>Cohort study</option><option>Cross-sectional study</option><option>Qualitative study</option></select></label>
+<button id="draft" class="primary">Generate draft</button>
+<label>Editable proposal<textarea id="proposal" rows="22" maxlength="30000"></textarea></label>
+<button id="saveDraft">Save changes</button> · <button id="exportDraft">Download Markdown</button></div></section>
+</div></section>
+<footer>MedIntel research beta · Evidence discovery only · No patient information</footer></main></body></html>

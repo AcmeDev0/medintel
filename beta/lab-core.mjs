@@ -1,0 +1,101 @@
+const stop = new Set('the a an and or as it in on of to by for is are can how do does has have had did they about these those this that was were be studies study paper papers compare what which when where from with their its there any research evidence tell me more'.split(' '));
+export function terms(...parts) {
+  return [...new Set(parts.join(' ').toLowerCase().match(/[a-z0-9]+/g))]
+    .filter(w => w.length >= 2 && w.length <= 48 && !stop.has(w)).slice(0,12);
+}
+
+export function relevant(rows, words) {
+  const seen = new Set();
+  return rows.filter(row => {
+    const text = (row.title+' '+row.body).toLowerCase();
+    if (!words.some(w=>text.includes(w)) || seen.has(row.paper)) return false;
+    seen.add(row.paper);
+    return true;
+  }).slice(0,6);
+}
+
+export function excerpt(hit, words) {
+  const pieces = hit.body.split(/(?<=[.!?])\s+/).filter(x=>x.length>=32);
+  const score = x => words.filter(w=>x.toLowerCase().includes(w)).length;
+  return (pieces.sort((a,b)=>score(b)-score(a))[0] || hit.body).trim();
+}
+
+export function answer(rows, words) {
+  if (!rows.length) return 'No supporting passages matched. Try more specific terms or expand your search scope.';
+  const quotes = rows.map((r,i)=>'“'+excerpt(r,words)+'” ['+(i+1)+']');
+  const limits = rows.flatMap((r,i)=>/\blimitation(s)?\b|small sample|underpowered/i.test(r.body)?['['+(i+1)+']']:[]);
+  return ['Extracted evidence from '+rows.length+' distinct article(s)',...quotes,
+    limits.length?'Check possible limitations in '+limits.join(', '):'Check the methods and limitations in the original articles.'].join('\n\n');
+}
+
+export function validSynthesis(str, rows) {
+  const lines = str.trim().split('\n').filter(x=>x.trim());
+  if (!lines.length || lines.some(line=>{
+    const match = /^(.{15,500}?)\s*\[(\d+)\]\s*$/.exec(line.trim());
+    if (!match) return true;
+    const source = rows[Number(match[2])-1];
+    if(!source || /[\[\]]/.test(match[1]))return true;
+    const statement=match[1].trim();
+    const numbers=statement.match(/\d+(?:[.,]\d+)?%?/g)||[];
+    const evidence=new Set(source.body.match(/\d+(?:[.,]\d+)?%?/g));
+    if(numbers.some(number=>!evidence.has(number)))return true;
+    if(source.body.includes(statement))return false;
+    const shared=terms(statement).filter(w=>w.length>=4);
+    const tokens=new Set(source.body.toLowerCase().match(/[a-z0-9]+/g));
+    return shared.length<3 || shared.filter(w=>tokens.has(w)).length<Math.ceil(shared.length*.75);
+  })) return '';
+  return lines.join('\n');
+}
+
+export function coverage(papers, topic, setting) {
+  const t=terms(topic), s=terms(setting);
+  if (!t.length || !s.length) throw Error('Use specific topic and setting terms.');
+  const result={topic,setting,total:papers.length,topicCount:0,settingCount:0,ids:[],topics:[]};
+  for(const p of papers){
+    const index = new Set((p.title+' '+p.terms).toLowerCase().match(/[a-z0-9]+/g));
+    const a=t.every(w=>index.has(w)), b=s.every(w=>index.has(w));
+    if(a){result.topicCount++;result.topics.push(p.id)}
+    if(b)result.settingCount++;
+    if(a&&b)result.ids.push(p.id);
+  }
+  result.priority = !result.topicCount?'Expand topic search before prioritising':
+    !result.settingCount?'Verify setting vocabulary and regional coverage first':
+    result.ids.length<3?'Prioritise checking sparse coverage in other libraries':
+    'Compare designs, populations and reported outcomes before proposing new work';
+  return result;
+}
+
+export const url = id=>'https://pmc.ncbi.nlm.nih.gov/articles/'+encodeURIComponent(id)+'/';
+const methods = {
+  'Scoping review':'Define population, concept and context. Register eligibility criteria and search strings. Search PubMed, Europe PMC and regional indexes, deduplicate and use two independent screeners with adjudication. Chart designs, outcomes and settings. Report exclusions, a flow diagram and a descriptive evidence map.',
+  'Cohort study':'Specify eligibility, index date, exposure, comparator and follow-up window. Estimate sample size from local event rates, precision and expected attrition. Specify confounders before modelling. Estimate adjusted associations with confidence intervals and assess loss to follow-up.',
+  'Cross-sectional study':'Define the sampling frame, measurement window and outcome. Estimate sample size from expected prevalence, target precision, design effect and nonresponse. Pilot measures, use probability sampling and report weighted estimates with confidence intervals. Avoid causal interpretation.',
+  'Qualitative study':'Identify stakeholder groups and recruit purposively across sites. Justify sample adequacy by information power. Pilot a semi-structured interview guide, transcribe with consent and de-identify transcripts. Use reflexive thematic analysis and document discrepant cases.'
+};
+export function screened(map) {
+  return map.hits.filter(h=>map.screening?.[h.paper]!=='background');
+}
+export function draft(map,design) {
+  if(!map?.hits?.length || !Object.hasOwn(methods,design)) throw Error('Map a topic with supporting passages first.');
+  const {topic,setting,topicCount,total,ids,priority}=map;
+  const hits=screened(map);
+  if(!hits.length)throw Error('All passages were excluded. Review the gap map before drafting.');
+  const checked=hits.filter(h=>map.screening?.[h.paper]==='direct').length;
+  return [
+    '# '+topic+' in '+setting+' — '+design,
+    'Working draft for independent review. The proposed gap is unvalidated.',
+    '## Rationale and preliminary evidence',
+    'Of '+total+' indexed articles, '+topicCount+' matched the topic and '+ids.length+' also matched the setting in titles or keywords. Mentions do not establish study location or a global evidence gap. '+priority+'.',
+    'The researcher marked '+checked+' of '+hits.length+' cited articles as directly relevant to the setting. Treat unconfirmed sources as background until verified. This screening has not undergone expert adjudication.',
+    ...hits.map((h,i)=>'> '+excerpt(h,terms(topic,setting)).replace(/\s+/g,' ')+' ['+(i+1)+']'),
+    '## Question and objectives',
+    'What evidence on '+topic+' applies to '+setting+'? Characterise the target population, document how outcomes are measured and identify barriers to interpreting or transferring findings. Confirm the primary question and outcome with local stakeholders.',
+    '## Proposed methods',
+    methods[design],
+    'Specify sites, dates, eligibility, quality checks, missing data handling and sensitivity analyses with a methods reviewer before registration.',
+    '## Ethics, resources and milestones',
+    'Obtain an ethics determination, permissions and consent where applicable. Restrict data access and define retention. Budget staff time, database access, local engagement and dissemination using local quotations. Complete protocol review before data collection, then analysis, independent verification and reporting.',
+    '## Sources to verify',
+    ...hits.map((h,i)=>'['+(i+1)+'] '+h.title+' ('+h.year+'). '+(map.screening?.[h.paper]==='direct'?'Researcher marked direct. ':'Unconfirmed setting. ')+h.section+', passage '+h.ordinal+'. '+url(h.paper)+' '+h.rights)
+  ].join('\n\n');
+}

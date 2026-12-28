@@ -8,6 +8,10 @@ The first pilot targets **health-AI startups and research labs**. See the [proje
 
 **From sources to evidence.** The broader library now includes health AI, device software, computational modelling, clinical research and pharmaceutical research methods. This extends source coverage while preserving the Nigerian evidence-readiness pilot. Start studying the implementation with the [architecture and code guide](docs/ARCHITECTURE_AND_CODE_GUIDE.md), including system diagrams, then the [working brand foundation](docs/BRAND_FOUNDATION.md).
 
+## Phase 10H · Cloud research workspace
+
+[Open the invite-only workspace](https://app.medintel.dev/workspace) to manage projects, search persistent vectors, ask follow-ups, compare topic and setting coverage and prepare citation-linked drafts. Read the [operating guide](docs/phase10h.md) for access, privacy, deployment and research limitations. Expert pilot accounts remain separate.
+
 ## Phase 10 · Expert evaluation
 
 Open [the local evaluation dashboard](http://127.0.0.1:8000/research#pilot) for the Nigeria neonatal phototherapy pilot. The [review guide](docs/PILOT_REVIEW.md) covers packet generation, reviewer setup, study location and citation checks, and paired keyword and hybrid evaluation. The [100 questions](corpus/pilot-questions.txt) are draft prompts for expert review. Scientific validation is pending.

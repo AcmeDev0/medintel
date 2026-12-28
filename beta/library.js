@@ -18,7 +18,7 @@ $('about').onclick=()=>show('How to use this library',...[
   'This public beta covers 500 sources in each of five fields. Search titles, journal names, identifiers and selected keywords extracted from 116,508 full-text passages. Open a title to read the original article.',
   'All words must match. Title matches rank first. A word can appear in background material or references. Results do not establish a study location, clinical benefit or research gap. A missing result does not mean no research exists.',
   'The Africa filter reflects the search used to collect a paper. Expert review of the Nigerian phototherapy pilot is separate and ongoing.',
-  'Search runs in your browser. Saved IDs stay on this device and site until removed or site data is cleared. Anyone using this browser profile may see the list. No account is needed. Do not enter patient information.',
+  'Search runs in your browser. Saved IDs stay on this device and site until removed or site data is cleared. Anyone using this browser profile may see the list. No account is needed for this library. Invited researchers can import saved IDs from app.medintel.dev in their cloud workspace. Do not enter patient information.',
   'Select two to five saved papers to compare bibliographic details. Export your list as RIS for Zotero. Check author information and citation details against the originals.'
 ].map(t=>el('p',t)));
 function update(){

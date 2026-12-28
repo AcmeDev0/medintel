@@ -50,6 +50,10 @@ jobs:
         run: |
           for file in static/js/*.js review_portal/review.js; do node --check "$file"; done
           node --check beta/library.js
+          node --input-type=module --check < beta/lab.js
+          node --input-type=module --check < beta/lab-worker.js
+          node beta/lab.test.mjs
+          node beta/lab-flow.test.mjs
           node beta/test.mjs
           BACKEND_ORIGIN=https://example.org python scripts/build_web.py
       - name: Enable pgvector in disposable database
