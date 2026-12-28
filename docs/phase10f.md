@@ -15,39 +15,37 @@ python3 azure_student.py "$sid" --apply
 
 The script checks [Azure subscription policies](https://learn.microsoft.com/en-us/rest/api/resources/subscriptions/get?view=rest-resources-2022-12-01) and requires an enabled student quota with spending limit on. An unfamiliar quota ID stops setup for manual inspection. It creates only rg-medintel-staging in Germany West Central (Frankfurt) and checks existing tags on repeat runs. It never changes the default subscription. Check permitted regions before applying. An empty group can be left unused.
 
-## Disposable deployment test
+The staging group's location is for its metadata. Both test resources run in Spain Central. Azure rejected environment creation in Germany West Central during preflight even though the regional usage report showed a free slot. Check the subscription policy and run what-if before changing regions. The environment omits the optional log destination because Azure rejected the literal value none. No Log Analytics workspace is provisioned.
 
-Run `python -m scripts.staging_smoke` from the repository root as a standalone process. CI also runs this inside the image without external networking, with one CPU and 2 GiB of memory. It launches Uvicorn on loopback, checks health, readiness, the home page, framing protection, production schema visibility, project authentication and allowed origins, then exits. It uses a fresh SQLite workspace and a random in-memory key. PostgreSQL and vector integration run separately in CI.
+## Verified Express deployment on 28 December 2026
 
-The [Azure job](../infra/azure/smoke.bicep) has no public endpoint, schedule, cloud credentials or persistent volumes. The manual job runs one replica with a 180-second timeout and no retries. CI compiles the template without signing into Azure. Render automatic deployments are disabled in the blueprint. Do not provision the blueprint.
+Azure created an Express environment. The initial job deployment failed because this tier does not support jobs. Use the [HTTP test template](../infra/azure/smoke.bicep). The older --verify command in azure_student.py applies only to job executions on compatible tiers.
 
-For a live test, first confirm the spending limit, remaining student credit, regional availability and unused [Consumption grant](https://azure.microsoft.com/en-us/pricing/details/container-apps/). Usage over the grant is billable. Require an empty dedicated staging group on the first deployment and inspect any existing job or environment before reusing it. Check Microsoft.App registration. Publish only the reviewed, CI-tested image to a public GHCR package after approving publication. CI does not publish it. Record the registry digest and commit. In Bash from the repository root with Azure CLI and the containerapp extension installed, preview with the subscription ID from initial setup.
+Deployment medintel-express-f2b603e succeeded in Spain Central. It used template revision f2b603e and the pinned public application source at 52308f4. The container verified the archive checksum, then passed production startup, health, readiness, UI, project authentication, CORS and shutdown checks. The startup probe received HTTP 200 on 28 December at 06:59:42 UTC. Azure returned no latestReadyRevisionName, so verify the application log and probe response before counting a run as passed.
 
-```bash
-python3 scripts/azure_student.py "$sid" --apply &&
-read -rp "Tested GHCR digest (64 hex characters) " digest &&
-[[ "$digest" =~ ^[a-f0-9]{64}$ ]] &&
-az deployment group what-if --subscription "$sid" -g rg-medintel-staging \
-  --template-file infra/azure/smoke.bicep --parameters digest="$digest"
-```
+The app runs one CPU and 2 GiB per replica with zero to one replicas. Only the static success message is served over internal ingress after the loopback API exits. The test starts on a cold boot. It requires outbound access to GitHub and PyPI and uses disposable SQLite. It does not test model retrieval, public DNS, persistent cloud data or the live review system. CI separately builds and tests the Docker image without external networking and tests PostgreSQL with pgvector.
 
-Proceed only for the two expected staging resources. Stop on unexpected changes or costs.
+## Repeating the check
+
+Review student credit, spending limit, [Consumption allowance](https://azure.microsoft.com/en-us/pricing/details/container-apps/) and regional quotas first. In Bash from the checkout use the subscription ID from the initial setup. Update the source commit, checksum and success message together to test a new revision. An unchanged deployment may reuse an existing instance.
 
 ```bash
+g=rg-medintel-staging
+app=medintel-source-smoke
+template=infra/azure/smoke.bicep
 python3 scripts/azure_student.py "$sid" --apply &&
-az deployment group create --subscription "$sid" -g rg-medintel-staging \
-  --template-file infra/azure/smoke.bicep --parameters digest="$digest" &&
-execution=$(az containerapp job start --subscription "$sid" -g rg-medintel-staging -n medintel-smoke --query name -o tsv) &&
-python3 scripts/azure_student.py "$sid" --verify "$execution" "$digest"
+az deployment group what-if --subscription "$sid" -g "$g" -f "$template"
 ```
 
-The verifier checks the returned execution name, success status, image digest and command. It polls for five minutes and never starts another job. On timeout or CLI failure, inspect the existing run and retry only the verification command. Record the result, duration and actual usage. A successful deployment alone does not prove the job ran. This synthetic test does not validate data durability, expert decisions, model quality or public routing.
+Proceed only for expected changes to medintel-smoke-env and medintel-source-smoke. The first deployment requires the Microsoft.App provider. Do not add public ingress, credentials, paid profiles or a log workspace.
 
-## Source deployment without a registry account
+```bash
+az deployment group create --subscription "$sid" -g "$g" -f "$template" --query properties.provisioningState
+az containerapp show --subscription "$sid" -g "$g" -n "$app" --query 'properties.[configuration.ingress.external,template.scale.minReplicas,template.scale.maxReplicas]'
+az containerapp logs show --subscription "$sid" -g "$g" -n "$app" --tail 100 --format text
+```
 
-Omitting the digest creates a separate manual medintel-source-smoke job in the same environment. It uses a pinned Linux Python image, verifies the SHA-256 checksum of public revision 52308f4 before extraction and installs dependencies from PyPI. The test uses loopback and disposable data. It has outbound network access during setup and a 420-second timeout. No model or production data is installed. Update the source commit and checksum together when testing another revision.
-
-Use the same subscription and resource group checks as above. Omit the digest parameter from both deployment commands. Start medintel-source-smoke and check the exact returned name with az containerapp job execution show. The image verifier above applies only to the published image job. Treat this test and the CI Docker test as separate results.
+Check for false, 0 and 1 in that order. Capture fresh checksum, test result and HTTP probe lines while a replica is active. If logs are unavailable after scale-down, do not treat the deployment status alone as a passing test. To roll back a failed change, preview and redeploy the last verified template. Check actual credit usage after billing data settles.
 
 ## Before deploying the API
 
