@@ -38,6 +38,10 @@
       "destination": "https://medintel-beta-api.yellowbeach-606acec1.spaincentral.azurecontainerapps.io/"
     },
     {
+      "source": "/",
+      "destination": "/library.html"
+    },
+    {
       "source": "/health",
       "destination": "https://medintel-beta-api.yellowbeach-606acec1.spaincentral.azurecontainerapps.io/health"
     },

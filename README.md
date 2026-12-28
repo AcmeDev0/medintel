@@ -162,7 +162,7 @@ pytest -v
 
 ## Pilot and staging
 
-The [public research beta](https://medintel-ebon.vercel.app/) supports discovery and comparison across 2,500 papers. Read the [deployment and data boundaries](docs/phase10g.md) before operating the beta.
+The [public research beta](https://medintel.dev/) supports discovery and comparison across 2,500 papers. Read the [deployment and data boundaries](docs/phase10g.md) before operating the beta.
 
 See the [closed expert review](review_portal/README.md) and [Azure student staging guide](docs/phase10f.md).
 
