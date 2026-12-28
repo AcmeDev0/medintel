@@ -49,6 +49,7 @@ jobs:
       - name: Check JavaScript and build Vercel output
         run: |
           for file in static/js/*.js review_portal/review.js; do node --check "$file"; done
+          node --check beta/library.js
           node beta/test.mjs
           BACKEND_ORIGIN=https://example.org python scripts/build_web.py
       - name: Enable pgvector in disposable database
@@ -66,7 +67,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Compile Azure staging template without deployment
-        run: az bicep build --file infra/azure/smoke.bicep --stdout > /dev/null
+        run: |
+          az bicep build --file infra/azure/smoke.bicep --stdout > /dev/null
+          az bicep build --file infra/azure/beta.bicep --stdout > /dev/null
       - name: Build application image and verify model
         run: docker build -t medintel:ci .
       - name: Check packaged research metadata and runtime isolation

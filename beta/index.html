@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MedIntel · Health research library</title><meta name="description" content="Explore 2,500 health research papers, compare sources and export a reading list."><link rel="stylesheet" href="/library.css"><script src="/library.js" defer></script></head>
+<body><header><div><a href="/" class="brand"><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect fill="#106050" width="34" height="34" rx="10"/><path d="M6 24V10l11 10 11-10v14M17 6v8m-4-4h8" stroke="#fff" stroke-width="2.6" stroke-linejoin="round" fill="none"/></svg>MedIntel</a><small>PUBLIC BETA</small>
+<nav><button id="about">About the library</button><a href="https://medintel-review.vercel.app/" id="review">Expert review ↗</a></nav></div></header>
+<main>
+<section class="hero"><div><p class="tag">HEALTH RESEARCH &nbsp; / &nbsp; EVIDENCE LIBRARY</p>
+<h1>Explore the evidence.</h1><p>Search 2,500 open-access papers across five health research fields.</p></div>
+<svg aria-hidden="true" viewBox="0 0 290 140" id="wave"></svg>
+<form id="search"><label for="q" hidden>Search titles, journals, identifiers and keywords</label><input id="q" type="search" placeholder="Search topics, journals, DOI or PMID" maxlength="140" autocomplete="off"><button class="primary">Search</button></form>
+<div class="examples">Try <button>Nigeria phototherapy</button><button>Maternal health</button><button>Chest X-ray</button></div></section>
+<div class="tabs"><button id="all" aria-pressed="true">All papers</button><button id="saved" aria-pressed="false">Reading list (0)</button><span></span><button id="compare" disabled>Compare</button><button id="export" disabled>Export RIS ↓</button></div>
+<div class="layout"><aside><h2>Filters <button id="reset">Reset</button></h2>
+<label>Research field<select id="field"><option value="">All fields</option></select></label>
+<label>Published since<select id="year"><option value="">Any year</option></select></label>
+<label class="check"><input id="region" type="checkbox"> Africa-focused search set</label><p>Retrieved by a regional query. Verify the study location in the paper.</p>
+<hr><p>Your reading list stays in this browser. Export it before clearing your site data.</p></aside>
+<section><div class="bar"><strong id="count" role="status">Loading papers…</strong><select aria-label="Sort results" id="sort"><option>Relevance</option><option>Newest</option><option>Oldest</option></select></div>
+<div id="results"></div><button hidden id="more">Show more papers</button></section></div>
+<footer>Research use only. Verify findings in the original publications. Do not enter patient information. <a href="https://github.com/AcmeDev0/medintel">GitHub ↗</a></footer>
+</main><dialog id="info"><form method="dialog"><button>Close ✕</button></form><div id="details"></div></dialog></body></html>

@@ -1,0 +1,18 @@
+# Phase 10G · Public research beta
+
+The [public workspace](https://medintel-ebon.vercel.app/) runs on Vercel. The [Azure health endpoint](https://medintel-beta-api.yellowbeach-606acec1.spaincentral.azurecontainerapps.io/health) reports catalogue availability. The [review portal](https://medintel-review.vercel.app/) stays on its separate project and uses its existing invitation workflow. Render stays off.
+
+## Scope
+
+This release is for noncommercial research and teaching. Anyone can search the five 500-paper collections, follow citations to Europe PMC, save source IDs, compare two to five papers and export RIS. Reading lists are stored in the current browser profile on the current origin. Export them before changing hostnames or clearing browser data. There is no account or cross-device sync in this release. No patient data, account credentials, private research files or reviewer codes belong in a search.
+
+The browser downloads the public catalogue and searches it locally. Direct API requests may be logged by the hosting providers. Only public bibliographic metadata, licence URLs and selected search terms are published. The regional filter identifies the retrieval query, not a confirmed study location. Search results and keyword overlap do not constitute clinical advice, evidence grades or validated gaps. The authenticated full workbench, uploads, model-backed retrieval and private project operations are excluded from public routing.
+
+## Deployment
+
+- Run `python -m scripts.beta_index` only on a machine with the verified 2,500-paper catalogue. The generator checks the manifest against the stored source digests and extracts frequent distinctive terms and selected pilot terms. Inspect the diff. Run `node beta/test.mjs` and `node --check beta/library.js`.
+- The Azure template pins Node and the four public files from f92e0ef by digest. Update revision and hashes together from Git blobs when releasing changes. Cold starts depend on GitHub being reachable. No package installation or database credentials are required.
+- With the student spending limit on, use the existing Express environment in Spain Central. Preview `az deployment group what-if -g rg-medintel-staging -f infra/azure/beta.bicep`. Expect only medintel-beta-api to change. Deploy with `az deployment group create -g rg-medintel-staging -f infra/azure/beta.bicep` and check the output origin. Test /health, /catalogue and /search?q=nigeria+phototherapy. Check that /api/projects returns 404. The app permits zero to one replica with 0.25 CPU and 0.5 GiB. This limits concurrency, not total spend. Monitor Azure Education credits, request volume and Vercel quotas during the pilot. Stop the app if consumption exceeds the student allowance.
+- Publish only beta/index.html, beta/library.css, beta/library.js and beta/vercel.json at the root of the medintel Vercel project. Confirm the configured origin matches Azure. No production secrets or repository build environment are needed. Do not deploy the entire checkout. CI does not auto-publish.
+- The apex, app and api hosts belong to medintel. The review host belongs to medintel-review. Use Vercel's current recommended A and CNAME targets at Name.com. Preserve unrelated DNS records. Verify HTTPS and authentication on the reviewer hostname before sharing it. Existing review invitations continue to use the original hostname.
+- Roll back the UI by promoting the prior known-good Vercel deployment. Redeploy a known-good pinned Azure template for the API. If necessary, disable public ingress until checks pass. Never substitute the staging smoke service or expose the private workbench.
