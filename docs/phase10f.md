@@ -13,7 +13,7 @@ python3 azure_student.py "$sid"
 python3 azure_student.py "$sid" --apply
 ```
 
-The script checks [Azure subscription policies](https://learn.microsoft.com/en-us/rest/api/resources/subscriptions/get?view=rest-resources-2022-12-01) and requires an enabled student quota with spending limit on. An unfamiliar quota ID stops setup for manual inspection. It creates only rg-medintel-staging in North Europe (Ireland) and checks existing tags on repeat runs. It never changes the default subscription. Check permitted regions before applying. An empty group can be left unused.
+The script checks [Azure subscription policies](https://learn.microsoft.com/en-us/rest/api/resources/subscriptions/get?view=rest-resources-2022-12-01) and requires an enabled student quota with spending limit on. An unfamiliar quota ID stops setup for manual inspection. It creates only rg-medintel-staging in Germany West Central (Frankfurt) and checks existing tags on repeat runs. It never changes the default subscription. Check permitted regions before applying. An empty group can be left unused.
 
 ## Disposable deployment test
 
@@ -43,6 +43,12 @@ python3 scripts/azure_student.py "$sid" --verify "$execution" "$digest"
 
 The verifier checks the returned execution name, success status, image digest and command. It polls for five minutes and never starts another job. On timeout or CLI failure, inspect the existing run and retry only the verification command. Record the result, duration and actual usage. A successful deployment alone does not prove the job ran. This synthetic test does not validate data durability, expert decisions, model quality or public routing.
 
+## Source deployment without a registry account
+
+Omitting the digest creates a separate manual medintel-source-smoke job in the same environment. It uses a pinned Linux Python image, verifies the SHA-256 checksum of public revision 52308f4 before extraction and installs dependencies from PyPI. The test uses loopback and disposable data. It has outbound network access during setup and a 420-second timeout. No model or production data is installed. Update the source commit and checksum together when testing another revision.
+
+Use the same subscription and resource group checks as above. Omit the digest parameter from both deployment commands. Start medintel-source-smoke and check the exact returned name with az containerapp job execution show. The image verifier above applies only to the published image job. Treat this test and the CI Docker test as separate results.
+
 ## Before deploying the API
 
 - Confirm the offer permits the intended use. Restrict the student environment to research and testing. Check regional quotas, credit expiry, forecast charges and budget alerts before starting compute. Review fresh costs before any paid upgrade.
@@ -50,6 +56,6 @@ The verifier checks the returned execution name, success status, image digest an
 - The image includes public research metadata and the retrieval model. Full texts, local vector stores and user files need a separate persistent storage plan. Check permissions, re-indexing, restore and restart behavior with disposable data.
 - Verify /health and /ready, project isolation, access controls, rate limits and retrieval latency before any public rollout. Review the expert decisions and resolve disagreements separately. Keep the previous image digest for rollback.
 
-## Domain shortlist
+## Domain registration
 
-Vercel registrar lookup on 28 December 2026 reported medintel.dev, medintelresearch.me and medintelafrica.tech available. The exact medintel.me, medintel.tech and medintel.app were unavailable. Availability can change. Check the [student pack](https://education.github.com/pack) partner checkout for eligibility, zero initial cost, renewal pricing and auto-renewal before registration. Keep the existing reviewer URL stable.
+The student registration for medintel.dev expires on 28 December 2027. Automatic renewal is off. Review the renewal price and renew manually before expiration if the domain is still needed. Registration does not route traffic. Keep the review pilot URL stable during staging.

@@ -9,7 +9,7 @@ import time
 from uuid import UUID
 
 GROUP = "rg-medintel-staging"
-REGION = "northeurope"
+REGION = "germanywestcentral"
 
 
 def azure(*args):
