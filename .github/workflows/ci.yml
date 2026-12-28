@@ -45,10 +45,10 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt -r requirements-dev.txt
       - name: Lint with ruff
-        run: ruff check app tests scripts main.py
+        run: ruff check app tests scripts review_portal main.py
       - name: Check JavaScript and build Vercel output
         run: |
-          for file in static/js/*.js; do node --check "$file"; done
+          for file in static/js/*.js review_portal/review.js; do node --check "$file"; done
           BACKEND_ORIGIN=https://example.org python scripts/build_web.py
       - name: Enable pgvector in disposable database
         env:
@@ -66,3 +66,13 @@ jobs:
       - uses: actions/checkout@v4
       - name: Build application image and verify model
         run: docker build -t medintel:ci .
+      - name: Check packaged research metadata and runtime isolation
+        run: |
+          docker run --rm --network none medintel:ci sh -ec '
+            test "$(id -u)" != 0
+            for path in corpus/manifest.csv corpus/phase8.jsonl corpus/phase9.jsonl corpus/pilot-questions.txt docs/phase9-results.json; do
+              test -s "$path"
+            done
+            for path in .env review_portal data/reviewer-invitations corpus/raw; do
+              test ! -e "$path"
+            done'

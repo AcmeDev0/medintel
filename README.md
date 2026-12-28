@@ -160,6 +160,10 @@ pytest -v
 - Never commit `.env` or real API keys. Pre-commit and CI run `gitleaks`.
 - Never upload or enter real patient data.
 
+## Pilot and staging
+
+See the [closed expert review](review_portal/README.md) and [Azure student staging guide](docs/phase10f.md).
+
 ## Tech Stack
 - **Backend**: Python + FastAPI
 - **AI / Retrieval**: Google Gemini API + LangChain + ChromaDB

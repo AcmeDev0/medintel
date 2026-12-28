@@ -25,7 +25,8 @@ COPY --chown=appuser:appuser app/ ./app/
 COPY --chown=appuser:appuser templates/ ./templates/
 COPY --chown=appuser:appuser static/ ./static/
 COPY --chown=appuser:appuser main.py ./main.py
-COPY --chown=appuser:appuser corpus/manifest.csv ./corpus/manifest.csv
+COPY corpus/manifest.csv corpus/phase8.jsonl corpus/phase9.jsonl corpus/pilot-questions.txt ./corpus/
+COPY docs/phase9-results.json ./docs/
 
 COPY scripts/ ./scripts/
 RUN python -m scripts.setup_research_model && chmod -R a+rX /opt/medintel-model
