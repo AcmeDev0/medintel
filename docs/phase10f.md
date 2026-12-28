@@ -37,11 +37,11 @@ Proceed only for the two expected staging resources. Stop on unexpected changes 
 python3 scripts/azure_student.py "$sid" --apply &&
 az deployment group create --subscription "$sid" -g rg-medintel-staging \
   --template-file infra/azure/smoke.bicep --parameters digest="$digest" &&
-az containerapp job start --subscription "$sid" -g rg-medintel-staging -n medintel-smoke
-az containerapp job execution list --subscription "$sid" -g rg-medintel-staging -n medintel-smoke -o table
+execution=$(az containerapp job start --subscription "$sid" -g rg-medintel-staging -n medintel-smoke --query name -o tsv) &&
+python3 scripts/azure_student.py "$sid" --verify "$execution" "$digest"
 ```
 
-Match the execution name and wait for Succeeded. Record the result, duration and actual usage. A successful deployment alone does not prove the job ran. This synthetic test does not validate data durability, expert decisions, model quality or public routing.
+The verifier checks the returned execution name, success status, image digest and command. It polls for five minutes and never starts another job. On timeout or CLI failure, inspect the existing run and retry only the verification command. Record the result, duration and actual usage. A successful deployment alone does not prove the job ran. This synthetic test does not validate data durability, expert decisions, model quality or public routing.
 
 ## Before deploying the API
 

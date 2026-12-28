@@ -38,3 +38,33 @@ def test_scope(monkeypatch, account, exists, apply):
         ("rest", "--method"), ("group", "exists"),
     ] + ([("group", "show" if exists else "create")] if apply else [])
     assert all(SID in args and stage.GROUP in args for args in calls[1:])
+
+
+RUN = "medintel-smoke-abc123"
+DIGEST = "a" * 64
+
+
+@pytest.mark.parametrize("case", ["pass", "wrong-run", "wrong-image", "wrong-command", "failed", "timeout"])
+def test_exact_execution(monkeypatch, account, case):
+    container = {"image": f"ghcr.io/acmedev0/medintel@sha256:{DIGEST}",
+                 "command": ["python", "-m", "scripts.staging_smoke"]}
+    if case == "wrong-image":
+        container["image"] = "other:latest"
+    if case == "wrong-command":
+        container["command"] = ["true"]
+    final = {"name": "other" if case == "wrong-run" else RUN,
+             "properties": {"status": "Failed" if case == "failed" else "Succeeded",
+                            "template": {"containers": [container]}}}
+    cli = Mock(side_effect=[account, {"name": RUN, "properties": {"status": "Running"}}, final])
+    monkeypatch.setattr(stage, "azure", cli)
+    clock = Mock()
+    clock.monotonic.side_effect = [0, 1, 301 if case == "timeout" else 6]
+    monkeypatch.setattr(stage, "time", clock)
+    if case == "pass":
+        assert DIGEST in stage.verify_execution(SID, RUN, DIGEST)
+    else:
+        with pytest.raises(ValueError):
+            stage.verify_execution(SID, RUN, DIGEST)
+    for call in cli.call_args_list[1:]:
+        assert call.args[:4] == ("containerapp", "job", "execution", "show")
+        assert RUN in call.args and SID in call.args and stage.GROUP in call.args
