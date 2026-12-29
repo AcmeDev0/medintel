@@ -15,17 +15,18 @@ class Element {
   focus(){}
   setSelectionRange(start,end){this.selectionStart=start;this.selectionEnd=end}
   reset(){}
+  add(item){if(!this.children.length||item.selected)this.value=item.value;this.append(item)}
 }
 const html=readFileSync(new URL('lab.html',import.meta.url),'utf8');
 const elements=new Map([...html.matchAll(/ id="([^"]+)"/g)].map(([,id])=>[id,new Element()]));
 const get=id=>elements.get(id);
-const tabs=['home','chat','sources','map','plan'].map(tab=>Object.assign(new Element(),{dataset:{tab}}));
+const tabs=['home','chat','sources','map','plan','regulation'].map(tab=>Object.assign(new Element(),{dataset:{tab}}));
 globalThis.document={getElementById:get,createElement:()=>new Element(),querySelectorAll:()=>tabs};
 globalThis.window={addEventListener(){}};
 globalThis.location={hostname:'localhost',replace(){}};
 globalThis.confirm=()=>true;
 globalThis.Option=class extends Element{
-  constructor(text,value){super();this.textContent=text;this.value=value}
+  constructor(text,value,initial,selected){super();this.selected=selected;this.textContent=text;this.value=value}
 };
 const hit={paper:'PMC123',title:'Access to phototherapy in Nigeria',year:'2020',ordinal:1,
   body:'The authors assessed access to phototherapy in Nigeria.',rights:'CC BY',section:'Abstract'};
@@ -63,6 +64,7 @@ globalThis.fetch=async(url,opts={})=>{
   return Response.json(project?[project]:[]);
 };
 const source=readFileSync(new URL('lab.js',import.meta.url),'utf8')
+  .replace('./planner.mjs',new URL('planner.mjs',import.meta.url).href)
   .replace('./lab-core.mjs',new URL('lab-core.mjs',import.meta.url).href);
 await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
 try{
@@ -111,6 +113,21 @@ try{
   await get('saveDraft').onclick();
   await get('reload').onclick();
   assert.ok(get('proposal').value.endsWith(' edits'));
+  globalThis.registerView=()=>{};
+  tabs[5].onclick();
+  const find=(match,n=get('projectPlan'))=>match(n)?n:n.children.map(c=>find(match,c)).find(Boolean);
+  const food=find(n=>n.textContent==='Product family').children[0];
+  food.value='food';food.onchange();
+  const check=find(n=>n.type==='checkbox');
+  check.checked=true;check.onchange();
+  find(n=>n.type==='date').value='2027-03-01';
+  await find(n=>n.textContent==='Save plan to project').onclick();
+  assert.equal(project.state.manufacturing.profile.product,'food');
+  await get('reload').onclick();
+  tabs[5].onclick();
+  assert.equal(find(n=>n.type==='date').value,'2027-03-01');
+  assert.equal(find(n=>n.type==='checkbox').checked,true);
+  assert.ok(project.state.proposal.endsWith(' edits'));
   await get('remove').onclick();
   assert.equal(project,null);
   console.log('Project, scoped follow-up, map, proposal, reload and delete passed');

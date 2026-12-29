@@ -1,6 +1,6 @@
 'use strict';
 const $=id=>document.getElementById(id);
-const fields={neonatal:'Neonatal health',maternal:'Maternal health',devices:'Medical devices',imaging:'Medical imaging',digital:'Digital health'};
+const fields={informatics:'Bioinformatics',pharmacy:'Pharmaceutical care',delivery:'Drug delivery',discovery:'Drug discovery',neonatal:'Neonatal health',maternal:'Maternal health',devices:'Medical devices',imaging:'Medical imaging',digital:'Digital health'};
 const el=(tag,text)=>{const n=document.createElement(tag);n.textContent=text;return n};
 const link=(text,p)=>{const a=el('a',text);a.href='https://europepmc.org/articles/'+p.id;a.target='_blank';a.rel='noopener noreferrer';return a};
 const endpoint=location.hostname==='medintel.dev'?'https://app.medintel.dev/':'';
@@ -11,7 +11,7 @@ try{saved=new Set(JSON.parse(localStorage.getItem(storage)||'[]'))}catch{}
 const show=(title,...items)=>{$('details').replaceChildren(el('h2',title),...items);$('info').showModal()};
 $('about').onclick=()=>show('How to use this library',...[
   'Research spotlights combine selected abstract summaries and catalogue titles with counts from this collection. The animated ginkgo is decorative. Open the study before interpreting results.',
-  'This public beta covers 575 sources each in imaging and devices and 550 each in the other three fields. Search titles, journal names, identifiers and selected keywords extracted from indexed full-text passages. Open a title to read the original article.',
+  'The library contains 2,800 full-text indexed papers plus 2,200 discovery-only titles in four additional fields. Only full-text indexed papers support workspace answers. AI reading pairs use similarity between average MiniLM passage vectors. Always check original study designs and findings. Search titles, journal names, identifiers and selected keywords extracted from indexed full-text passages. Open a title to read the original article.',
   'All words must match. Title matches rank first. A word can appear in background material or references. Results do not establish a study location, clinical benefit or research gap. A missing result does not mean no research exists.',
   'The Africa filter reflects the search used to collect a paper. Expert review of the Nigerian phototherapy pilot is separate and ongoing.',
   'Search runs in your browser. Saved IDs stay on this device and site until removed or site data is cleared. Anyone using this browser profile may see the list. No account is needed for this library. Researchers can import saved IDs from app.medintel.dev in their cloud workspace. Do not enter patient information.',
@@ -38,7 +38,7 @@ function card(p){
   const article=el('article',''),top=el('div',''),title=el('h3',''),button=el('button','');
   mark(p,button);button.onclick=()=>save(p,button);
   article.dataset.domain=p.domain;
-  top.append(el('b',fields[p.domain]),el('span',p.year),button);
+  top.append(el('b',fields[p.domain]+(p.discovery?' · Discovery only':'')),el('span',p.year),button);
   title.append(link(p.title+' ↗',p));
   article.append(top,title,el('p',[p.journal,p.id,p.doi].filter(Boolean).join(' · ')));
   return article;
@@ -97,10 +97,20 @@ async function load(){
   try{
     const {catalogueRows}=await import('./lab-core.mjs');
     const rows=await catalogueRows();
+    try{
+      const extra=await (await fetch('/discovery.json')).json();
+      if(extra.length!==2200)throw Error();
+      rows.push(...extra.map(([id,domain,title,journal,year,doi,pmid])=>({
+        id,domain,title,journal,year,doi,pmid,discovery:true,license:'Check original article',
+        terms:[...new Set(title.toLowerCase().match(/[a-z]{5,}/g)||[])].join(' ')
+      })));
+    }catch{
+      $('results').before(el('p','Additional discovery collections are unavailable. Showing full-text indexed papers only.'));
+    }
     papers=rows.map(p=>({...p,index:[p.title,p.id,p.doi,p.pmid,p.journal,p.terms].join(' ').toLowerCase()}));
-    window.dispatchEvent(new CustomEvent('libraryready',{detail:papers}));
+    window.dispatchEvent(new CustomEvent('libraryready',{detail:{papers,fields}}));
     saved=new Set(selected().map(p=>p.id));
-    for(const [id,name] of Object.entries(fields))$('field').add(new Option(name,id));
+    for(const [id,name] of Object.entries(fields).filter(([id])=>rows.some(p=>p.domain===id)))$('field').add(new Option(name,id));
     for(const y of [...new Set(papers.map(p=>p.year))].filter(Boolean).sort().reverse())$('year').add(new Option(y,y));
     if(location.hash==='#list')reset(true);
     else{if(/^#paper=PMC\d+$/.test(location.hash))$('q').value=location.hash.slice(7);search()}

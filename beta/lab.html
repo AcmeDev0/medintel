@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex"><link rel="icon" href="/mark.svg"><link rel="stylesheet" href="/fonts.css"><script src="/plate.js" defer></script><title>MedIntel · Research workspace</title>
-<link rel="stylesheet" href="/library.css"><link rel="stylesheet" href="/lab.css">
+<link rel="stylesheet" href="/library.css"><link rel="stylesheet" href="/lab.css"><link rel="stylesheet" href="/planner.css">
 <script defer src="/registry.js"></script><script type="module" src="/lab.js"></script></head>
 <body class="lab"><header><div><a class="brand" href="/"><img src="/mark.svg" width="41" height="38" alt="">MedIntel</a><nav><a href="/">Library</a><a id="review" href="https://review.medintel.dev/">Expert review ↗</a><button id="out" class="entry" hidden>Sign out</button></nav></div></header>
 <main>
@@ -82,13 +82,13 @@
 <p>AI interpretations can be wrong even when cited. Check each quote and the original paper before using an answer. Matches can include citations or background mentions. Drafts are not clinical guidance or expert validation.</p></details>
 </form></div></section>
 <section id="sources" hidden>
-<div class="panel"><h2>Project sources</h2><p>Save sources from answers or import up to 100 papers from the reading list in this browser. Project sources sync across devices.</p>
+<div class="panel"><h2>Project sources</h2><p>Save sources from answers or import up to 100 full-text indexed papers (discovery-only records stay in the public library) from the reading list in this browser. Project sources sync across devices.</p>
 <button id="import">Import reading list</button> · <a href="/" target="_blank" rel="noopener">Browse library ↗</a></div><div id="papers"></div></section>
 <section id="map" hidden>
 <form id="gap" class="panel"><h2>Map the evidence</h2><p>Compare coverage across the indexed collection using specific topic and setting terms. Check matching passages before drafting.</p>
 <div class="toolbar"><label>Topic<input id="topic" placeholder="phototherapy" required maxlength="80"></label><label>Setting or population<input id="setting" placeholder="Nigeria" required maxlength="80"></label><button class="primary">Map coverage</button></div></form>
 <div id="matrix"></div><div id="coverage"></div></section>
-<section id="regulation" hidden><h2>Regulatory intelligence</h2><p>Build a project reading list from unverified source records. Check the publisher and current legal status with a qualified reviewer. No entry is approved for compliance decisions.</p><div id="regRecords"></div></section>
+<section id="regulation" hidden><div id="projectPlan"></div><h2>Regulatory sources</h2><p>Build a project reading list from unverified source records. Check the publisher and current legal status with a qualified reviewer. No entry is approved for compliance decisions.</p><div id="regRecords"></div></section>
 <section id="plan" hidden>
 <div class="panel"><h2>Proposal editor</h2><p>Start with a gap map and relevant source passages. A draft does not certify a gap or replace a methods or ethics review.</p>
 <label>Study design<select id="design"><option>Scoping review</option><option>Cohort study</option><option>Cross-sectional study</option><option>Qualitative study</option></select></label>

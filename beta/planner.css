@@ -1,0 +1,18 @@
+.maker{margin:24px auto 48px;padding:clamp(16px,4vw,48px);background:#fffef8;border:1px solid #dcded0;border-radius:20px;color:#103e30}
+.maker small{letter-spacing:.14em;font-weight:700;color:#786018}
+.maker h2{margin:16px 0;font:500 clamp(30px,4vw,52px)/1.05 Newsreader,Georgia,serif;color:#0c402f}
+.maker p{max-width:76ch;line-height:1.55}
+.makerInputs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:15px;margin:26px 0}
+.makerInputs label{display:grid;gap:8px;font-size:14px;font-weight:600}
+.maker select{width:100%;min-width:0;max-width:100%;background:white;border:1px solid #aec4b8;border-radius:9px;padding:11px;color:#123c30}
+.maker .makerAlert{background:#fff1c6;border-left:4px solid #c79419;padding:12px 16px;max-width:none}
+.makerSummary,.makerActions{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.makerSummary{justify-content:space-between;background:#0d432f;color:white;padding:18px;border-radius:12px;margin-top:22px}
+.maker progress{accent-color:#ffce60;max-width:100%}
+.maker h3{margin:30px 0 8px;font:600 24px Newsreader,Georgia,serif}
+.makerTask{display:grid;grid-template-columns:2.5fr 1fr;align-items:center;gap:12px;border-bottom:1px solid #dbe7dc;padding:16px 0}
+.makerTask label{display:flex;align-items:flex-start;gap:12px;font:400 16px/1.55 'DM Sans',sans-serif;color:#1e4035;cursor:pointer}
+.makerTask input[type=checkbox]{flex:none;width:20px;height:20px;accent-color:#0c563c;margin:2px}
+.makerTask a{font-size:14px;text-decoration:underline;color:#136344}
+.makerActions button{padding:12px 18px;background:#105238;color:white;border-radius:10px}
+@media(max-width:700px){.makerTask{grid-template-columns:1fr}.makerTask a{margin-left:36px}.makerInputs label{min-width:0}}

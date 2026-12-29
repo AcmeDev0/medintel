@@ -1,12 +1,20 @@
 // Research stories are tied to article IDs. Generated counts describe only this catalogue.
-window.addEventListener('libraryready',async ({detail:papers})=>{
-  const {fields,story}=await import('./lab-core.mjs');
+window.addEventListener('libraryready',async ({detail:{papers,fields}})=>{
+  const {story}=await import('./lab-core.mjs');
   const $=id=>document.getElementById(id);
   const make=(tag,text)=>{const n=document.createElement(tag);n.textContent=text;return n};
   const hero=document.querySelector('.hero'), figure=$('figure');
   const reduce=matchMedia('(prefers-reduced-motion: reduce)');
   let paused=reduce.matches, plot=false, timer, current, order=[], cursor=0;
   const library=papers.map(p=>({...p,tokens:new Set((p.title+' '+p.terms).toLowerCase().match(/[a-z0-9]+/g))}));
+  const index=new Map(library.map(p=>[p.id,p]));
+  let pairs={};
+  fetch('/pairs.json').then(r=>r.json()).then(data=>{pairs=data;if(current)pairButton(index.get(current.id))}).catch(()=>{});
+  function pairButton(p){
+    const peers=(pairs[p.id]||[]).map(id=>index.get(id)).filter(Boolean);
+    $('pairs').hidden=!peers.length;
+    $('pairs').onclick=()=>browse([p,...peers],'AI reading pairs','First is the featured paper. The other three are its nearest neighbours by average MiniLM passage vector. Compare populations, methods and outcomes. Similarity does not establish agreement.');
+  }
   const frequency=new Map();
   for(const p of library)for(const w of p.tokens)frequency.set(w,(frequency.get(w)||0)+1);
   function cycle(first=false){
@@ -44,9 +52,9 @@ window.addEventListener('libraryready',async ({detail:papers})=>{
     plot=cursor%2===1;
     show(order[cursor]);
   }
-  function browse(rows,title){
+  function browse(rows,title,explanation){
     pause(true);
-    const details=$('details');details.replaceChildren(make('h2',title),make('p','Shared title or indexed terms. Open a paper to check the evidence and setting.'));
+    const details=$('details');details.replaceChildren(make('h2',title),make('p',explanation||'Shared title or indexed terms. Open a paper to check the evidence and setting.'));
     function batch(start){
       rows.slice(start,start+8).forEach(p=>{
         const article=make('article',''),a=make('a',p.title+' ↗');
@@ -111,7 +119,8 @@ window.addEventListener('libraryready',async ({detail:papers})=>{
   }
   function show(p){
     current=story(p,library,frequency);current.id=p.id;
-    $('subject').textContent=fields[p.domain]+'  /  '+p.year;
+    pairButton(p);
+    $('subject').textContent=fields[p.domain]+(p.discovery?' · Discovery only':'')+'  /  '+p.year;
     const title=current.title,split=title.lastIndexOf(' ');
     $('feature').replaceChildren(title.slice(0,split+1),make('em',title.slice(split+1)));
     $('fact').textContent=current.fact;
@@ -131,7 +140,7 @@ window.addEventListener('libraryready',async ({detail:papers})=>{
     }
     if(!paused)pause(false);
   }
-  for(const [id,name] of Object.entries(fields))$('channel').add(new Option(name,id));
+  for(const [id,name] of Object.entries(fields).filter(([id])=>library.some(p=>p.domain===id)))$('channel').add(new Option(name,id));
   $('channel').onchange=()=>{order=cycle();cursor=0;show(order[0])};
   $('prevSlide').onclick=()=>step(-1);$('nextSlide').onclick=()=>step(1);
   $('pause').onclick=()=>pause(!paused);

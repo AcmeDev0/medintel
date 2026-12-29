@@ -143,6 +143,8 @@ footer{display:block}footer a{display:block;margin-top:12px}
 .library .plate:after{inset:11% 18%;border-style:dotted;border-width:3px;transform:rotate(26deg);animation-duration:46s;animation-direction:reverse}
 .library .plate svg{overflow:visible;filter:drop-shadow(2px 12px 15px #08261248);height:100%}
 .library .plate svg>g:first-child{stroke:#ebffb9}
+#pairs{background:none;color:#ffdd82;text-decoration:underline;padding:10px 0;border:none;font-weight:600;cursor:pointer}
+#pairs[hidden]{display:none}
 .pairTrack{height:18px;background:#ffffff20;border-radius:10px;overflow:hidden;margin:8px 0 17px}
 .pairFill{height:100%;background:#ffd568;transform-origin:left}
 .pairFill.Watch{width:96.109%;background:#bbef94}

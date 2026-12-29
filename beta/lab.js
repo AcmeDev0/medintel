@@ -1,3 +1,4 @@
+import {planner} from './planner.mjs';
 import {terms,relevant,answer,validSynthesis,coverage,draft,url,screened,fields,periods,matrix,citation,transcript,catalogueRows} from './lab-core.mjs';
 
 if(location.hostname!=='app.medintel.dev' && !['localhost','127.0.0.1'].includes(location.hostname)){
@@ -145,6 +146,12 @@ let replyTo=null, mapView='both', selectedCell=null;
 function tab(id){
   if(id==='regulation'){
     const project=active;
+    planner($('projectPlan'),project.state.manufacturing||{},async manufacturing=>{
+      if(project!==active||busy)throw Error('Project changed');
+      busy=true;$('lab').inert=true;
+      try{await save({manufacturing});record('regulatory')}
+      finally{busy=false;$('lab').inert=false}
+    });
     registerView($('regRecords'),project.state.regulatory||[],async regulatory=>{
       if(project!==active||busy)throw Error('Project changed');
       busy=true;$('lab').inert=true;
@@ -168,6 +175,7 @@ for(const button of document.querySelectorAll('[data-tab]'))button.onclick=()=>t
 
 const clean=()=>!active||$('proposal').value===(active.state.proposal||'')||confirm('Discard unsaved proposal edits?');
 function select(id){
+  $('projectPlan').replaceChildren();$('regRecords').replaceChildren();
   active=projects.find(p=>p.id===id)||projects[0];
   $('security').reset();$('security').hidden=true;closeSettings();
   $('projects').replaceChildren(...projects.map(p=>new Option(p.name,p.id)));
@@ -310,8 +318,9 @@ function add(rows){
 $('import').onclick=task(async()=>{
   const ids=new Set(JSON.parse(localStorage.getItem('medintel.public.reading.v1')||'[]'));
   const rows=(await library()).filter(p=>ids.has(p.id));
-  if(!rows.length)throw Error('Save papers in the library at app.medintel.dev first.');
+  if(!rows.length)throw Error('Save full-text indexed papers at app.medintel.dev first. Discovery-only titles cannot be imported.');
   await add(rows);
+  if(rows.length<ids.size)notice("Imported indexed papers. Discovery-only records remain in the public reading list.");
 });
 $('gap').onsubmit=task(async()=>{
   const topic=$('topic').value.trim(),setting=$('setting').value.trim();
