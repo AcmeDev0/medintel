@@ -141,6 +141,25 @@ def main():
             print("Scoped vector retrieval passed")
             if os.environ.get("LAB_VERIFY_FULL") == "1":
                 verify_corpus(db, a, rpc, project["id"])
+                with closing(
+                    sqlite3.connect("file:data/lab-extension/index.sqlite3?mode=ro", uri=True)
+                ) as supplement:
+                    for key, n, vec in supplement.execute(
+                        "select paper,ordinal,vector from passages order by id desc limit 1"
+                    ):
+                        data = dict(
+                            pid=project["id"],
+                            scope=[key],
+                            keywords=[],
+                            embedding=str(np.frombuffer(vec, dtype="<f4").tolist()),
+                        )
+                        samples = request(a, "POST", rpc, json=data)
+                        if not any(
+                            h["paper"] == key and h["ordinal"] == n and h["similarity"] > 0.99
+                            for h in samples
+                        ):
+                            raise RuntimeError("Supplement vector mismatch")
+                        print("Supplement passage verified", key)
             state = {"history": [{"question": "Phototherapy in Nigeria", "hits": hits}]}
             request(a, "PATCH", single + "&revision=eq.2", json={"state": state})
             if request(a, "GET", single)[0]["state"] != state:

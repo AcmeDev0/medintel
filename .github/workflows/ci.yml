@@ -51,6 +51,7 @@ jobs:
           for file in static/js/*.js review_portal/review.js; do node --check "$file"; done
           node --check beta/library.js
           node --check beta/plate.js
+          node --check beta/spotlight.js
           node --input-type=module --check < beta/lab.js
           node --input-type=module --check < beta/lab-worker.js
           node beta/lab.test.mjs

@@ -1,5 +1,6 @@
 """Admin-only bulk load for an empty index or an interrupted load of the same corpus."""
 
+import argparse
 import hashlib
 import json
 import os
@@ -8,12 +9,21 @@ from pathlib import Path
 import psycopg
 
 ROOT = Path(__file__).resolve().parents[1]
-OUT = ROOT / "data" / "lab-import"
 
 
 def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--extension", action="store_true")
+    extension = parser.parse_args().extension
+    OUT = ROOT / "data" / ("supplement-import" if extension else "lab-import")
     hashes = json.loads((OUT / "manifest.json").read_text())
     terms = json.loads((ROOT / "beta/terms.json").read_text(encoding="utf8"))
+    if extension:
+        terms = {
+            r["id"]: r["terms"]
+            for r in json.loads((ROOT / "beta/supplement.json").read_text(encoding="utf8"))
+        }
+    extension_size = 0
     with psycopg.connect(os.environ["LAB_ADMIN_DSN"], sslmode="verify-full") as db:
         for number, digest in enumerate(hashes, start=1):
             raw = (OUT / f"{number}.json").read_bytes()
@@ -33,6 +43,7 @@ def main():
                     (data,),
                 )
             else:
+                extension_size += len(json.loads(raw))
                 db.execute(
                     """
                     insert into mi_lab.passages(paper,ordinal,section,body,embedding)
@@ -46,7 +57,7 @@ def main():
         counts = db.execute("""
             select count(distinct paper),count(*) from mi_lab.passages
         """).fetchone()
-        if counts != (2500, 116508):
+        if counts != ((2750, 116508 + extension_size) if extension else (2500, 116508)):
             raise ValueError(f"Unexpected corpus counts {counts}")
         print(counts)
 

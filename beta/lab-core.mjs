@@ -24,7 +24,7 @@ export function answer(rows, words) {
   if (!rows.length) return 'No supporting passages matched. Try more specific terms or expand your search scope.';
   const quotes = rows.map((r,i)=>'“'+excerpt(r,words)+'” ['+(i+1)+']');
   const limits = rows.flatMap((r,i)=>/\blimitation(s)?\b|small sample|underpowered/i.test(r.body)?['['+(i+1)+']']:[]);
-  return ['Extracted evidence from '+rows.length+' distinct article(s)',...quotes,
+  return ['Extracted evidence from '+rows.length+(rows.length===1?' article':' distinct articles'),...quotes,
     limits.length?'Check possible limitations in '+limits.join(', '):'Check the methods and limitations in the original articles.'].join('\n\n');
 }
 
@@ -98,4 +98,44 @@ export function draft(map,design) {
     '## Sources to verify',
     ...hits.map((h,i)=>'['+(i+1)+'] '+h.title+' ('+h.year+'). '+(map.screening?.[h.paper]==='direct'?'Researcher marked direct. ':'Unconfirmed setting. ')+h.section+', passage '+h.ordinal+'. '+url(h.paper)+' '+h.rights)
   ].join('\n\n');
+}
+
+export const fields={neonatal:'Neonatal health',maternal:'Maternal health',devices:'Medical devices',imaging:'Medical imaging',digital:'Digital health'};
+export const periods=['Before 2020','2020–22','2023–25','2026+'];
+export function matrix(papers,ids){
+  const include=new Set(ids);
+  const cells=Object.fromEntries(Object.keys(fields).map(key=>[key,periods.map(()=>[])]));
+  for(const p of papers){
+    if(!include.has(p.id)||!Object.hasOwn(cells,p.domain))continue;
+    const year=Number(p.year);
+    cells[p.domain][year<2020?0:year<2023?1:year<2026?2:3].push(p);
+  }
+  return cells;
+}
+
+export function citation(text,source,position){
+  const ref=url(source.id);
+  const previous=text.split('\n').find(line=>/^\[\d+\]/.test(line)&&line.includes(ref));
+  const n=previous?Number(previous.match(/\d+/)[0]):1+Math.max(0,...Array.from(text.matchAll(/\[(\d{1,5})\]/g),m=>Number(m[1])));
+  const marker=' ['+n+']';
+  const appendix=previous?'':(text.includes('## Sources to verify')?'':'\n\n## Sources to verify')+
+    '\n\n['+n+'] '+source.title.replace(/\s+/g,' ')+' '+ref;
+  return {value:text.slice(0,position)+marker+text.slice(position)+appendix,end:position+marker.length};
+}
+
+export function transcript(history){
+  return history.map(turn=>['## '+turn.question,turn.text,...turn.hits.map((h,i)=>
+    '['+(i+1)+'] '+h.title+' · '+h.section+' · '+h.ordinal+' · '+url(h.paper)+' '+h.rights)].join('\n\n')).join('\n\n---\n\n');
+}
+
+export async function catalogueRows(){
+  const parts=await Promise.all(['/catalogue','/supplement.json'].map(async path=>{
+    const res=await fetch(path,{signal:AbortSignal.timeout(60000)});
+    if(!res.ok)throw Error('Library unavailable. Retry shortly.');
+    return res.json();
+  }));
+  const rows=parts.flat();
+  if(rows.length!==2750 || new Set(rows.map(p=>p.id)).size!==rows.length ||
+     rows.some(p=>!/^PMC\d+$/.test(p.id)||!Object.hasOwn(fields,p.domain)))throw Error('Incomplete collection. Reload the library.');
+  return rows;
 }

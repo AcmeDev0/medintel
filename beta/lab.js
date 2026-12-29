@@ -1,4 +1,4 @@
-import {terms,relevant,answer,validSynthesis,coverage,draft,url,screened} from './lab-core.mjs';
+import {terms,relevant,answer,validSynthesis,coverage,draft,url,screened,fields,periods,matrix,citation,transcript,catalogueRows} from './lab-core.mjs';
 
 if(location.hostname!=='app.medintel.dev' && !['localhost','127.0.0.1'].includes(location.hostname)){
   location.replace('https://app.medintel.dev/workspace');
@@ -11,7 +11,7 @@ function el(tag,text){
   if(text!=null)node.textContent=text;
   return node;
 }
-let token,active,projects=[],catalogue,activate=false,renaming=false,busy=false,worker,expiry;
+let token,active,projects=[],catalogue,activate=false,register=false,accountEmail,renaming=false,busy=false,worker,expiry;
 function notice(message='',warn=false){
   $('notice').textContent=message;
   $('notice').className=warn?'warn':'';
@@ -42,6 +42,8 @@ async function request(route,method='GET',data){
   if(route.startsWith(path)&&method!=='GET')headers.Prefer='return=representation';
   const r=await fetch(base+route,{method,headers,body:JSON.stringify(data),cache:'no-store',signal:AbortSignal.timeout(45000)});
   if(!r.ok){
+    if(r.status===429)throw Error('Too many attempts. Please try again later.');
+    if(route.includes('register'))throw Error(r.status===409?'Username unavailable. Try a different one or sign in.':'Registration unavailable. Check the details or try again later.');
     if(route.includes('enroll'))throw Error('Invitation unavailable or password rejected. Check the code or contact the organiser.');
     if(!token)throw Error('Sign-in failed. Check your researcher ID and password.');
     if(r.status===401)throw Error('Session expired. Export unsaved edits and sign in again.');
@@ -49,23 +51,43 @@ async function request(route,method='GET',data){
   }
   return r.status===204?null:r.json();
 }
-function mode(next){
+function mode(next,signup=false){
+  register=signup;
+  $('signup').setAttribute('aria-pressed',String(signup));
+  $('signin').setAttribute('aria-pressed',String(!signup&&!next));
+  $('confirmWrap').hidden=!signup;
+  $('confirmPassword').required=signup;
+  $('confirmPassword').value='';
   activate=next;
   $('user').value=$('password').value='';
-  $('loginLabel').textContent=next?'Single-use invitation':'Researcher ID';
+  $('loginLabel').textContent=next?'Single-use invitation':signup?'Choose a username':'Username or researcher ID';
   $('user').type=next?'password':'text';
   $('user').autocomplete=next?'off':'username';
-  $('password').autocomplete=next?'new-password':'current-password';
-  $('authTitle').textContent=next?'Create researcher ID':'Researcher sign-in';
-  $('login').textContent=next?'Activate and sign in':'Sign in';
+  $('password').autocomplete=next||signup?'new-password':'current-password';
+  $('authTitle').textContent=next?'Create researcher ID':signup?'Join MedIntel':'Researcher sign-in';
+  $('login').textContent=next?'Activate and sign in':signup?'Create my account':'Sign in';
   $('switch').textContent=next?'Back to sign-in':'Activate an invitation';
-  $('hint').textContent=next?'Choose a password of at least 14 characters, up to 70 bytes. Save your new ID and password. There is no email recovery.':'Sign in again after reloading or session expiry.';
+  $('hint').textContent=signup?'Choose 5–28 letters, digits or underscores starting with a letter. Use at least 14 password characters and at most 70 bytes. Save both securely. Email recovery is unavailable.':next?'Choose a password of at least 14 characters, up to 70 bytes. Save your new ID and password. There is no email recovery.':'Sign in again after reloading or session expiry.';
 }
+$('signup').onclick=()=>{notice();mode(false,true)};
+$('signin').onclick=()=>{notice();mode(false)};
+if(location.hash==='#signup')mode(false,true);
 $('switch').onclick=()=>{notice();mode(!activate)};
 $('auth').onsubmit=task(async()=>{
   let handle=$('user').value.trim();
   const password=$('password').value;
   $('password').value='';
+  if(register){
+    handle=handle.toLowerCase();
+    const confirmation=$('confirmPassword').value;
+    $('confirmPassword').value='';
+    if(!/^[a-z][a-z0-9_]{4,27}$/.test(handle))throw Error('Choose 5–28 letters, digits or underscores, starting with a letter.');
+    if(password!==confirmation)throw Error('Passwords do not match.');
+    if(password.trim().length<14||new TextEncoder().encode(password).length>70)throw Error('Use 14 or more characters within 70 bytes.');
+    await request('/functions/v1/lab-register','POST',{handle,password});
+    mode(false);$('user').value=handle;
+    $('hint').textContent='Account created. Sign in with your new username if automatic sign-in fails.';
+  }
   if(activate){
     if(password.trim().length<14 || new TextEncoder().encode(password).length>70)throw Error('Choose a password of 14–70 bytes with at least 14 characters.');
     const created=await request('/functions/v1/lab-enroll','POST',{invite:handle,password});
@@ -74,8 +96,11 @@ $('auth').onsubmit=task(async()=>{
     $('user').value=handle;
     alert('Save your researcher ID now. There is no email recovery.\n\n'+handle);
   }
-  if(!/^mi-[a-f0-9]{20}$/.test(handle))throw Error('Enter the researcher ID issued at activation.');
-  const auth=await request('/auth/v1/token?grant_type=password','POST',{email:handle+'@lab.medintel.dev',password});
+  handle=handle.toLowerCase();
+  const invited=/^mi-[a-f0-9]{20}$/.test(handle);
+  if(!invited&&!/^[a-z][a-z0-9_]{4,27}$/.test(handle))throw Error('Enter your username or researcher ID.');
+  accountEmail=(invited?handle:'r-'+handle)+'@lab.medintel.dev';
+  const auth=await request('/auth/v1/token?grant_type=password','POST',{email:accountEmail,password});
   if(auth.user.app_metadata.mi_lab!=='researcher')throw Error('Researcher access required.');
   token=auth.access_token;
   $('account').textContent='Researcher ID '+handle+' · 12 projects maximum · Last 10 exchanges per project · Download drafts before session expiry at '+new Date(Date.now()+auth.expires_in*1000).toLocaleTimeString();
@@ -93,31 +118,64 @@ function signOut(){
   token=null;
   location.replace('/workspace');
 }
-$('out').onclick=signOut;
+$('out').onclick=()=>{if(clean())signOut()};
+$('changePass').onclick=()=>{$('security').hidden=false;$('currentPass').focus()};
+$('cancelPass').onclick=()=>{$('security').reset();$('security').hidden=true};
+$('security').onsubmit=task(async()=>{
+  const current=$('currentPass').value, password=$('nextPass').value;
+  $('security').reset();
+  if(password.trim().length<14||new TextEncoder().encode(password).length>70)throw Error('Choose a password of at least 14 characters within 70 bytes.');
+  const auth=await request('/auth/v1/token?grant_type=password','POST',{email:accountEmail,password:current});
+  const previousToken=token;
+  token=auth.access_token;
+  try{
+    await request('/auth/v1/user','PUT',{password});
+    $('security').hidden=true;
+    notice('Password updated.');
+  }finally{
+    await request('/auth/v1/logout?scope=local','POST').catch(()=>{});
+    token=previousToken;
+  }
+});
 window.addEventListener('pageshow',event=>{if(event.persisted)location.reload()});
 
+let replyTo=null, mapView='both', selectedCell=null;
 function tab(id){
+  if(id==='map'&&active.state.map&&!catalogue)task(async()=>{
+    await library();
+    renderMatrix(active.state.map);
+  })();
+
   for(const button of document.querySelectorAll('[data-tab]')){
     const selected=button.dataset.tab===id;
     button.setAttribute('aria-pressed',String(selected));
     $(button.dataset.tab).hidden=!selected;
   }
+  if(id==='chat')scrollLatest();
 }
 for(const button of document.querySelectorAll('[data-tab]'))button.onclick=()=>tab(button.dataset.tab);
 
 const clean=()=>!active||$('proposal').value===(active.state.proposal||'')||confirm('Discard unsaved proposal edits?');
 function select(id){
   active=projects.find(p=>p.id===id)||projects[0];
+  $('security').reset();$('security').hidden=true;
   $('projects').replaceChildren(...projects.map(p=>new Option(p.name,p.id)));
   $('creation').hidden=!!active;
+  $('projects').disabled=!active;
   renaming=false;
   $('name').value='';
   for(const id of ['desk','rename','download','remove'])$(id).hidden=!active;
   for(const id of ['ask','gap'])$(id).reset();
-  tab('chat');
+  replyTo=null;
+  mapView='both';selectedCell=null;
+  $('find').value='';
+  $('switcher').hidden=!active;
+  $('cancel').hidden=!active;
+  $('createTitle').textContent='Start a project';
+  tab('home');
   if(!active)return;
   $('projects').value=active.id;
-  $('proposal').value=active.state.proposal||'';
+  $('proposal').value=active.state.proposal||'';preview(false);
   $('design').selectedIndex=0;
   if(active.state.design)$('design').value=active.state.design;
   $('topic').value=active.state.map?.topic||'';
@@ -143,9 +201,10 @@ $('projects').onchange=()=>{if(clean())select($('projects').value);else $('proje
 $('reload').onclick=task(async()=>{if(clean())await load(active?.id)});
 function form(rename){
   renaming=rename;
+  $('createTitle').textContent=rename?'Rename project':'Start a project';
   $('creation').hidden=false;
   $('name').value=rename?active.name:'';
-  $('name').focus();
+  $('creation').scrollIntoView({block:'nearest'});$('name').focus();
 }
 $('new').onclick=()=>form(false);
 $('rename').onclick=()=>form(true);
@@ -201,7 +260,7 @@ async function search(words,scope=[],embedding=null){
 }
 $('ask').onsubmit=task(async()=>{
   const question=$('question').value.trim(), history=active.state.history||[];
-  const prior=$('follow').checked?history.at(-1):null;
+  const prior=$('follow').checked?(replyTo??history.at(-1)):null;
   const context=prior?[prior.question,...prior.words].join(' '):'';
   const words=terms(question,context);
   const scoped=$('scope').value==='project';
@@ -219,15 +278,14 @@ $('ask').onsubmit=task(async()=>{
   const method=vector?'MiniLM query':direct?'Local model unavailable, using article vectors':'Article vectors';
   const turn={question,words,text,hits,method,scope,previous:prior?.question};
   await save({history:[...history,turn].slice(-10)});
+  replyTo=null;$('find').value='';renderChat();
   $('question').value='';
-  $('history').scrollIntoView({block:'start'});
+  scrollLatest();
 });
 
 async function library(){
   if(catalogue)return catalogue;
-  const response=await fetch('/catalogue',{signal:AbortSignal.timeout(60000)});
-  if(!response.ok)throw Error('Library unavailable. Retry shortly.');
-  catalogue=await response.json();
+  catalogue=await catalogueRows();
   return catalogue;
 }
 function sources(){return active.state.sources||[]}
@@ -254,14 +312,14 @@ $('gap').onsubmit=task(async()=>{
   if(previous?.topic===topic && previous.setting===setting)map.screening=previous.screening;
   else if(previous?.screening && !confirm('Replace the previous map and its screening decisions?'))return;
   delete map.topics;
-  await save({map});
+  mapView='both';selectedCell=null;await save({map});
 });
 $('draft').onclick=task(async()=>{
   const design=$('design').value;
   const proposal=draft(active.state.map,design);
   if($('proposal').value&&!confirm('Replace the existing proposal using the latest map?'))return;
   await save({proposal,design});
-  $('proposal').value=proposal;
+  $('proposal').value=proposal;preview(false);editor();
 });
 function link(id,title){
   const a=el('a',title);
@@ -283,15 +341,10 @@ function evidence(parent,hits){
 }
 function render(){
   const {history=[],map}=active.state;
-  $('history').replaceChildren();
-  for(const turn of [...history].reverse()){
-    const row=el('article');
-    row.append(el('h3',turn.question),el('p',turn.method+' · '+(turn.scope.length?'Project sources':'Full index')+' · '+turn.words.join(', ')));
-    if(turn.previous)row.append(el('p','Following up on “'+turn.previous+'”'));
-    row.append(el('p',turn.text));
-    evidence(row,turn.hits);
-    $('history').append(row);
-  }
+  dashboard(history,map);
+  renderChat();
+  renderMatrix(map);
+  editor();
   $('papers').replaceChildren();
   for(const p of sources()){
     const row=el('article'), button=el('button','Remove');
@@ -329,3 +382,208 @@ function render(){
   evidence(row,map.hits);
   $('coverage').append(row);
 }
+
+function action(text,handler){
+  const node=el('button',text);
+  node.type='button';node.onclick=handler;
+  return node;
+}
+function dashboard(history,map){
+  $('projectName').textContent=active.name;
+  $('lastEdit').textContent=active.updated_at?'Last saved '+new Date(active.updated_at).toLocaleString():'';
+  $('resume').textContent=history.length?'Continue conversation →':'Ask the literature →';
+  $('resume').onclick=()=>tab('chat');
+  const metrics=[
+    ['chat',history.length,'Exchanges'],
+    ['sources',sources().length,'Saved papers'],
+    ['map',map?map.ids.length:'—','Joint matches'],
+    ['plan',active.state.proposal?'Draft':'Start','Proposal']
+  ];
+  $('stats').replaceChildren(...metrics.map(([id,value,label])=>{
+    const card=action('',()=>tab(id));
+    card.append(el('strong',value),el('span',label+' ↗'));
+    return card;
+  }));
+  const recent=history.slice(-4).reverse().map(t=>action(t.question,()=>{
+    $('find').value=t.question;renderChat();tab('chat');
+  }));
+  $('recent').replaceChildren(...(recent.length?recent:[el('p','Your questions will appear here. Try a topic and a population to narrow the search.')]));
+  $('portfolio').replaceChildren(...projects.map(p=>{
+    const card=action(p.name,()=>{if(p!==active&&clean())select(p.id)});
+    card.append(el('span',(p.state.sources?.length||0)+' papers · '+(p.state.proposal?'Draft saved':'No draft')));
+    card.setAttribute('aria-current',String(p===active));
+    return card;
+  }));
+}
+function scrollLatest(){
+  const log=$('history');
+  log.scrollTop=log.scrollHeight;
+}
+function context(){
+  const previous=replyTo||active.state.history?.at(-1);
+  $('context').textContent=previous&&$('follow').checked?'Following up on “'+previous.question+'”':'New question · No prior context';
+}
+$('follow').onchange=context;
+$('find').oninput=renderChat;
+$('transcript').onclick=()=>download('conversation.md',transcript(active.state.history||[]));
+function renderChat(){
+  const history=active.state.history||[];
+  const filter=$('find').value.trim().toLowerCase();
+  const log=$('history');
+  log.replaceChildren();
+  $('transcript').disabled=!history.length;
+  for(const turn of history){
+    if(filter&&!(turn.question+' '+turn.text).toLowerCase().includes(filter))continue;
+    const row=el('article');
+    row.append(el('h3',turn.question),el('p','MedIntel  ·  '+turn.method+'  /  '+(turn.scope.length?'Project sources':'Full index')));
+    if(turn.previous)row.append(el('p','In reply to “'+turn.previous+'”'));
+    const reply=el('p',turn.text);
+    reply.className='reply';
+    row.append(reply,action('Follow up ↩',()=>{
+      replyTo=turn;$('follow').checked=true;context();$('question').focus();
+    }));
+    if(turn.hits.length)row.append(el('h4','Check the passages'));
+    evidence(row,turn.hits);
+    log.append(row);
+  }
+  if(!log.children.length)log.append(el('p',filter?'No matching exchanges. Clear the filter to see all questions.':'Search the collection or limit your question to saved papers. Open each citation to check the original passage.'));
+  const prompts=history.length?
+    ['Which limitations are reported?','How do the methods differ?']:
+    ['Neonatal phototherapy in Nigeria','Digital health in Ghana','Maternal care in Kenya'];
+  $('prompts').replaceChildren(...prompts.map(q=>action(q,()=>{
+    $('question').value=q;$('question').focus();
+  })));
+  context();
+}
+
+function renderMatrix(map){
+  const box=$('matrix');
+  box.replaceChildren();
+  if(!map)return;
+  if(!catalogue){
+    box.append(action('Load interactive map',task(async()=>{await library();renderMatrix(map)})));
+    return;
+  }
+  const current=coverage(catalogue,map.topic,map.setting);
+  if(current.total!==map.total){
+    box.append(el('p','This saved map predates the current collection. Select Map coverage to refresh it. Existing drafts are preserved.'));
+    return;
+  }
+  const intro=el('div');
+  intro.append(el('h3','Coverage by publication year'));
+  for(const [id,title] of [['both','Topic + setting'],['topic','Topic only'],['all','Entire collection']]){
+    const toggle=action(title,()=>{mapView=id;selectedCell=null;renderMatrix(map)});
+    toggle.setAttribute('aria-pressed',String(mapView===id));intro.append(toggle);
+  }
+  const joint=new Set(map.ids);
+  const ids=mapView==='both'?map.ids:mapView==='topic'?current.topics.filter(id=>!joint.has(id)):catalogue.map(p=>p.id);
+  const cells=matrix(catalogue,ids), table=el('table');
+  const max=Math.max(1,...Object.values(cells).flat().map(items=>items.length));
+  const head=el('tr');
+  for(const title of ['Field',...periods])head.append(el('th',title));
+  table.append(head);
+  for(const [domain,name] of Object.entries(fields)){
+    const tr=el('tr');tr.append(el('th',name));
+    cells[domain].forEach((papers,i)=>{
+      const td=el('td');
+      const cell=action(String(papers.length),()=>{
+        selectedCell={domain,i};
+        renderMatrix(map).scrollIntoView({block:'nearest'});
+      });
+      cell.className='level'+Math.ceil(4*papers.length/max);
+      cell.disabled=!papers.length;
+      cell.setAttribute('aria-label',name+' · '+periods[i]+' · '+papers.length+' papers');
+      cell.setAttribute('aria-pressed',String(domain===selectedCell?.domain&&i===selectedCell.i));
+      td.append(cell);tr.append(td);
+    });
+    table.append(tr);
+  }
+  const scroller=el('div');scroller.className='gridScroll';scroller.append(table);
+  box.append(intro,el('p',ids.length+(ids.length===1?' article':' articles')+' · Darker cells contain more papers in this view. Select a count to inspect sources.'),scroller);
+  if(!selectedCell)return;
+  const {domain,i}=selectedCell, rows=cells[domain][i];
+  const list=el('div');list.id='cellResults';
+  list.append(el('h4',fields[domain]+' · '+periods[i]+' · '+rows.length+' papers'));
+  function page(offset){
+    for(const paper of rows.slice(offset,offset+8)){
+      const item=el('div');
+      item.append(link(paper.id,paper.title),el('p',paper.year+' · '+paper.journal));
+      if(!sources().some(p=>p.id===paper.id))item.append(action('+ Save source',task(()=>add([paper]))));
+      else item.append(el('span','Saved'));
+      if(mapView==='both'&&!map.hits.some(h=>h.paper===paper.id)){
+        item.append(action('Inspect for proposal',task(async()=>{
+          const hits=await search(terms(map.topic,map.setting),[paper.id]);
+          if(!hits.length)throw Error('No matching passage was retrieved. Check the original article.');
+          if(map.hits.length>=16)throw Error('Limit of 16 passages for each map.');
+          await save({map:{...map,hits:[...map.hits,hits[0]]}});
+          $('coverage').scrollIntoView({block:'start'});
+        })));
+      }
+      list.append(item);
+    }
+    if(offset+8<rows.length){
+      const more=action('Show more',()=>{more.remove();page(offset+8)});
+      list.append(more);
+    }
+  }
+  page(0);box.append(list);return list;
+}
+
+function preview(on){
+  $('writing').hidden=on;$('preview').hidden=!on;
+  $('previewToggle').textContent=on?'Edit draft':'Preview draft';
+  $('previewToggle').setAttribute('aria-pressed',String(on));
+  if(on)editor();
+}
+function editor(){
+  const text=$('proposal').value;
+  const dirty=text!==(active.state.proposal||'');
+  $('counter').textContent=(dirty?'Unsaved edits':text?'Saved':'No draft')+' · '+(text.trim()?text.trim().split(/\s+/).length:0)+' words · '+text.length.toLocaleString()+'/30,000 characters';
+  $('outline').replaceChildren();
+  $('preview').replaceChildren();
+  $('exportDraft').disabled=!text.trim();
+  $('revert').disabled=!dirty;
+  for(const match of text.matchAll(/^(.+)$/gm)){
+    const line=match[1], title=line.match(/^(#{1,3}) (.+)$/);
+    if(title){
+      const node=el(title[1].length===1?'h2':'h3',title[2]);
+      $('preview').append(node);
+      $('outline').append(action(title[2],()=>{
+        if(!$('preview').hidden)node.scrollIntoView({block:'center'});
+        else{
+          const input=$('proposal');
+          input.focus();input.setSelectionRange(match.index,match.index+line.length);
+          input.scrollTop=input.scrollHeight*match.index/text.length;
+        }
+      }));
+    }else $('preview').append(el(line.startsWith('> ')?'blockquote':'p',line.replace(/^> /,'')));
+  }
+  $('citations').replaceChildren(...sources().map(source=>action(source.title,()=>{
+    const input=$('proposal');
+    const edit=citation(input.value,source,input.selectionStart??input.value.length);
+    applyEdit(edit.value,edit.end);
+  })));
+  if(!sources().length)$('citations').append(el('p','Save a paper in Conversation or Evidence map to cite it here.'));
+}
+function applyEdit(value,end){
+  if(value.length>30000){notice('Draft would exceed 30,000 characters.',true);return}
+  preview(false);
+  const input=$('proposal');input.value=value;input.focus();input.setSelectionRange(end,end);editor();
+}
+function format(prefix){
+  const input=$('proposal'), start=input.selectionStart,end=input.selectionEnd;
+  const insert='\n\n'+prefix+(input.value.slice(start,end)||'');
+  applyEdit(input.value.slice(0,start)+insert+input.value.slice(end),start+insert.length);
+}
+$('heading').onclick=()=>format('## ');
+$('quote').onclick=()=>format('> ');
+$('proposal').oninput=editor;
+$('previewToggle').onclick=()=>preview($('preview').hidden);
+$('revert').onclick=()=>{
+  if(confirm('Revert to the last saved draft?'))applyEdit(active.state.proposal||'',0);
+};
+window.addEventListener('beforeunload',event=>{
+  if(token&&active&&$('proposal').value!==(active.state.proposal||'')){
+    event.preventDefault();event.returnValue=true;
+  }
+});

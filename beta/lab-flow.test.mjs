@@ -12,12 +12,15 @@ class Element {
   get selectedOptions(){return this.children.filter(e=>this.value===e.value)}
   setAttribute(){}
   scrollIntoView(){}
+  focus(){}
+  setSelectionRange(start,end){this.selectionStart=start;this.selectionEnd=end}
   reset(){}
 }
 const html=readFileSync(new URL('lab.html',import.meta.url),'utf8');
 const elements=new Map([...html.matchAll(/ id="([^"]+)"/g)].map(([,id])=>[id,new Element()]));
 const get=id=>elements.get(id);
-globalThis.document={getElementById:get,createElement:()=>new Element(),querySelectorAll:()=>[]};
+const tabs=['home','chat','sources','map','plan'].map(tab=>Object.assign(new Element(),{dataset:{tab}}));
+globalThis.document={getElementById:get,createElement:()=>new Element(),querySelectorAll:()=>tabs};
 globalThis.window={addEventListener(){}};
 globalThis.location={hostname:'localhost',replace(){}};
 globalThis.confirm=()=>true;
@@ -29,7 +32,12 @@ const hit={paper:'PMC123',title:'Access to phototherapy in Nigeria',year:'2020',
 let project;
 globalThis.fetch=async(url,opts={})=>{
   const body=opts.body&&JSON.parse(opts.body);
-  if(url==='/catalogue')return Response.json([{id:hit.paper,title:hit.title,terms:''}]);
+  if(url==='/catalogue')return Response.json([{id:hit.paper,title:hit.title,terms:'',year:'2020',domain:'neonatal'}]);
+  if(url==='/supplement.json')return Response.json(Array.from({length:2749},(_,i)=>({id:'PMC'+(1000+i),domain:'digital',title:'Unrelated',year:'2026',terms:''})));
+  if(url.includes('/functions/v1/lab-register')){
+    assert.equal(body.handle,'example_user');
+    return Response.json({handle:body.handle},{status:201});
+  }
   if(url.includes('/auth/v1/token'))return Response.json({user:{app_metadata:{mi_lab:'researcher'}},access_token:'test',expires_in:60});
   if(url.includes('/logout'))return Response.json({});
   assert.equal(opts.headers.Authorization,'Bearer test');
@@ -56,10 +64,16 @@ const source=readFileSync(new URL('lab.js',import.meta.url),'utf8')
   .replace('./lab-core.mjs',new URL('lab-core.mjs',import.meta.url).href);
 await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
 try{
-  get('user').value='mi-'+'a'.repeat(20);
+  get('signup').onclick();
+  get('user').value='Example_User';
+  get('password').value=get('confirmPassword').value='synthetic form value only';
   await get('auth').onsubmit();
   get('name').value='Test';
   await get('creation').onsubmit();
+  assert.equal(get('projectName').textContent,'Test');
+  assert.equal(get('stats').children.length,4);
+  get('resume').onclick();
+  assert.equal(get('chat').hidden,false);
   get('question').value='What is known about phototherapy in Nigeria?';
   await get('ask').onsubmit();
   assert.equal(project.state.history.length,1);
@@ -70,13 +84,27 @@ try{
   get('question').value='What limitations?';
   await get('ask').onsubmit();
   assert.equal(project.state.history.length,2);
+  get('find').value='What limitations?';get('find').oninput();
+  assert.equal(get('history').children.length,1);
+  tabs[3].onclick();
   get('topic').value='phototherapy';
   get('setting').value='Nigeria';
   await get('gap').onsubmit();
   assert.deepEqual(project.state.map.ids,[hit.paper]);
+  const table=get('matrix').children[2].children[0];
+  const cell=table.children[1].children[2].children[0];
+  assert.equal(cell.textContent,'1');
+  cell.onclick();
+  assert.ok(get('matrix').children.at(-1).children.length>=2);
+  tabs[4].onclick();
   get('design').value='Scoping review';
   await get('draft').onclick();
   assert.ok(project.state.proposal.includes('PMC123'));
+  get('previewToggle').onclick();
+  assert.equal(get('preview').hidden,false);
+  assert.ok(get('outline').children.length>2);
+  get('citations').children[0].onclick();
+  assert.ok(get('proposal').value.includes('[1]'));
   get('proposal').value+=' edits';
   await get('saveDraft').onclick();
   await get('reload').onclick();

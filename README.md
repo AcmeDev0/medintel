@@ -8,9 +8,9 @@ The first pilot targets **health-AI startups and research labs**. See the [proje
 
 **From sources to evidence.** The broader library now includes health AI, device software, computational modelling, clinical research and pharmaceutical research methods. This extends source coverage while preserving the Nigerian evidence-readiness pilot. Start studying the implementation with the [architecture and code guide](docs/ARCHITECTURE_AND_CODE_GUIDE.md), including system diagrams, then the [working brand foundation](docs/BRAND_FOUNDATION.md).
 
-## Phase 10H · Cloud research workspace
+## Phase 10I · Public researcher dashboard
 
-[Open the invite-only workspace](https://app.medintel.dev/workspace) to manage projects, search persistent vectors, ask follow-ups, compare topic and setting coverage and prepare citation-linked drafts. Read the [operating guide](docs/phase10h.md) for access, privacy, deployment and research limitations. Expert pilot accounts remain separate.
+[Open the researcher workspace](https://app.medintel.dev/workspace) to manage projects, search persistent vectors, ask follow-ups, compare topic and setting coverage and prepare citation-linked drafts. Read the [operating guide](docs/phase10i.md) for access, privacy, deployment and research limitations. Expert pilot accounts remain separate.
 
 ## Phase 10 · Expert evaluation
 
@@ -166,7 +166,7 @@ pytest -v
 
 ## Pilot and staging
 
-The [public research beta](https://medintel.dev/) supports discovery and comparison across 2,500 papers. Read the [deployment and data boundaries](docs/phase10g.md) before operating the beta.
+The [public research beta](https://medintel.dev/) supports discovery and comparison across 2,750 papers. Read the [deployment and data boundaries](docs/phase10g.md) before operating the beta.
 
 See the [closed expert review](review_portal/README.md) and [Azure student staging guide](docs/phase10f.md).
 

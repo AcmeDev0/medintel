@@ -8,6 +8,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 FILES = (
+    "spotlight.js",
+    "supplement.json",
     "mark.svg",
     "plate.js",
     "fonts.css",

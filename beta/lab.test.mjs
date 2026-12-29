@@ -33,3 +33,12 @@ const js=readFileSync(new URL('lab.js',import.meta.url),'utf8');
 for(const [,id] of js.matchAll(/\$\('([^']+)'\)/g))assert.ok(html.includes('id="'+id+'"'),id);
 assert.ok(!js.includes('innerHTML'));
 console.log('Workspace analysis, grounding, draft and UI binding tests passed');
+
+import {citation,matrix,transcript} from './lab-core.mjs';
+const paper={id:'PMC778',title:'Regional care',domain:'maternal',year:'2026'};
+const first=citation('Hello',paper,5);
+assert.equal(first.end,9);
+assert.equal(citation(first.value,paper,0).value.split('PMC778').length,2);
+assert.equal(matrix([paper],['PMC778']).maternal[3].length,1);
+assert.equal(matrix([paper],[]).maternal[3].length,0);
+assert.ok(transcript([{question:'Question',text:'Extract',hits:[hit]}]).includes('PMC123'));

@@ -1,0 +1,25 @@
+# MedIntel · Researcher dashboard and public beta
+
+[Create an account](https://app.medintel.dev/workspace#signup) or [sign in](https://app.medintel.dev/workspace). Public registration uses a username and password. Existing researcher IDs still work. Save your username and password securely. There is no email recovery. The [review portal](https://review.medintel.dev/) remains invitation-only and does not accept researcher credentials.
+
+## From a question to a draft
+
+1. Create a project. The overview links to your questions, saved papers, joint matches and draft. Use Project settings for export, reload, rename, password changes and deletion.
+2. Ask a question in Conversation. Follow up on a specific exchange, inspect numbered passages, save a paper, or restrict a subsequent search to saved sources. Export the conversation to retain more than the last ten exchanges.
+3. Enter a topic and setting in Evidence map. Switch between the intersection, topic without the setting, and the whole collection. Inspect a field and time period by selecting a cell. Darker cells indicate more records relative to the largest cell in that view. Inspect the original methods before classifying the study setting. Refresh older maps explicitly.
+4. In Proposal, choose a design, generate a working draft and use the section outline to navigate. Insert a saved paper at the cursor. Preview supports headings and quotations. Save edits before leaving the page or session expiry. Export the draft as Markdown. Citations and interpretations require independent verification.
+5. Use public literature only. Do not enter patient, personal, confidential or unpublished data. The research beta is unsuitable for patient care. Authentication, project limits, optional local inference and data handling follow [the workspace guide](phase10h.md) except where updated here.
+
+## Reproducible collection
+
+The frozen 2,500-paper Azure catalogue and the original reviewer packet remain unchanged. Both browser clients merge the base catalogue with the [250-paper supplement](../corpus/phase10i.jsonl). The legacy Azure search and health routes cover only the base. Each field now has 550 papers. The combined pgvector index holds 130,128 passages, including 13,620 new passages. The public JSON contains metadata and selected terms only.
+
+The supplement covers a convenience sample with first publication dates from January through November 2026 and publication year 2026. Europe PMC searches prioritised African title or abstract terms before the global query. The collector checked PMC Open Data status and CC BY or CC0 eligibility, parsed full text and excluded duplicate IDs, DOI, normalised title or identical XML digest. The sample has 149 regional-query records. Geographic mentions are not verified study locations. The collection is English-language, quota-based and incomplete. The science carousel contains educational illustrations and one linked paper. It does not imply specialist collection coverage for every slide.
+
+## Deployment and testing
+
+- Start with the [Phase 10H](phase10h.md) schema and base index. Run `python -m scripts.lab_extend` to restore the frozen supplement into a separate local index with the configured MiniLM model. Then run `python -m scripts.lab_supplement` and review the resulting metadata. Load only the new batches via `python scripts/lab_load.py --extension` with the private admin connection. The current index accepts incremental inserts. Re-evaluate recall as the corpus grows.
+- Apply `infra/lab_registration.sql` once. Deploy `infra/register/index.ts` as the pre-login `lab-register` function with platform JWT verification off. It checks the allowed site origin, project publishable key, input and service-only signup budget. The project publishable key is public. The trusted service assigns only the researcher role and never accepts client-provided role or email fields. Synthetic internal aliases have no mailbox. The first version budgets ten registration attempts per network bucket and 100 overall per hour. Shared networks may exhaust the allowance. Treat this as basic throttling, not identity proof.
+- Run `python scripts/lab_build.py` with the public environment variables and deploy the 14 staged files only. The worker, research database and registration service have separate security boundaries. No Render service is required.
+- Run `node beta/test.mjs`, `node beta/lab.test.mjs`, `node beta/lab-flow.test.mjs` and `node --check beta/spotlight.js`. For opt-in live checks use `python scripts/test_registration.py` and `python scripts/test_cloud_lab.py` as described in the earlier guide. The registration check creates a reusable QA account under the protected test directory. Exclude QA activity from usage reporting.
+- Before a large rollout prioritise account recovery, abuse controls and per-user search quotas, retention and deletion procedures, backup restoration, independent security review and concurrent load testing. Review the optional local model independently of default retrieval.

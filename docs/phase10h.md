@@ -1,5 +1,7 @@
 # Phase 10H · Cloud research beta
 
+> For public signup, the expanded collection and the current deployment, see [Phase 10I](phase10i.md). This document records the earlier invitation-only configuration.
+
 ## First session
 
 1. Open [the workspace](https://app.medintel.dev/workspace) and select **Activate an invitation**. Use a single-use researcher invitation and choose a password. Store the issued researcher ID and password in your password manager. There is no email recovery. Reviewer codes remain exclusive to [the expert pilot](https://review.medintel.dev/).

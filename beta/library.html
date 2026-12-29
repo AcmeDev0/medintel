@@ -1,16 +1,17 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="icon" href="/mark.svg"><link rel="stylesheet" href="/fonts.css"><script src="/plate.js" defer></script><title>MedIntel · Health research library</title><meta name="description" content="Explore 2,500 health research papers, compare sources and export a reading list."><link rel="stylesheet" href="/library.css"><script src="/library.js" defer></script></head>
-<body class="library"><header><div><a class="brand" href="/"><img src="/mark.svg" width="41" height="38" alt="">MedIntel</a><nav><a href="/" aria-current="page">Library</a><a id="review" href="https://review.medintel.dev/">Expert review ↗</a><button id="about">About</button><a class="entry" href="https://app.medintel.dev/workspace">Workspace <span>→</span></a></nav></div></header>
+<link rel="icon" href="/mark.svg"><link rel="stylesheet" href="/fonts.css"><script src="/plate.js" defer></script><title>MedIntel · Health research library</title><meta name="description" content="Explore 2,750 health research papers, compare sources and export a reading list."><link rel="stylesheet" href="/library.css"><script src="/spotlight.js" defer></script><script src="/library.js" defer></script></head>
+<body class="library"><header><div><a class="brand" href="/"><img src="/mark.svg" width="41" height="38" alt="">MedIntel</a><nav><a href="/" aria-current="page">Library</a><a id="review" href="https://review.medintel.dev/">Expert review ↗</a><button id="about">About</button><a href="https://app.medintel.dev/workspace">Sign in</a><a class="entry" href="https://app.medintel.dev/workspace#signup">Create account <span>→</span></a></nav></div></header>
 <section class="hero"><div class="wrap">
 <div class="plate" aria-hidden="true"></div>
 <div class="lead">
-<p class="tag">Open access · Health research</p>
-<h1>Explore the <em>evidence.</em></h1>
-<p class="deck">Search 2,500 papers across five fields of health research.</p>
+<p id="subject" class="tag">Open access · Health research</p>
+<h1 id="feature">Explore the <em>evidence.</em></h1>
+<p class="deck"><span id="fact">Search 2,750 papers across five fields of health research.</span><a id="source" target="_blank" rel="noopener noreferrer" hidden></a></p>
 <form id="search"><label for="q" hidden>Search titles, journals, identifiers and keywords</label><svg aria-hidden="true" viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="10" cy="10" r="7.4"/><path d="m16 16 6 6"/></svg>
 <input id="q" type="search" placeholder="Search topics, journals, DOI or PMID" maxlength="140" autocomplete="off"><button class="primary">Search</button></form>
 <div class="examples"><span>Try</span><button>Nigeria phototherapy</button><button>Maternal health</button><button>Chest X-ray</button></div>
+<div class="slideBar" role="group" aria-label="Science slides"><button id="prevSlide" aria-label="Previous slide">←</button><span id="position">01 / 06</span><button id="nextSlide" aria-label="Next slide">→</button><button id="pause">Pause</button></div>
 </div></div></section>
 <main><div class="tabs"><button id="all" aria-pressed="true">All papers</button><button id="saved" aria-pressed="false">Reading list (0)</button><span></span><button id="compare" disabled>Compare</button><button id="export" disabled>Export RIS ↓</button></div>
 <div class="layout"><aside><h2><svg aria-hidden="true" width="19" height="19" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M1 6h5m4 0h9M1 14h10m4 0h4"/><circle cx="8" cy="6" r="2"/><circle cx="13" cy="14" r="2"/></svg> Filters <button id="reset">Reset</button></h2>
