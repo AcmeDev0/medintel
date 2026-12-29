@@ -16,3 +16,28 @@
 .makerTask a{font-size:14px;text-decoration:underline;color:#136344}
 .makerActions button{padding:12px 18px;background:#105238;color:white;border-radius:10px}
 @media(max-width:700px){.makerTask{grid-template-columns:1fr}.makerTask a{margin-left:36px}.makerInputs label{min-width:0}}
+
+.factory{display:grid;gap:10px;margin:22px 0;min-width:0}
+.factoryBanner{background:radial-gradient(ellipse at 97% 0%,#45743c,transparent 56%),#083f30;border-radius:20px;padding:clamp(22px,4vw,42px);color:#fffdf0;margin:16px 0}
+.factoryBanner small{font:600 12px 'DM Sans',sans-serif;color:#ffe082;letter-spacing:.15em}
+.factoryBanner h2{font:500 clamp(32px,4vw,54px)/1.1 Newsreader,Georgia,serif;margin:20px 0 8px;color:#fffdf0;overflow-wrap:anywhere}
+.factoryBanner p{color:#edf6e6;max-width:66ch;line-height:1.55}
+.factoryBanner a{color:#ffdf80;text-decoration:underline;text-underline-offset:5px}
+.factoryMetrics{display:flex;gap:16px 9%;flex-wrap:wrap;border-top:1px solid #ffffff45;padding-top:18px}
+.factoryMetrics strong{font:500 36px Newsreader,Georgia,serif;color:#ffda73;display:block}
+.factoryMetrics span{font-size:14px}
+.factory details{border:1px solid #c9d7cb;padding:16px 22px;border-radius:13px;background:#fffef9;min-width:0;overflow-wrap:anywhere}
+.factory details[open]{border-color:#56846c}
+.factory summary{font:600 19px 'DM Sans',sans-serif;cursor:pointer;color:#0c4833}
+.factory p,.factory label{line-height:1.5;color:#324d43}
+.factory button,#makerLink{border-radius:10px;background:#115637;color:white;padding:11px 15px;margin:6px 9px 6px 0}
+.factory label{display:block;min-width:0;font-size:14px;font-weight:600}
+.factory label input:not([type=checkbox]),.factory textarea{display:block;width:100%;border:1px solid #bdcec1;border-radius:8px;background:#fff;padding:11px;font:400 16px 'DM Sans',sans-serif;color:#12382a;box-sizing:border-box}
+.factory .makerInputs,.vaultRow{border-top:1px solid #d4e0da;padding-top:16px;margin:16px 0}
+.factory input[type=checkbox]{margin:10px;width:20px;height:20px;accent-color:#105238}
+.factory pre{white-space:pre-wrap;font:400 15px/1.65 'DM Sans',sans-serif}
+.factory a{color:#18674d;text-decoration:underline}
+.factory [role=status]:empty{display:none}
+.factory [role=status]{background:#fff2c8;padding:10px}
+.factory .vaultRow a{display:block;margin:10px 0}
+@media(max-width:600px){.factory details{padding:14px}.factoryMetrics{gap:14px}.factoryMetrics span{font-size:12px}}

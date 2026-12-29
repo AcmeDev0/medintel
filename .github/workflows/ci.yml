@@ -59,6 +59,8 @@ jobs:
           node beta/lab-flow.test.mjs
           node beta/test.mjs
           node beta/phase12.test.mjs
+          node --experimental-global-webcrypto beta/phase13.test.mjs
+          node --check beta/factory.mjs
           node --check beta/planner.mjs
           BACKEND_ORIGIN=https://example.org python scripts/build_web.py
       - name: Enable pgvector in disposable database

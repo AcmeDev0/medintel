@@ -7,9 +7,9 @@
 <main>
 <div role="status" aria-live="polite" id="notice"></div>
 <section id="gate">
-<div class="intro"><div class="plate" aria-hidden="true"></div><p class="tag">Researcher access</p><h1>Your research <em>workspace.</em></h1>
-<p>Search full-text passages, follow the citations and turn potential gaps into a proposal for expert review.</p>
-<p>Create a free account to keep your research projects private. Expert reviewer codes work only on the separate review portal.</p>
+<div class="intro"><div class="plate" aria-hidden="true"></div><p class="tag">Research and manufacturing</p><h1>Your MedIntel <em>workspace.</em></h1>
+<p>Search the literature or open Manufacturer to prepare a Nigerian product file and request regulatory review.</p>
+<p>Create a free account to keep your research projects private. Neonatal pilot reviews use the separate review portal. Regulatory reviewers can create a project and open Manufacturer.</p>
 <p>Do not enter patient details, identifiers or confidential study data. Questions, source selections, responses and drafts are stored in your cloud project. Sign out on shared devices.</p></div>
 <form id="auth" class="panel">
 <div class="authTabs"><button type="button" id="signin" aria-pressed="true">Sign in</button><button type="button" id="signup" aria-pressed="false">Create account</button></div>
@@ -38,7 +38,7 @@
 <button data-tab="sources"><span>03</span> Sources</button>
 <button data-tab="map"><span>04</span> Evidence map</button>
 <button data-tab="plan"><span>05</span> Proposal</button>
-<button data-tab="regulation"><span>06</span> Regulatory</button>
+<button data-tab="regulation"><span>06</span> Manufacturer</button>
 </div>
 <button id="settings">Account settings</button><details><summary>Project settings</summary><button id="rename">Rename</button><button id="download">Export project</button><button id="reload">Reload</button><button id="remove">Delete</button><p id="account"></p><button id="changePass">Change password</button></details>
 </div>
@@ -60,7 +60,7 @@
 <form id="security" hidden class="panel"><h2>Change password</h2><label>Current password<input id="currentPass" type="password" required autocomplete="current-password"></label><label>New password · 14 characters minimum<input id="nextPass" type="password" minlength="14" maxlength="70" required autocomplete="new-password"></label><button class="primary">Update password</button><button type="button" id="cancelPass">Cancel</button></form>
 <form id="creation" class="panel" hidden><h2 id="createTitle">Start a project</h2><p>Give this study a name to begin gathering evidence.</p><label>Project name<input id="name" maxlength="120" required></label><button class="primary">Save project</button> <button id="cancel" type="button">Cancel</button></form>
 <div id="desk" hidden>
-<section id="home">
+<section id="home"><p><button id="makerLink">Open manufacturer dashboard →</button></p>
 <div class="welcome"><p class="tag">Project overview</p><h2 id="projectName"></h2><p id="lastEdit"></p><button id="resume" class="primary">Ask the literature →</button></div>
 <div id="stats"></div><div class="split"><div><h3>Recent questions</h3><div id="recent"></div></div><div><h3>Across your projects</h3><div id="portfolio"></div></div></div>
 </section>
@@ -88,7 +88,7 @@
 <form id="gap" class="panel"><h2>Map the evidence</h2><p>Compare coverage across the indexed collection using specific topic and setting terms. Check matching passages before drafting.</p>
 <div class="toolbar"><label>Topic<input id="topic" placeholder="phototherapy" required maxlength="80"></label><label>Setting or population<input id="setting" placeholder="Nigeria" required maxlength="80"></label><button class="primary">Map coverage</button></div></form>
 <div id="matrix"></div><div id="coverage"></div></section>
-<section id="regulation" hidden><div id="projectPlan"></div><h2>Regulatory sources</h2><p>Build a project reading list from unverified source records. Check the publisher and current legal status with a qualified reviewer. No entry is approved for compliance decisions.</p><div id="regRecords"></div></section>
+<section id="regulation" hidden><div id="factory"></div><div id="projectPlan"></div><h2>Regulatory sources</h2><p>Build a project reading list from unverified source records. Check the publisher and current legal status with a qualified reviewer. No entry is approved for compliance decisions.</p><div id="regRecords"></div></section>
 <section id="plan" hidden>
 <div class="panel"><h2>Proposal editor</h2><p>Start with a gap map and relevant source passages. A draft does not certify a gap or replace a methods or ethics review.</p>
 <label>Study design<select id="design"><option>Scoping review</option><option>Cohort study</option><option>Cross-sectional study</option><option>Qualitative study</option></select></label>

@@ -1,3 +1,4 @@
+import {factoryView} from './factory.mjs';
 import {planner} from './planner.mjs';
 import {terms,relevant,answer,validSynthesis,coverage,draft,url,screened,fields,periods,matrix,citation,transcript,catalogueRows} from './lab-core.mjs';
 
@@ -51,7 +52,7 @@ async function request(route,method='GET',data){
     if(r.status===401)throw Error('Session expired. Export unsaved edits and sign in again.');
     throw Error('Cloud request failed ('+r.status+'). Check your connection and project limits.');
   }
-  return r.status===204?null:r.json();
+  return r.status===204||(route.startsWith('/rest/v1/mi_evidence')&&method!=='GET')?null:r.json();
 }
 function mode(next,signup=false){
   register=signup;
@@ -143,13 +144,25 @@ $('security').onsubmit=task(async()=>{
 window.addEventListener('pageshow',event=>{if(event.persisted)location.reload()});
 
 let replyTo=null, mapView='both', selectedCell=null;
+function manufacturer(project){
+  factoryView($('factory'),{project,save,request,model,lock(value){
+    if(value&&(busy||project!==active))return false;
+    busy=value;$('lab').inert=value;
+    if(!value)notice();
+    return true;
+  }});
+}
 function tab(id){
-  if(id==='regulation'){
+  if(id==='regulation'&&!$('factory').children.length){
     const project=active;
+    manufacturer(project);
     planner($('projectPlan'),project.state.manufacturing||{},async manufacturing=>{
       if(project!==active||busy)throw Error('Project changed');
       busy=true;$('lab').inert=true;
-      try{await save({manufacturing});record('regulatory')}
+      try{
+        if($('factory').dataset.dirty)throw Error('Save company changes first.');
+        await save({manufacturing});manufacturer(project);record('regulatory')
+      }
       finally{busy=false;$('lab').inert=false}
     });
     registerView($('regRecords'),project.state.regulatory||[],async regulatory=>{
@@ -171,10 +184,13 @@ function tab(id){
   }
   if(id==='chat')scrollLatest();
 }
+$('makerLink').onclick=()=>tab('regulation');
 for(const button of document.querySelectorAll('[data-tab]'))button.onclick=()=>tab(button.dataset.tab);
 
-const clean=()=>!active||$('proposal').value===(active.state.proposal||'')||confirm('Discard unsaved proposal edits?');
+const clean=()=>!active||((!$('factory').dataset.dirty&&!$('projectPlan').dataset.dirty)||confirm('Discard unsaved manufacturer changes?'))&&draftClean();
+const draftClean=()=>!active||$('proposal').value===(active.state.proposal||'')||confirm('Discard unsaved proposal edits?');
 function select(id){
+  $('factory').replaceChildren();$('factory').dataset.dirty=$('projectPlan').dataset.dirty='';
   $('projectPlan').replaceChildren();$('regRecords').replaceChildren();
   active=projects.find(p=>p.id===id)||projects[0];
   $('security').reset();$('security').hidden=true;closeSettings();
@@ -200,6 +216,7 @@ function select(id){
   $('topic').value=active.state.map?.topic||'';
   $('setting').value=active.state.map?.setting||'';
   render();
+  if(location.hash==='#manufacturer')tab('regulation');
 }
 async function load(id){
   projects=await request(path+'?order=updated_at.desc');
@@ -242,7 +259,7 @@ $('creation').onsubmit=task(async()=>{
   $('creation').hidden=true;
 });
 $('remove').onclick=task(async()=>{
-  if(!confirm('Permanently delete '+active.name+' including its conversation and proposal?'))return;
+  if(!confirm('Permanently delete '+active.name+' including its conversation, proposal, manufacturer records, encrypted copies and route review?'))return;
   if(!(await request(target(),'DELETE')).length)throw Error('Reload the project before deleting it.');
   await load();
 });

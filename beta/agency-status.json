@@ -1,0 +1,53 @@
+{
+  "checked": "2026-12-29",
+  "sources": {
+    "pcn": {
+      "url": "https://pcn.gov.ng/wp-content/uploads/2025/05/Guidelines-for-Inspection-of-Pharmaceutical-Premises-January-2025.pdf",
+      "sha256": "0b780a2ef81d02c0adaa69992ed00ec20d0227b366ea5eb7635fb2fc8a39c5c0"
+    },
+    "ncc": {
+      "url": "https://www.ncc.gov.ng/industry/numbering-type-approval/type-approval",
+      "sha256": "a682cbd515a911faf36364a08d09915d61391eff06d896d76817b2759f107229"
+    },
+    "nepza": {
+      "url": "https://nepza.gov.ng/faq-2/",
+      "sha256": "64b092e99ad7bade4a817be448e0170c197223596d66f63bc649258a5f4cc3c7"
+    },
+    "cac": {
+      "url": "https://cac.gov.ng/services/company-registration",
+      "sha256": "01de4b2a78016fe5b1467c29172213adb46b87b1181c16d88339f0f7fcbe4821"
+    },
+    "imports": {
+      "url": "https://son.gov.ng/faqs/",
+      "sha256": "817b0c5c68e395a898fa23f91ba255e47c4787e4dee34937caef8505cb3281b6"
+    },
+    "son": {
+      "url": "https://son.gov.ng/mancap-faq/",
+      "sha256": "076de299f19a19ae1014d3a71cf0ead5a0cdb35d128fe90766d097cdefe1af93"
+    },
+    "standard": {
+      "url": "https://nnsdp.son.gov.ng/",
+      "sha256": "e6c95cf2773f7e0a6c253f11182b74190469b20379244f60f84e7f23f894d534"
+    },
+    "nafdac": {
+      "url": "https://registration.nafdac.gov.ng/assets/NAPAMSHelpDocument.pdf"
+    },
+    "portal": {
+      "url": "https://registration.nafdac.gov.ng/",
+      "sha256": "8efd5e6ae17a4e2442f6fc7af142dcf74dc68af35ee9a1802361d7a1ac04314c"
+    },
+    "food": {
+      "url": "https://www.nafdac.gov.ng/wp-content/uploads/Files/Resources/Guidelines/FOOD_GUIDELINES/Guidelines-for-Registration-of-Food-Products-and-Packaged-Water-Made-in-Nigeria.pdf"
+    },
+    "cosmetic": {
+      "url": "https://www.nafdac.gov.ng/wp-content/uploads/2024/02/Cosmetics-Products-Registration-Regulations-2023.pdf"
+    },
+    "device": {
+      "url": "https://www.nafdac.gov.ng/wp-content/uploads/Files/Resources/Guidelines/DR_And_R_Guidelines/Guidelines-for-Registration-of-Medical-Devices-in-Nigeria.pdf"
+    },
+    "nesrea": {
+      "url": "https://nesrea.gov.ng/permits/",
+      "sha256": "7bb1c433607ecba117a67cd70a369b84ff7f9e07c173cf0462fa801b3848637e"
+    }
+  }
+}

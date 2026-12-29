@@ -8,6 +8,10 @@ The first pilot targets **health-AI startups and research labs**. See the [proje
 
 **From sources to evidence.** The broader library now includes health AI, device software, computational modelling, clinical research and pharmaceutical research methods. This extends source coverage while preserving the Nigerian evidence-readiness pilot. Start studying the implementation with the [architecture and code guide](docs/ARCHITECTURE_AND_CODE_GUIDE.md), including system diagrams, then the [working brand foundation](docs/BRAND_FOUNDATION.md).
 
+## Phase 13 · Nigerian manufacturer workspace
+
+[Open the dashboard](https://app.medintel.dev/workspace#manufacturer) for company profiles, agency checklists, encrypted PDF copies, correspondence drafts, inspection follow-up, renewal reminders and independent route review. The [guide](docs/PHASE13.md) explains the seven agencies, source monitoring, privacy and beta limitations. Confirm applicability and file through official channels.
+
 ## Phase 12 · Research and manufacturing beta
 
 [Explore 5,000 papers](https://medintel.dev/) across nine fields. The 2,800 full-text papers support workspace search and 2,200 additional records support discovery. [Plan a Nigerian product registration](https://medintel.dev/regulatory.html) or read the [webinar guide and evaluation plan](docs/PHASE12.md). Specialist validation is pending.

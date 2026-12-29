@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 
 class Element {
+  dataset={};
   children=[];
   value='';
   hidden=false;
@@ -15,6 +16,7 @@ class Element {
   focus(){}
   setSelectionRange(start,end){this.selectionStart=start;this.selectionEnd=end}
   reset(){}
+  querySelector(){return new Element()}
   add(item){if(!this.children.length||item.selected)this.value=item.value;this.append(item)}
 }
 const html=readFileSync(new URL('lab.html',import.meta.url),'utf8');
@@ -64,6 +66,7 @@ globalThis.fetch=async(url,opts={})=>{
   return Response.json(project?[project]:[]);
 };
 const source=readFileSync(new URL('lab.js',import.meta.url),'utf8')
+  .replace('./factory.mjs',new URL('factory.mjs',import.meta.url).href)
   .replace('./planner.mjs',new URL('planner.mjs',import.meta.url).href)
   .replace('./lab-core.mjs',new URL('lab-core.mjs',import.meta.url).href);
 await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
@@ -128,6 +131,12 @@ try{
   assert.equal(find(n=>n.type==='date').value,'2027-03-01');
   assert.equal(find(n=>n.type==='checkbox').checked,true);
   assert.ok(project.state.proposal.endsWith(' edits'));
+  const dashboard=match=>find(match,get('factory'));
+  const nameField=dashboard(n=>n.textContent==='Company').children[0];
+  nameField.value='Sample factory';nameField.oninput();
+  await dashboard(n=>n.textContent==='Save profile').onclick();
+  assert.equal(project.state.factory.company,'Sample factory');
+  assert.equal(project.state.manufacturing.profile.product,'food');
   await get('remove').onclick();
   assert.equal(project,null);
   console.log('Project, scoped follow-up, map, proposal, reload and delete passed');
