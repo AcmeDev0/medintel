@@ -52,6 +52,7 @@ jobs:
           node --check beta/library.js
           node --check beta/plate.js
           node --check beta/spotlight.js
+          node --check beta/registry.js
           node --input-type=module --check < beta/lab.js
           node --input-type=module --check < beta/lab-worker.js
           node beta/lab.test.mjs

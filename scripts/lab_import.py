@@ -11,10 +11,14 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def prepare(extension=False):
+def prepare(extension=False, regional=False):
     OUT = ROOT / "data" / ("supplement-import" if extension else "lab-import")
     phases = ("phase10i",) if extension else ("phase8", "phase9")
     folder = "lab-extension" if extension else "africa-library"
+    if regional:
+        OUT = ROOT / "data" / "regional-import"
+        folder = "lab-regional"
+        phases = ("phase11",)
     OUT.mkdir(exist_ok=True)
     manifest = {
         x["id"]: x["sha256"]
@@ -26,7 +30,7 @@ def prepare(extension=False):
     db = sqlite3.connect((ROOT / "data" / folder / "index.sqlite3").as_uri() + "?mode=ro", uri=True)
     papers = {key: json.loads(meta) for key, meta in db.execute("select id,metadata from papers")}
     if {k: m["sha256"] for k, m in papers.items()} != manifest or len(papers) != (
-        250 if extension else 2500
+        50 if regional else 250 if extension else 2500
     ):
         raise ValueError("Manifest mismatch")
     hashes = []

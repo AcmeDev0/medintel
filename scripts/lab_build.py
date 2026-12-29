@@ -8,6 +8,11 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 FILES = (
+    "regional.json",
+    "register.json",
+    "registry.js",
+    "regulatory.html",
+    "privacy.html",
     "spotlight.js",
     "supplement.json",
     "mark.svg",

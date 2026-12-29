@@ -42,6 +42,7 @@ async function request(route,method='GET',data){
   if(route.startsWith(path)&&method!=='GET')headers.Prefer='return=representation';
   const r=await fetch(base+route,{method,headers,body:JSON.stringify(data),cache:'no-store',signal:AbortSignal.timeout(45000)});
   if(!r.ok){
+    if(route.includes('lab-account')&&r.status!==429)throw Error('Account request failed. Check your password or recovery code.');
     if(r.status===429)throw Error('Too many attempts. Please try again later.');
     if(route.includes('register'))throw Error(r.status===409?'Username unavailable. Try a different one or sign in.':'Registration unavailable. Check the details or try again later.');
     if(route.includes('enroll'))throw Error('Invitation unavailable or password rejected. Check the code or contact the organiser.');
@@ -67,7 +68,7 @@ function mode(next,signup=false){
   $('authTitle').textContent=next?'Create researcher ID':signup?'Join MedIntel':'Researcher sign-in';
   $('login').textContent=next?'Activate and sign in':signup?'Create my account':'Sign in';
   $('switch').textContent=next?'Back to sign-in':'Activate an invitation';
-  $('hint').textContent=signup?'Choose 5–28 letters, digits or underscores starting with a letter. Use at least 14 password characters and at most 70 bytes. Save both securely. Email recovery is unavailable.':next?'Choose a password of at least 14 characters, up to 70 bytes. Save your new ID and password. There is no email recovery.':'Sign in again after reloading or session expiry.';
+  $('hint').textContent=signup?'Choose 5–28 letters, digits or underscores starting with a letter. Use at least 14 password characters and at most 70 bytes. Save both securely. Set up a recovery code in Account settings after login.':next?'Choose a password of at least 14 characters, up to 70 bytes. Save your new ID and password. There is no email recovery.':'Sign in again after reloading or session expiry.';
 }
 $('signup').onclick=()=>{notice();mode(false,true)};
 $('signin').onclick=()=>{notice();mode(false)};
@@ -108,6 +109,7 @@ $('auth').onsubmit=task(async()=>{
   $('lab').hidden=$('out').hidden=false;
   expiry=setTimeout(signOut,auth.expires_in*1000);
   await load();
+  await participation('visit');
 });
 function signOut(){
   clearTimeout(expiry);
@@ -141,6 +143,15 @@ window.addEventListener('pageshow',event=>{if(event.persisted)location.reload()}
 
 let replyTo=null, mapView='both', selectedCell=null;
 function tab(id){
+  if(id==='regulation'){
+    const project=active;
+    registerView($('regRecords'),project.state.regulatory||[],async regulatory=>{
+      if(project!==active||busy)throw Error('Project changed');
+      busy=true;$('lab').inert=true;
+      try{await save({regulatory});record('regulatory')}
+      finally{busy=false;$('lab').inert=false}
+    });
+  }
   if(id==='map'&&active.state.map&&!catalogue)task(async()=>{
     await library();
     renderMatrix(active.state.map);
@@ -158,7 +169,7 @@ for(const button of document.querySelectorAll('[data-tab]'))button.onclick=()=>t
 const clean=()=>!active||$('proposal').value===(active.state.proposal||'')||confirm('Discard unsaved proposal edits?');
 function select(id){
   active=projects.find(p=>p.id===id)||projects[0];
-  $('security').reset();$('security').hidden=true;
+  $('security').reset();$('security').hidden=true;closeSettings();
   $('projects').replaceChildren(...projects.map(p=>new Option(p.name,p.id)));
   $('creation').hidden=!!active;
   $('projects').disabled=!active;
@@ -193,6 +204,7 @@ async function save(changes,name=active.name){
   const [saved]=await request(target(),'PATCH',{name,state});
   if(!saved)throw Error('Project changed elsewhere. Export any edits and reload.');
   Object.assign(active,saved);
+  if('proposal' in changes)record('proposal');
   $('projects').selectedOptions[0].textContent=name;
   render();
   notice('Saved to cloud.');
@@ -216,7 +228,7 @@ $('creation').onsubmit=task(async()=>{
   else{
     if(!clean())return;
     const [p]=await request(path,'POST',{name});
-    projects.unshift(p);
+    projects.unshift(p);record('project');
     select(p.id);
   }
   $('creation').hidden=true;
@@ -278,7 +290,7 @@ $('ask').onsubmit=task(async()=>{
   const method=vector?'MiniLM query':direct?'Local model unavailable, using article vectors':'Article vectors';
   const turn={question,words,text,hits,method,scope,previous:prior?.question};
   await save({history:[...history,turn].slice(-10)});
-  replyTo=null;$('find').value='';renderChat();
+  record('question');replyTo=null;$('find').value='';renderChat();
   $('question').value='';
   scrollLatest();
 });
@@ -312,7 +324,7 @@ $('gap').onsubmit=task(async()=>{
   if(previous?.topic===topic && previous.setting===setting)map.screening=previous.screening;
   else if(previous?.screening && !confirm('Replace the previous map and its screening decisions?'))return;
   delete map.topics;
-  mapView='both';selectedCell=null;await save({map});
+  mapView='both';selectedCell=null;await save({map});record('map');
 });
 $('draft').onclick=task(async()=>{
   const design=$('design').value;
@@ -323,7 +335,7 @@ $('draft').onclick=task(async()=>{
 });
 function link(id,title){
   const a=el('a',title);
-  a.href=url(id);a.target='_blank';a.rel='noopener';
+  a.href=url(id);a.onclick=()=>record('citation');a.target='_blank';a.rel='noopener';
   return a;
 }
 function evidence(parent,hits){
@@ -586,4 +598,63 @@ window.addEventListener('beforeunload',event=>{
   if(token&&active&&$('proposal').value!==(active.state.proposal||'')){
     event.preventDefault();event.returnValue=true;
   }
+});
+
+let participating=false;
+async function participation(action){
+  try{
+    participating=await request('/rest/v1/rpc/mi_adoption','POST',{action});
+    $('consent').textContent=participating?'Withdraw and erase usage records':'Opt in to usage measurement';
+    $('consent').disabled=false;
+  }catch{
+    participating=false;
+    $('consent').textContent='Measurement unavailable. Reopen settings to retry.';
+    $('consent').disabled=true;
+  }
+}
+function record(action){
+  if(participating)request('/rest/v1/rpc/mi_adoption','POST',{action}).catch(()=>{});
+}
+function closeSettings(){
+  $('secret').textContent='';
+  $('preferences').hidden=$('secretPanel').hidden=true;
+  $('verifyPass').value=$('deletion').value='';
+}
+$('consent').onclick=task(()=>participation(participating?'withdraw':'join'));
+$('settings').onclick=task(async()=>{
+  closeSettings();$('preferences').hidden=false;
+  $('preferences').scrollIntoView({block:'start'});
+  await participation('status');
+});
+$('closePrefs').onclick=closeSettings;
+$('hideCode').onclick=()=>{$('secretPanel').hidden=true;$('secret').textContent=''};
+const accountService='/functions/v1/lab-account';
+$('issue').onclick=task(async()=>{
+  const password=$('verifyPass').value;$('verifyPass').value='';
+  if(!password)throw Error('Confirm your current password to generate a code.');
+  if(!confirm('Generate a new single-use code and cancel the previous one?'))return;
+  const {code}=await request(accountService,'POST',{action:'issue',password});
+  $('secret').textContent=code;$('secretPanel').hidden=false;
+  $('secretPanel').scrollIntoView({block:'center'});
+});
+$('deleteAccount').onclick=task(async()=>{
+  const password=$('verifyPass').value;$('verifyPass').value='';
+  if(!password||$('deletion').value!=='DELETE')throw Error('Confirm your password and type DELETE.');
+  if(!confirm('Permanently delete your researcher account, projects, drafts and usage records?'))return;
+  await request(accountService,'POST',{action:'delete',password});
+  signOut();
+});
+$('forgot').onclick=()=>{
+  $('auth').hidden=true;$('recoverForm').hidden=false;notice();
+};
+$('backLogin').onclick=()=>{
+  $('recoverForm').reset();$('recoverForm').hidden=true;$('auth').hidden=false;mode(false);
+};
+$('recoverForm').onsubmit=task(async()=>{
+  const code=$('recoveryCode').value.trim(), password=$('recovered').value;
+  if(password!==$('recoveredAgain').value||password.trim().length<14||new TextEncoder().encode(password).length>70)
+    throw Error('Confirm both passwords match and contain at least 14 characters within 70 bytes.');
+  const {handle}=await request(accountService,'POST',{action:'recover',code,password});
+  $('backLogin').onclick();$('user').value=handle;
+  notice('Password reset. Sign in and create another recovery code.');
 });

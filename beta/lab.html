@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex"><link rel="icon" href="/mark.svg"><link rel="stylesheet" href="/fonts.css"><script src="/plate.js" defer></script><title>MedIntel · Research workspace</title>
 <link rel="stylesheet" href="/library.css"><link rel="stylesheet" href="/lab.css">
-<script type="module" src="/lab.js"></script></head>
+<script defer src="/registry.js"></script><script type="module" src="/lab.js"></script></head>
 <body class="lab"><header><div><a class="brand" href="/"><img src="/mark.svg" width="41" height="38" alt="">MedIntel</a><nav><a href="/">Library</a><a id="review" href="https://review.medintel.dev/">Expert review ↗</a><button id="out" class="entry" hidden>Sign out</button></nav></div></header>
 <main>
 <div role="status" aria-live="polite" id="notice"></div>
@@ -18,8 +18,14 @@
 <label>Password<input type="password" autocomplete="current-password" id="password" minlength="14" maxlength="70" required></label>
 <label id="confirmWrap" hidden>Confirm password<input id="confirmPassword" type="password" minlength="14" maxlength="70" autocomplete="new-password"></label><p id="hint">Your session lasts until sign-out, expiry or reload. Keep your researcher ID and password safe.</p>
 <button class="primary" id="login">Sign in</button>
-<button type="button" id="switch">I have an invitation</button>
-</form></section>
+<button type="button" id="forgot">Use a recovery code</button><button type="button" id="switch">I have an invitation</button>
+</form>
+<form class="panel" id="recoverForm" hidden><h2>Recover your account</h2>
+<p>Use the single-use code previously saved in Account settings. It expires after a year. A successful reset consumes the code. Generate a new one after sign-in.</p>
+<label>Recovery code<input type="password" id="recoveryCode" required maxlength="68" autocomplete="off"></label>
+<label>New password<input type="password" id="recovered" required minlength="14" maxlength="70" autocomplete="new-password"></label>
+<label>Confirm password<input type="password" id="recoveredAgain" required minlength="14" maxlength="70" autocomplete="new-password"></label>
+<button class="primary">Reset password</button> <button type="button" id="backLogin">Back to sign-in</button></form></section>
 <section id="lab" hidden>
 <div class="studio">
 <div class="rail">
@@ -32,10 +38,25 @@
 <button data-tab="sources"><span>03</span> Sources</button>
 <button data-tab="map"><span>04</span> Evidence map</button>
 <button data-tab="plan"><span>05</span> Proposal</button>
+<button data-tab="regulation"><span>06</span> Regulatory</button>
 </div>
-<details><summary>Project settings</summary><button id="rename">Rename</button><button id="download">Export project</button><button id="reload">Reload</button><button id="remove">Delete</button><p id="account"></p><button id="changePass">Change password</button></details>
+<button id="settings">Account settings</button><details><summary>Project settings</summary><button id="rename">Rename</button><button id="download">Export project</button><button id="reload">Reload</button><button id="remove">Delete</button><p id="account"></p><button id="changePass">Change password</button></details>
 </div>
 <div class="work">
+<section id="preferences" class="panel" hidden>
+<h2>Account settings</h2>
+<p>Private projects are stored in the cloud. Do not submit personal or patient information. <a href="/privacy.html" target="_blank" rel="noopener">Read the beta privacy notice ↗</a></p>
+<h3>Optional usage measurement</h3>
+<p>Help improve the beta. If you opt in, MedIntel records the days you sign in, create a project, ask a question, open a citation, map evidence, save a draft or select regulatory sources. No text or titles are included. Withdraw to erase these records.</p>
+<button id="consent" type="button">Check participation</button>
+<h3>Recovery and deletion</h3>
+<p>Save a recovery code somewhere private. A replacement cancels your previous code. Codes expire after one year. There is no email reset.</p>
+<label>Confirm current password<input id="verifyPass" type="password" autocomplete="current-password"></label>
+<button class="primary" id="issue">Generate recovery code</button>
+<div id="secretPanel" hidden><p>Copy this code now. It cannot be displayed again.</p><code id="secret"></code> <button id="hideCode">Done</button></div>
+<details><summary>Delete this account</summary><p>Deletes your researcher account, all projects and optional usage records. Download any work you want to keep first. Type DELETE below and confirm your current password above.</p>
+<label>Confirmation<input id="deletion" autocomplete="off"></label><button id="deleteAccount">Permanently delete my account</button></details>
+<button id="closePrefs">Close settings</button></section>
 <form id="security" hidden class="panel"><h2>Change password</h2><label>Current password<input id="currentPass" type="password" required autocomplete="current-password"></label><label>New password · 14 characters minimum<input id="nextPass" type="password" minlength="14" maxlength="70" required autocomplete="new-password"></label><button class="primary">Update password</button><button type="button" id="cancelPass">Cancel</button></form>
 <form id="creation" class="panel" hidden><h2 id="createTitle">Start a project</h2><p>Give this study a name to begin gathering evidence.</p><label>Project name<input id="name" maxlength="120" required></label><button class="primary">Save project</button> <button id="cancel" type="button">Cancel</button></form>
 <div id="desk" hidden>
@@ -67,6 +88,7 @@
 <form id="gap" class="panel"><h2>Map the evidence</h2><p>Compare coverage across the indexed collection using specific topic and setting terms. Check matching passages before drafting.</p>
 <div class="toolbar"><label>Topic<input id="topic" placeholder="phototherapy" required maxlength="80"></label><label>Setting or population<input id="setting" placeholder="Nigeria" required maxlength="80"></label><button class="primary">Map coverage</button></div></form>
 <div id="matrix"></div><div id="coverage"></div></section>
+<section id="regulation" hidden><h2>Regulatory intelligence</h2><p>Build a project reading list from unverified source records. Check the publisher and current legal status with a qualified reviewer. No entry is approved for compliance decisions.</p><div id="regRecords"></div></section>
 <section id="plan" hidden>
 <div class="panel"><h2>Proposal editor</h2><p>Start with a gap map and relevant source passages. A draft does not certify a gap or replace a methods or ethics review.</p>
 <label>Study design<select id="design"><option>Scoping review</option><option>Cohort study</option><option>Cross-sectional study</option><option>Qualitative study</option></select></label>
@@ -77,4 +99,4 @@
 <p id="counter" role="status"></p><details><summary>Insert a paper citation</summary><p>Use a saved paper to insert a numbered citation and its reference at the end of your draft.</p><div id="citations"></div></details>
 <button id="saveDraft">Save changes</button> · <button id="exportDraft">Download Markdown</button></div></section>
 </div></div></div></section>
-<footer>MedIntel research beta · Evidence discovery only · No patient information</footer></main></body></html>
+<footer>MedIntel research beta · Evidence discovery only · No patient information · <a href="/privacy.html">Privacy and recovery</a></footer></main></body></html>

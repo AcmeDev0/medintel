@@ -8,6 +8,10 @@ The first pilot targets **health-AI startups and research labs**. See the [proje
 
 **From sources to evidence.** The broader library now includes health AI, device software, computational modelling, clinical research and pharmaceutical research methods. This extends source coverage while preserving the Nigerian evidence-readiness pilot. Start studying the implementation with the [architecture and code guide](docs/ARCHITECTURE_AND_CODE_GUIDE.md), including system diagrams, then the [working brand foundation](docs/BRAND_FOUNDATION.md).
 
+## Phase 11 · Public research beta
+
+[Explore 2,800 papers](https://medintel.dev/) and the [regulatory source register](https://medintel.dev/regulatory.html). See the [beta guide](docs/PHASE11.md) and [evaluation protocol](docs/PHASE11_MANUSCRIPT.md). Independent validation is pending.
+
 ## Phase 10I · Public researcher dashboard
 
 [Open the researcher workspace](https://app.medintel.dev/workspace) to manage projects, search persistent vectors, ask follow-ups, compare topic and setting coverage and prepare citation-linked drafts. Read the [operating guide](docs/phase10i.md) for access, privacy, deployment and research limitations. Expert pilot accounts remain separate.
@@ -18,7 +22,7 @@ Open [the local evaluation dashboard](http://127.0.0.1:8000/research#pilot) for 
 
 ## African research coverage and the full-text library
 
-The [current collection](docs/AFRICAN_RESEARCH.md) has 2,500 open-access papers across neonatal care, diagnostic AI, biomedical devices, digital health and maternal and child health. In Research Explorer, open **African research coverage** to compare subregions, see country mentions in methods and prepare a local coverage review. The five domains have equal quotas. Domain mix, language and archive selection limit what counts can establish.
+The [original evaluation collection](docs/AFRICAN_RESEARCH.md) has 2,500 open-access papers across neonatal care, diagnostic AI, biomedical devices, digital health and maternal and child health. In Research Explorer, open **African research coverage** to compare subregions, see country mentions in methods and prepare a local coverage review. The five domains have equal quotas. Domain mix, language and archive selection limit what counts can establish.
 
 [Phase 8](docs/PHASE8.md) documents the original 500-paper pilot. The repository contains metadata and rebuild tools. Keep downloaded papers, vectors and reviewer worksheets local. Independent study-site and scientific review is pending.
 

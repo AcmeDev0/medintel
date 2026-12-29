@@ -1,6 +1,7 @@
 """A fixed retrieval pool. Hide ranks, predictions and other ratings during independent review."""
 import hashlib
 import json
+import random
 from collections import Counter, defaultdict
 
 from app.services import catalogue
@@ -71,6 +72,19 @@ def state(entries):
     return "disputed", None
 
 
+def paired_precision(keyword, hybrid):
+    differences = [h - k for k, h in zip(keyword, hybrid, strict=True)]
+    n = len(differences)
+    result = {"questions": n, "hybrid_minus_keyword": None, "interval_95": None}
+    if n:
+        result["hybrid_minus_keyword"] = round(sum(differences) / (5 * n), 4)
+    if n >= 2:
+        rng = random.Random(11)  # noqa: S311 - reproducible bootstrap resampling
+        samples = sorted(sum(rng.choices(differences, k=n)) for _ in range(2000))
+        result["interval_95"] = [round(samples[i] / (5 * n), 4) for i in (49, 1949)]
+    return result
+
+
 def metrics(pool, reviews, data):
     final = {}
     by_track = {name: Counter() for name in LABELS}
@@ -87,6 +101,7 @@ def metrics(pool, reviews, data):
     def ratio(value, n):
         return round(value / n, 4) if n else None
 
+    scores = {}
     comparison = {}
     for method in ("keyword", "hybrid"):
         scored = []
@@ -103,6 +118,7 @@ def metrics(pool, reviews, data):
                 else:
                     scored.append(relevant)
                     domains[qid.split("-")[0]].append(relevant)
+        scores[method] = scored
         comparison[method] = {"questions": len(scored), "precision_at_5": ratio(sum(scored), 5 * len(scored)),
                               "controls_scored": len(controls), "controls_with_positive": sum(bool(n) for n in controls),
                               "domains": {d: {"questions": len(nums), "precision_at_5": ratio(sum(nums), 5 * len(nums)),
@@ -122,7 +138,8 @@ def metrics(pool, reviews, data):
         if case["track"] == "site" and case["first_case"]:
             nigeria[(reviews[k][-1]["scope"] if final[k] == "site" else "other_location_or_source")
                     if k in final else "pending"] += 1
-    return {"nigeria": nigeria, "tracks": by_track, "agreement": agreement, "comparison": comparison, "site_counts": matrix,
+    return {"paired_precision": paired_precision(**scores),
+            "nigeria": nigeria, "tracks": by_track, "agreement": agreement, "comparison": comparison, "site_counts": matrix,
             "site_precision": ratio(tp, tp + matrix["false_positive"]),
             "site_recall": ratio(tp, tp + matrix["false_negative"])}
 

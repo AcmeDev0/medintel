@@ -14,14 +14,22 @@ ROOT = Path(__file__).resolve().parents[1]
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--extension", action="store_true")
-    extension = parser.parse_args().extension
+    parser.add_argument("--regional", action="store_true")
+    args = parser.parse_args()
+    extension = args.extension or args.regional
     OUT = ROOT / "data" / ("supplement-import" if extension else "lab-import")
+    if args.regional:
+        OUT = ROOT / "data" / "regional-import"
     hashes = json.loads((OUT / "manifest.json").read_text())
     terms = json.loads((ROOT / "beta/terms.json").read_text(encoding="utf8"))
     if extension:
         terms = {
             r["id"]: r["terms"]
-            for r in json.loads((ROOT / "beta/supplement.json").read_text(encoding="utf8"))
+            for r in json.loads(
+                (
+                    ROOT / ("beta/regional.json" if args.regional else "beta/supplement.json")
+                ).read_text(encoding="utf8")
+            )
         }
     extension_size = 0
     with psycopg.connect(os.environ["LAB_ADMIN_DSN"], sslmode="verify-full") as db:
@@ -57,7 +65,13 @@ def main():
         counts = db.execute("""
             select count(distinct paper),count(*) from mi_lab.passages
         """).fetchone()
-        if counts != ((2750, 116508 + extension_size) if extension else (2500, 116508)):
+        if counts != (
+            (2800, 130128 + extension_size)
+            if args.regional
+            else (2750, 116508 + extension_size)
+            if extension
+            else (2500, 116508)
+        ):
             raise ValueError(f"Unexpected corpus counts {counts}")
         print(counts)
 

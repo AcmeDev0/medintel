@@ -33,6 +33,7 @@ let project;
 globalThis.fetch=async(url,opts={})=>{
   const body=opts.body&&JSON.parse(opts.body);
   if(url==='/catalogue')return Response.json([{id:hit.paper,title:hit.title,terms:'',year:'2020',domain:'neonatal'}]);
+  if(url==='/regional.json')return Response.json(Array.from({length:50},(_,i)=>({id:'PMC'+(5000+i),domain:'devices',title:'Other',year:'2025',terms:''})));
   if(url==='/supplement.json')return Response.json(Array.from({length:2749},(_,i)=>({id:'PMC'+(1000+i),domain:'digital',title:'Unrelated',year:'2026',terms:''})));
   if(url.includes('/functions/v1/lab-register')){
     assert.equal(body.handle,'example_user');
@@ -41,6 +42,7 @@ globalThis.fetch=async(url,opts={})=>{
   if(url.includes('/auth/v1/token'))return Response.json({user:{app_metadata:{mi_lab:'researcher'}},access_token:'test',expires_in:60});
   if(url.includes('/logout'))return Response.json({});
   assert.equal(opts.headers.Authorization,'Bearer test');
+  if(url.includes('mi_adoption'))return Response.json(false);
   if(url.includes('mi_search')){
     assert.equal(body.pid,project.id);
     assert.ok(body.keywords.includes('phototherapy'));

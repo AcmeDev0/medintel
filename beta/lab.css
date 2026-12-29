@@ -107,3 +107,10 @@
 .authTabs{display:flex;gap:0;background:#ebf2ea;padding:4px;border-radius:9px;margin-bottom:25px}
 #auth .authTabs button{flex:1;border-radius:7px}
 .authTabs [aria-pressed=true]{background:white;box-shadow:0 1px 5px #063c2920;color:var(--green)}
+
+#preferences h3{margin:24px 0 6px}#secretPanel{padding:15px;background:#fff3bb;overflow-wrap:anywhere}#deleteAccount{color:#912e25}
+#regRecords .toolbar,#registry .toolbar{margin-top:20px}
+#registry article,#regRecords article{margin-top:14px}#regRecords article>div,#registry article>div{flex-wrap:wrap}
+#registry summary,#regRecords summary{margin-top:12px}.rail{max-height:calc(100vh - 40px);overflow:auto}
+#registry .toolbar input,#regRecords .toolbar input{font:16px system-ui;padding:11px;width:100%;border:1px solid var(--line);border-radius:7px}
+main>.welcome{margin-top:26px}main>.welcome h2{font:500 40px var(--display)}

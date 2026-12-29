@@ -41,6 +41,18 @@ def test_matched_denominator_disputes_and_immutable_raw_agreement():
     assert pilot.state([{"label": "site", "scope": s} for s in ["incidental", "availability"]])[0] == "disputed"
 
 
+def test_paired_precision_excludes_controls_and_incomplete_cases():
+    pool = {k: {"track": "benchmark"} for k in ("a", "b")}
+    reviews = {"a": [{"label": "relevant"}] * 2}
+    rows = {qid: {"keyword_cases": [], "hybrid_cases": [key]}
+            for qid, key in [("q-01", "a"), ("q-02", "b"), ("q-19", "a")]}
+    result = pilot.metrics(pool, reviews, {"retrieval": rows})["paired_precision"]
+    assert result == {"questions": 1, "hybrid_minus_keyword": 0.2, "interval_95": None}
+    assert pilot.paired_precision([], [])["hybrid_minus_keyword"] is None
+    assert pilot.paired_precision([1, 2], [0, 1])["interval_95"] == [-0.2, -0.2]
+    assert pilot.paired_precision([1, 0], [0, 1])["interval_95"] == [-0.2, 0.2]
+
+
 def test_stratified_site_sample():
     rows, signals = {}, {}
     for domain in catalogue.LABELS:

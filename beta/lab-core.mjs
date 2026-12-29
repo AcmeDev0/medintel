@@ -129,13 +129,37 @@ export function transcript(history){
 }
 
 export async function catalogueRows(){
-  const parts=await Promise.all(['/catalogue','/supplement.json'].map(async path=>{
+  const parts=await Promise.all(['/catalogue','/supplement.json','/regional.json'].map(async path=>{
     const res=await fetch(path,{signal:AbortSignal.timeout(60000)});
     if(!res.ok)throw Error('Library unavailable. Retry shortly.');
     return res.json();
   }));
   const rows=parts.flat();
-  if(rows.length!==2750 || new Set(rows.map(p=>p.id)).size!==rows.length ||
+  if(rows.length!==2800 || new Set(rows.map(p=>p.id)).size!==rows.length ||
      rows.some(p=>!/^PMC\d+$/.test(p.id)||!Object.hasOwn(fields,p.domain)))throw Error('Incomplete collection. Reload the library.');
   return rows;
+}
+
+// Editorial descriptions come from the abstracts of these specific records.
+// Other features use catalogue overlap, never inferred clinical outcomes.
+const briefs={
+  PMC12193846:['Are newborn units ready?', 'Across 65 newborn units in Kenya, Malawi, Nigeria and Tanzania, the median standards-based readiness score rose from 51% at baseline to 60% in 2023.','newborn'],
+  PMC11467854:['A second look at chest X-rays.', 'In a childhood TB study, reviewers read 278 of 309 selected X-rays again. Transferring the images and finding time for a second reading were two obstacles.','chest'],
+  PMC11902706:['Can a watch measure oxygen?', 'Researchers tested blood oxygen readings from a phone and a watch. They called for further testing in people with darker skin tones.','oximetry'],
+  PMC12021854:['Keeping newborns warm.', 'A study in three hospitals in western Kenya identified keeping newborns warm during transfers as an ongoing challenge.','newborn'],
+  PMC12758792:['Digital care, local questions.', 'What does it take to support primary care with digital tools? This paper looks at health systems in sub-Saharan Africa.','digital']
+};
+const excluded=new Set('among about through against using study findings evidence analysis studies research review health results based effect factors evaluation systematic clinical patients impact cross sectional retrospective experience assessment associated african Africa hospital treatment randomized trial methods outcomes diseases approach survey africa prospective qualitative national global population'.toLowerCase().split(' '));
+export function story(p,collection,counts){
+  const lead=briefs[p.id];
+  const candidates=(p.title.toLowerCase().match(/[a-z]{5,}/g)||[]).filter(t=>!excluded.has(t)&&counts.get(t)>=4);
+  const word=lead?.[2]||candidates.sort((a,b)=>counts.get(a)-counts.get(b))[0];
+  const useTerm=word&&p.tokens.has(word);
+  const matches=collection.filter(row=>useTerm?row.tokens.has(word):row.domain===p.domain);
+  const topic=useTerm?word[0].toUpperCase()+word.slice(1):fields[p.domain];
+  const title=lead?.[0]||(p.title.length<=64?p.title:topic+' in focus.');
+  const fact=lead?.[1]||(p.title.length<=64?
+    (useTerm?matches.length+' papers mention “'+word+'” in their titles or indexed terms.':matches.length+' papers are indexed in this field.')+' Explore how the studies differ across years.':
+    (p.title.length>185?p.title.slice(0,182).replace(/\s+\S*$/,'')+'…':p.title));
+  return {title,fact,topic,matches};
 }

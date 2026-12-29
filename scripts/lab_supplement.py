@@ -12,7 +12,8 @@ from scripts.lab_import import prepare
 
 def main():
     rows = list(map(json.loads, FROZEN.read_text(encoding="utf8").splitlines()))
-    prepare(extension=True)
+    regional = FROZEN.name == "phase11.jsonl"
+    prepare(extension=True, regional=regional)
     db = sqlite3.connect((ROOT / "index.sqlite3").as_uri() + "?mode=ro", uri=True)
     counts = {p["id"]: Counter() for p in rows}
     passages = 0
@@ -51,7 +52,7 @@ def main():
         }
         public["terms"] = " ".join(sorted(set(selected) | (focus & words.keys())))
         result.append(public)
-    (BASE / "beta/supplement.json").write_text(
+    (BASE / ("beta/regional.json" if regional else "beta/supplement.json")).write_text(
         json.dumps(result, ensure_ascii=False, indent=1) + "\n", encoding="utf8"
     )
     print(passages, "passages", sum(p["regional_query"] for p in rows), "regional records")

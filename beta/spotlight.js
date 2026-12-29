@@ -1,108 +1,143 @@
-// Original explanatory drawings. Only the publication slide describes a particular study.
-(() => {
-  const plate=document.querySelector('.hero .plate');
-  const botanical=plate.firstElementChild;
-  const get=id=>document.getElementById(id);
-  const svg=(type,attrs={},parent=plate)=>{
-    const element=document.createElementNS('http://www.w3.org/2000/svg',type);
-    for(const [key,value] of Object.entries(attrs))element.setAttribute(key,value);
-    parent.append(element);return element;
-  };
-  const ink='#075944',leaf='#3b926d',gold='#b37232',mint='#c3e4b8';
-  function draw(kind){
-    const root=svg('svg',{viewBox:'0 0 490 350',fill:'none'});
-    const line=(x1,y1,x2,y2,stroke=leaf,width=2)=>svg('line',{x1,y1,x2,y2,stroke,'stroke-width':width,'stroke-linecap':'round'},root);
-    const dot=(cx,cy,r,fill=ink)=>svg('circle',{cx,cy,r,fill},root);
-    const label=(x,y,text)=>{svg('text',{x,y,fill:ink,'font-size':16,'font-family':'DM Sans, sans-serif','text-anchor':'middle'},root).textContent=text};
-    const ring=(cx,cy,r,stroke=leaf)=>svg('circle',{cx,cy,r,stroke,'stroke-width':1.5},root);
-    for(const r of [116,150])svg('circle',{cx:245,cy:163,r,stroke:leaf,opacity:.33,'stroke-dasharray':'2 5'},root);
-    if(kind===1){
-      const pos=(i,sign)=>[245+sign*77*Math.sin(i*.31+.5),32+i*6.5];
-      for(let i=0;i<=40;i++){
-        const a=pos(i,1), b=pos(i,-1);
-        if(i%2===0){
-          line(...a,245,a[1],i%4?gold:leaf,4);
-          line(245,a[1],...b,i%4?leaf:gold,4);
-        }
-        for(const side of [1,-1]){
-          if(i)line(...pos(i-1,side),...pos(i,side),side===1?ink:'#65ab85',8);
-          dot(...pos(i,side),3,i%2?'#95d899':ink);
-        }
-      }
-      label(245,330,'DNA  /  Two linked strands');
-    }else if(kind===2){
-      for(let row=0;row<6;row++)for(let col=0;col<12;col++){
-        const accent=(col+3*row)%7===0;
-        svg('rect',{x:79+col*28,y:78+row*30,width:24,height:26,rx:4,fill:accent?gold:[mint,leaf,ink,'#a9cfaa'][col%4]},root);
-      }
-      label(245,49,'Comparing sequences');
-      label(245,301,'Illustrative differences in amber');
-    }else if(kind===3){
-      for(let i=0;i<72;i++){
-        const angle=i*Math.PI/36;
-        const pos=r=>[235+r*Math.cos(angle),158+r*Math.sin(angle)];
-        line(...pos(90),...pos(116),leaf,2);
-        dot(...pos(90),3.8,leaf);dot(...pos(116),4.5,ink);
-      }
-      for(let i=0;i<24;i++)dot(235+58*Math.cos(2.4*i)*Math.sqrt(i/24),158+58*Math.sin(2.4*i)*Math.sqrt(i/24),5,gold);
-      line(276,135,373,68);label(406,64,'Cargo');
-      line(298,250,370,265);label(399,284,'Lipid layers');
-      label(235,318,'Liposome  /  Cross section');
-    }else if(kind===4){
-      for(let i=0;i<3;i++){
-        const x=102+142*i;
-        if(i)line(x-92,153,x-50,153);
-        ring(x,153,50);
-        const count=[12,5,1][i];
-        for(let j=0;j<count;j++)dot(x+29*Math.cos(j*2.4)*Math.sqrt(j/count),153+29*Math.sin(j*2.4)*Math.sqrt(j/count),i===2?12:6,i===2?gold:ink);
-        label(x,235,['Explore','Evaluate','Prioritise'][i]);
-      }
-      label(245,305,'Concept only  /  No measured rates');
-    }else{
-      const points=[[245,148],[155,84],[330,85],[117,205],[190,254],[297,249],[370,193]];
-      for(const point of points.slice(1)){line(...points[0],...point);ring(...point,22);dot(...point,8,leaf)}
-      dot(...points[0],40,ink);
-      line(227,148,263,148,mint,7);line(245,130,245,166,mint,7);
-      label(245,315,'Digital primary care  /  Concept diagram');
+// Research stories are tied to article IDs. Generated counts describe only this catalogue.
+window.addEventListener('libraryready',async ({detail:papers})=>{
+  const {fields,story}=await import('./lab-core.mjs');
+  const $=id=>document.getElementById(id);
+  const make=(tag,text)=>{const n=document.createElement(tag);n.textContent=text;return n};
+  const hero=document.querySelector('.hero'), figure=$('figure');
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)');
+  let paused=reduce.matches, plot=false, timer, current, order=[], cursor=0;
+  const library=papers.map(p=>({...p,tokens:new Set((p.title+' '+p.terms).toLowerCase().match(/[a-z0-9]+/g))}));
+  const frequency=new Map();
+  for(const p of library)for(const w of p.tokens)frequency.set(w,(frequency.get(w)||0)+1);
+  function cycle(first=false){
+    const rows=library.filter(p=>!$('channel').value||p.domain===$('channel').value);
+    for(let i=rows.length-1;i>0;i--){
+      const j=Math.floor(Math.random()*(i+1));[rows[i],rows[j]]=[rows[j],rows[i]];
     }
+    if(first){
+      const leads=['PMC12193846','PMC11467854','PMC11902706','PMC12021854','PMC12758792'];
+      const lead=leads.map(key=>rows.find(p=>p.id===key)).filter(Boolean);
+      const rest=rows.filter(p=>!leads.includes(p.id));
+      return [...lead,...rest];
+    }
+    if(rows.length>1&&rows[0]===order.at(-1))rows.push(rows.shift());
+    return rows;
   }
-  const slides=[
-    ['Health research','Explore the evidence.','Search 2,750 open-access papers across five fields of health research.','',''],
-    ['Genetics','The shape of DNA.','Two strands wind into a double helix. Their bases pair in a specific pattern, A with T and C with G.','NHGRI','https://www.genome.gov/genetics-glossary/Deoxyribonucleic-Acid-DNA'],
-    ['Bioinformatics','Patterns in data.','Bioinformatics brings biology and computing together to organise and interpret information such as DNA sequences.','NHGRI','https://www.genome.gov/genetics-glossary/Bioinformatics'],
-    ['Drug delivery','Inside a liposome.','A liposome is a small bubble made of fat-like material. It can carry a medicine inside it.','NCI','https://www.cancer.gov/publications/dictionaries/cancer-terms/def/liposome'],
-    ['Drug discovery','Finding candidates.','Researchers investigate disease processes and evaluate potential compounds before deciding which ones warrant more study.','FDA','https://www.fda.gov/patients/drug-development-process/step-1-discovery-and-development'],
-    ['Featured paper · 2026','Digital health in Africa.','Explore a study of digital health interventions in primary healthcare systems in sub-Saharan Africa.','Read the paper','https://europepmc.org/articles/PMC12758792']
-  ];
-  let index=0, timer;
-  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
-  let paused=reduced.matches;
-  function show(next){
-    index=(next+slides.length)%slides.length;
-    const [topic,title,body,source,href]=slides[index];
-    const heading=get('feature');
-    const split=title.lastIndexOf(' ');
-    const em=document.createElement('em');em.textContent=title.slice(split+1);
-    heading.replaceChildren(title.slice(0,split+1),em);
-    get('subject').textContent=index?topic:'Open access · '+topic;
-    get('fact').textContent=body+' ';
-    const a=get('source');
-    a.hidden=!href;a.href=href;a.textContent=source+' ↗';
-    get('position').textContent='0'+(index+1)+' / 06';
-    plate.replaceChildren();
-    if(index)draw(index);else plate.append(botanical);
+  function pause(value){
+    clearTimeout(timer);paused=value;
+    hero.classList.toggle('paused',paused);
+    $('pause').textContent=paused?'Play':'Pause';
+    if(!paused)timer=setTimeout(tick,13000);
   }
-  function play(stop){
-    paused=stop;
-    clearInterval(timer);
-    get('pause').textContent=paused?'Play':'Pause';
-    if(!paused)timer=setInterval(()=>{
-      if(!document.hidden&&!document.querySelector('.hero').contains(document.activeElement))show(index+1);
-    },11000);
+  function tick(){
+    if(paused)return;
+    if(figure.contains(document.activeElement)||$('graphic').matches(':hover')||document.hidden||$('info').open||document.activeElement===$('source')||document.activeElement===$('channel')||$('q').value){
+      timer=setTimeout(tick,2000);return;
+    }
+    step(1,false);
   }
-  get('nextSlide').onclick=()=>{play(true);show(index+1)};
-  get('prevSlide').onclick=()=>{play(true);show(index-1)};
-  get('pause').onclick=()=>{play(!paused);get('pause').blur()};
-  reduced.onchange=()=>{if(reduced.matches)play(true)};
-  show(0);play(paused);
-})();
+  function step(delta,manual=true){
+    cursor+=delta;
+    if(cursor>=order.length){order=cycle();cursor=0}
+    if(cursor<0)cursor=order.length-1;
+    if(manual)pause(true);
+    plot=cursor%2===1;
+    show(order[cursor]);
+  }
+  function browse(rows,title){
+    pause(true);
+    const details=$('details');details.replaceChildren(make('h2',title),make('p','Shared title or indexed terms. Open a paper to check the evidence and setting.'));
+    function batch(start){
+      rows.slice(start,start+8).forEach(p=>{
+        const article=make('article',''),a=make('a',p.title+' ↗');
+        a.href='https://europepmc.org/articles/'+p.id;a.target='_blank';a.rel='noopener noreferrer';
+        const feature=make('button','Feature this paper');
+        feature.onclick=()=>{
+          $('info').close();cursor=order.indexOf(p);
+          if(cursor<0){$('channel').value='';order=cycle();cursor=order.indexOf(p)}
+          show(p);
+        };
+        article.append(a,make('p',p.journal+' · '+p.year+' · '+p.id),feature);
+        details.append(article);
+      });
+      if(start+8<rows.length){
+        const more=make('button','Show more papers');more.onclick=()=>{more.remove();batch(start+8)};details.append(more);
+      }
+    }
+    batch(0);$('info').showModal();
+  }
+  function graph(){
+    // An illustrated study figure remains separate from the catalogue histogram.
+    const pairs=current.id==='PMC11902706'&&!plot;
+    if(pairs){
+      figure.classList.add('charting');
+      $('plotToggle').textContent='Explore by year ↗';
+      $('plotToggle').setAttribute('aria-pressed','false');
+      const stage=$('graphic');
+      stage.hidden=false;
+      stage.replaceChildren(make('h3','Blood oxygen measurements'));
+      for(const [device,n] of [['Phone',257],['Watch',247]]){
+        const track=make('div','');
+        track.className='pairTrack';
+        const fill=make('div','');
+        fill.className='pairFill '+device;
+        track.append(fill);
+        stage.append(make('strong',device+' · '+n+' pairs'),track);
+      }
+      stage.append(make('p','Counts of paired readings in this study. Bar length shows sample size, not accuracy.'));
+      return;
+    }
+    figure.classList.toggle('charting',plot);
+    $('plotToggle').textContent=plot?'Show illustration':'Explore by year ↗';
+    $('plotToggle').setAttribute('aria-pressed',String(plot));
+    const stage=$('graphic');
+    stage.hidden=!plot;
+    if(!plot)return;
+    stage.replaceChildren(make('h3',current.topic+' · '+current.matches.length+' papers'));
+    const chart=make('div','');chart.className='bars';
+    const buckets=[['≤2018',0,2018],['19–20',2019,2020],['21–22',2021,2022],['23–24',2023,2024],['2025+',2025,9999]].map(([label,a,b])=>[label,current.matches.filter(p=>Number(p.year)>=a&&Number(p.year)<=b)]);
+    const max=Math.max(...buckets.map(([,rows])=>rows.length),1);
+    for(const [label,rows] of buckets){
+      const button=make('button','');
+      const bar=document.createElementNS('http://www.w3.org/2000/svg','svg');
+      bar.setAttribute('viewBox','0 0 40 105');
+      const rect=document.createElementNS(bar.namespaceURI,'rect'),h=Math.max(1,100*rows.length/max);
+      for(const [k,v] of Object.entries({x:1,y:105-h,width:38,height:h,rx:4,fill:'#ffce60'}))rect.setAttribute(k,v);
+      bar.append(rect);button.append(make('b',rows.length),bar,make('span',label));button.disabled=!rows.length;
+      button.onclick=()=>browse(rows,current.topic+' · '+label);
+      chart.append(button);
+    }
+    stage.append(chart,make('p','Select a bar to inspect indexed papers by publication year.'));
+  }
+  function show(p){
+    current=story(p,library,frequency);current.id=p.id;
+    $('subject').textContent=fields[p.domain]+'  /  '+p.year;
+    const title=current.title,split=title.lastIndexOf(' ');
+    $('feature').replaceChildren(title.slice(0,split+1),make('em',title.slice(split+1)));
+    $('fact').textContent=current.fact;
+    $('source').href='https://europepmc.org/articles/'+p.id;
+    $('source').title=p.title;
+    $('journal').textContent=p.journal+' · '+p.id;
+    $('source').textContent='Read the study ↗';
+    $('byline').hidden=false;
+    $('explore').textContent='Related papers ('+current.matches.length+')';
+    $('explore').onclick=()=>browse([p,...current.matches.filter(r=>r.id!==p.id)],current.topic);
+    $('story').className=title.length>54?'compact':'';
+    figure.dataset.field=p.domain;
+    graph();
+    if(!reduce.matches){
+      $('story').animate([{opacity:.2,transform:'translateY(12px)'},{opacity:1,transform:'none'}],{duration:570,easing:'ease-out'});
+      figure.animate([{opacity:.35},{opacity:1}],{duration:650});
+    }
+    if(!paused)pause(false);
+  }
+  for(const [id,name] of Object.entries(fields))$('channel').add(new Option(name,id));
+  $('channel').onchange=()=>{order=cycle();cursor=0;show(order[0])};
+  $('prevSlide').onclick=()=>step(-1);$('nextSlide').onclick=()=>step(1);
+  $('pause').onclick=()=>pause(!paused);
+  $('plotToggle').onclick=()=>{pause(true);plot=!plot;graph()};
+  $('plotToggle').hidden=false;
+  reduce.onchange=()=>{if(reduce.matches)pause(true)};
+  hero.querySelector('.slideBar').hidden=false;
+  order=cycle(true);show(order[0]);pause(paused);
+},{once:true});

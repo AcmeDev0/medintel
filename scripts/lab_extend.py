@@ -30,21 +30,29 @@ def collect(client):
     existing = list(c.records())
     old = list(manifest().values()) + existing
     seen = set().union(*(c.keys(x) | {"pmid:" + x["pmid"]} for x in old))
+    regional_only = FROZEN.name == "phase11.jsonl"
+    quota = 25 if regional_only else 50
     count = Counter(x["domain"] for x in existing)
     with ThreadPoolExecutor(6) as pool:
         for domain in e.QUERIES:
-            for regional in (True, False):
+            for regional in (True,) if regional_only else (True, False):
                 queue = e.pages(client, domain, regional)
-                while count[domain] < 50:
+                while count[domain] < quota:
                     batch = []
                     for r in queue:
                         if (
                             "id:" + r["pmcid"] not in seen
                             and "pmid:" + r["pmid"] not in seen
-                            and r.get("pubYear") == "2026"
+                            and (
+                                r.get("pubYear") == "2026"
+                                or (
+                                    regional_only
+                                    and r.get("pubYear", "") in map(str, range(2015, 2027))
+                                )
+                            )
                         ):
                             batch.append(r)
-                        if len(batch) >= min(15, 50 - count[domain]):
+                        if len(batch) >= min(15, quota - count[domain]):
                             break
                     if not batch:
                         break
@@ -64,7 +72,7 @@ def collect(client):
                         seen.update(keys)
                         count[domain] += 1
                     print(domain, count[domain], flush=True)
-    if count != dict.fromkeys(e.QUERIES, 50):
+    if count != dict.fromkeys(e.QUERIES, quota):
         raise ValueError(count)
     FROZEN.write_text(
         "".join(json.dumps(x, ensure_ascii=False, sort_keys=True) + "\n" for x in c.records()),
@@ -89,8 +97,10 @@ def main():
         for row in records:
             if not (ROOT / (row["id"] + ".xml")).exists():
                 c.save(row, c.download(client, row["id"]))
+    # Initialise WAL before starting concurrent inserts.
+    idx.ingest(records[0])
     with ThreadPoolExecutor(2) as pool:
-        for i, _ in enumerate(pool.map(idx.ingest, records), 1):
+        for i, _ in enumerate(pool.map(idx.ingest, records[1:]), 2):
             if i % 10 == 0:
                 print(i, "indexed", flush=True)
 
