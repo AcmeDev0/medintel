@@ -46,6 +46,7 @@ globalThis.fetch=async(url,opts={})=>{
     return Response.json({});
   }
   if(url.includes('/auth/v1/verify')){
+    if(body.token==='000000')return Response.json({},{status:403});
     assert.equal(body.token,'123456');
     assert.ok(['email','recovery'].includes(body.type));
     return Response.json({user:{email:body.email,email_confirmed_at:'today'},access_token:'verify'});
@@ -102,6 +103,10 @@ try{
       await get('mailForm').onsubmit();
     }
     assert.equal(get('otp').required,true);
+    get('otp').value='000000';get('resetSecret').value='synthetic form value only';
+    await get('mailForm').onsubmit();
+    assert.match(get('notice').textContent,/Invalid or expired/);
+    assert.equal(get('otp').readOnly,false);
     get('otp').value='123456';get('resetSecret').value='synthetic form value only';
     await get('mailForm').onsubmit();
     assert.match(get('notice').textContent,/Password saved/);

@@ -52,7 +52,9 @@ async function request(route,method='GET',data,bearer=token){
     if(route.includes('enroll'))throw Error('Invitation unavailable or password rejected. Check the code or contact the organiser.');
     if(route.includes('/verify'))throw Error('Invalid or expired code. Request another one.');
     if(route.includes('/recover')||route.includes('/otp'))throw Error('Unable to send a code. Please try again later.');
-    if(!token)throw Error('Sign-in failed. Check your researcher ID and password.');
+    if(route==='/auth/v1/user'&&method==='PUT')throw Error('Unable to update the password. Choose a different password or request a fresh code.');
+    if(route.includes('grant_type=pkce'))throw Error('Google sign-in expired. Please start again.');
+    if(!token)throw Error('Check your email or username and password.');
     if(r.status===401)throw Error('Session expired. Export unsaved edits and sign in again.');
     throw Error('Cloud request failed ('+r.status+'). Check your connection and project limits.');
   }
@@ -72,6 +74,7 @@ function mailForm(step,email=''){
   $('mailAddress').readOnly=step!=='request';
   $('mailTitle').textContent=step==='request'?'Reset password':'Verify your email';
   $('otpWrap').hidden=$('resetWrap').hidden=step==='request';
+  $('otp').readOnly=false;
   $('otp').required=$('resetSecret').required=step!=='request';
   $('otp').value=$('resetSecret').value='';
   $('mailSubmit').textContent=step==='request'?'Send code':'Verify and save password';
@@ -93,9 +96,8 @@ $('mailForm').onsubmit=task(async()=>{
   if(password.trim().length<14||new TextEncoder().encode(password).length>70)throw Error('Choose a different password of at least 14 characters.');
   mailSession??=await request('/auth/v1/verify','POST',{email,token:$('otp').value.trim(),type:mailStep});
   if(!mailSession.access_token||mailSession.user.email.toLowerCase()!==email||!mailSession.user.email_confirmed_at)throw Error('Verification failed.');
-  token=mailSession.access_token;
-  try{await request('/auth/v1/user','PUT',{password})}
-  finally{token=null}
+  $('otp').readOnly=true;
+  await request('/auth/v1/user','PUT',{password},mailSession.access_token);
   await request('/auth/v1/logout?scope=global','POST',undefined,mailSession.access_token).catch(()=>{});
   $('cancelMail').onclick();$('user').value=email;notice('Password saved. Sign in to continue.');
 });
