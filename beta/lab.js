@@ -135,7 +135,7 @@ function mode(next,signup=false){
 }
 $('signup').onclick=()=>{notice();mode(false,true)};
 $('signin').onclick=()=>{notice();mode(false)};
-if(location.hash==='#signup')mode(false,true);
+mode(false,location.hash==='#signup');
 $('switch').onclick=()=>{notice();mode(!activate)};
 $('auth').onsubmit=task(async()=>{
   let handle=$('user').value.trim();
@@ -771,7 +771,6 @@ $('recoverForm').onsubmit=task(async()=>{
   $('backLogin').onclick();$('user').value=handle.startsWith('e-')?'':handle;
   notice('Password reset. Sign in and create another recovery code.');
 });
-$('emailReset').hidden=!mailReady;
 request('/auth/v1/settings').then(settings=>{
   googleReady=settings.external?.google===true;
   $('google').hidden=!googleReady||activate;

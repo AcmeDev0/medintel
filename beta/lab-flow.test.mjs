@@ -93,7 +93,9 @@ const source=readFileSync(new URL('lab.js',import.meta.url),'utf8')
   .replace('./lab-core.mjs',new URL('lab-core.mjs',import.meta.url).href);
 await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
 try{
+  assert.equal(get('emailReset').hidden,false);
   get('signup').onclick();
+  assert.equal(get('emailReset').hidden,true);
   get('user').value='Example@example.test';
   get('password').value=get('confirmPassword').value='synthetic form value only';
   await get('auth').onsubmit();
