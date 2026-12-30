@@ -15,7 +15,7 @@ Deno.serve(async request => {
      Number(request.headers.get("content-length"))>1024) return reply(400);
   try {
     const {handle,password}=await request.json();
-    if(typeof handle!=="string" || !/^[a-z][a-z0-9_]{4,27}$/.test(handle) ||
+    if(typeof handle!=="string" || !/^(?:[a-z][a-z0-9_]{4,27}|e-[a-f0-9]{48})$/.test(handle) ||
        typeof password!=="string" || password.trim().length<14 ||
        new TextEncoder().encode(password).length>70) return reply(400);
     const key=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;

@@ -40,7 +40,4 @@
   leaf(243,170,154,8,1.21,'#d6ff94','#1c8050',.27);
   leaf(174,219,126,-62,1.19,'#ffdf79','#93591b',.18);
   leaf(315,224,133,59,1.23,'#0b6941','#c1ff87',.3);
-  node(svg,'path',{d:'M309 82H402l16-15h25',stroke:'#326c54','stroke-width':.8});
-  node(svg,'circle',{cx:309,cy:82,r:3,fill:'#f8f8e9',stroke:'#326c54'});
-  if(!slot.closest('.hero'))node(svg,'text',{x:312,y:318,fill:'#326550','font-family':'Newsreader, serif','font-style':'italic','font-size':15}).textContent='Fig. 01   Ginkgo biloba';
 })();

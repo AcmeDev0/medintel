@@ -3,34 +3,34 @@
 <meta name="robots" content="noindex"><link rel="icon" href="/mark.svg"><link rel="stylesheet" href="/fonts.css"><script src="/plate.js" defer></script><title>MedIntel · Research workspace</title>
 <link rel="stylesheet" href="/library.css"><link rel="stylesheet" href="/lab.css"><link rel="stylesheet" href="/planner.css">
 <script defer src="/registry.js"></script><script type="module" src="/lab.js"></script></head>
-<body class="lab"><header><div><a class="brand" href="/"><img src="/mark.svg" width="41" height="38" alt="">MedIntel</a><nav><a href="/">Library</a><a id="review" href="https://review.medintel.dev/">Expert review ↗</a><button id="out" class="entry" hidden>Sign out</button></nav></div></header>
+<body class="lab"><header><div><a class="brand" href="/"><img src="/mark.svg" width="41" height="38" alt="">MedIntel</a><nav><a href="/library">Library</a><a id="review" href="https://review.medintel.dev/">Expert review ↗</a><button id="out" class="entry" hidden>Sign out</button></nav></div></header>
 <main>
 <div role="status" aria-live="polite" id="notice"></div>
 <section id="gate">
-<div class="intro"><div class="plate" aria-hidden="true"></div><p class="tag">Research and manufacturing</p><h1>Your MedIntel <em>workspace.</em></h1>
-<p>Search the literature or open Manufacturer to prepare a Nigerian product file and request regulatory review.</p>
-<p>Create a free account to keep your research projects private. Neonatal pilot reviews use the separate review portal. Regulatory reviewers can create a project and open Manufacturer.</p>
-<p>Do not enter patient details, identifiers or confidential study data. Questions, source selections, responses and drafts are stored in your cloud project. Sign out on shared devices.</p></div>
+<div class="intro"><div class="plate" aria-hidden="true"></div><h1>Welcome to <em>MedIntel.</em></h1>
+<p>One workspace for research and product registration.</p></div>
 <form id="auth" class="panel">
 <div class="authTabs"><button type="button" id="signin" aria-pressed="true">Sign in</button><button type="button" id="signup" aria-pressed="false">Create account</button></div>
-<h2 id="authTitle">Researcher sign-in</h2>
-<label><span id="loginLabel">Username or researcher ID</span><input id="user" autocomplete="username" maxlength="64" required></label>
+<h2 id="authTitle">Sign in</h2>
+<label><span id="loginLabel">Email or username</span><input id="user" autocomplete="username" maxlength="254" required></label>
 <label>Password<input type="password" autocomplete="current-password" id="password" minlength="14" maxlength="70" required></label>
-<label id="confirmWrap" hidden>Confirm password<input id="confirmPassword" type="password" minlength="14" maxlength="70" autocomplete="new-password"></label><p id="hint">Your session lasts until sign-out, expiry or reload. Keep your researcher ID and password safe.</p>
+<label id="confirmWrap" hidden>Confirm password<input id="confirmPassword" type="password" minlength="14" maxlength="70" autocomplete="new-password"></label><p id="hint"></p>
 <button class="primary" id="login">Sign in</button>
 <button type="button" id="forgot">Use a recovery code</button><button type="button" id="switch">I have an invitation</button>
 </form>
 <form class="panel" id="recoverForm" hidden><h2>Recover your account</h2>
-<p>Use the single-use code previously saved in Account settings. It expires after a year. A successful reset consumes the code. Generate a new one after sign-in.</p>
+<p>Enter the recovery code from your account settings.</p>
 <label>Recovery code<input type="password" id="recoveryCode" required maxlength="68" autocomplete="off"></label>
 <label>New password<input type="password" id="recovered" required minlength="14" maxlength="70" autocomplete="new-password"></label>
 <label>Confirm password<input type="password" id="recoveredAgain" required minlength="14" maxlength="70" autocomplete="new-password"></label>
 <button class="primary">Reset password</button> <button type="button" id="backLogin">Back to sign-in</button></form></section>
+<dialog id="business" aria-label="Business workspace"><button id="closeBusiness">Close ×</button><div id="businessBody"></div></dialog>
 <section id="lab" hidden>
 <div class="studio">
 <div class="rail">
-<p class="tag">Research desk</p>
+<p class="tag">My workspace</p>
 <label>Current project<select id="projects" aria-label="Project"></select></label>
+<button id="openBusiness">Teams and services</button>
 <button id="new">＋ New project</button>
 <div class="switcher" id="switcher" hidden>
 <button data-tab="home" aria-pressed="true"><span>01</span> Overview</button>
@@ -58,7 +58,7 @@
 <label>Confirmation<input id="deletion" autocomplete="off"></label><button id="deleteAccount">Permanently delete my account</button></details>
 <button id="closePrefs">Close settings</button></section>
 <form id="security" hidden class="panel"><h2>Change password</h2><label>Current password<input id="currentPass" type="password" required autocomplete="current-password"></label><label>New password · 14 characters minimum<input id="nextPass" type="password" minlength="14" maxlength="70" required autocomplete="new-password"></label><button class="primary">Update password</button><button type="button" id="cancelPass">Cancel</button></form>
-<form id="creation" class="panel" hidden><h2 id="createTitle">Start a project</h2><p>Give this study a name to begin gathering evidence.</p><label>Project name<input id="name" maxlength="120" required></label><button class="primary">Save project</button> <button id="cancel" type="button">Cancel</button></form>
+<form id="creation" class="panel" hidden><h2 id="createTitle">Start a project</h2><label id="purposeWrap">Workspace<select id="purpose"><option value="research">Research</option><option value="manufacturer">Manufacturing</option></select></label><label id="industryWrap" hidden>Industry<select id="industry"><option value="food">Food and drink</option><option value="water">Packaged water</option><option value="cosmetic">Cosmetics</option><option value="medicine">Pharmaceuticals</option><option value="device">Medical devices</option><option value="electrical">Electrical appliances</option><option value="telecom">Communications equipment</option><option value="building">Building materials</option><option value="textile">Textiles</option><option value="household">Household goods</option><option value="unknown">Other</option></select></label><label id="siteWrap" hidden>Manufacturing site<select id="siteType"><option value="own">Our factory in Nigeria</option><option value="contract">Nigerian contract manufacturer</option></select></label><label>Project name<input id="name" maxlength="120" required></label><button class="primary">Save project</button> <button id="cancel" type="button">Cancel</button></form>
 <div id="desk" hidden>
 <section id="home"><p><button id="makerLink">Open manufacturer dashboard →</button></p>
 <div class="welcome"><p class="tag">Project overview</p><h2 id="projectName"></h2><p id="lastEdit"></p><button id="resume" class="primary">Ask the literature →</button></div>
@@ -83,7 +83,7 @@
 </form></div></section>
 <section id="sources" hidden>
 <div class="panel"><h2>Project sources</h2><p>Save sources from answers or import up to 100 full-text indexed papers (discovery-only records stay in the public library) from the reading list in this browser. Project sources sync across devices.</p>
-<button id="import">Import reading list</button> · <a href="/" target="_blank" rel="noopener">Browse library ↗</a></div><div id="papers"></div></section>
+<button id="import">Import reading list</button> · <a href="/library" target="_blank" rel="noopener">Browse library ↗</a></div><div id="papers"></div></section>
 <section id="map" hidden>
 <form id="gap" class="panel"><h2>Map the evidence</h2><p>Compare coverage across the indexed collection using specific topic and setting terms. Check matching passages before drafting.</p>
 <div class="toolbar"><label>Topic<input id="topic" placeholder="phototherapy" required maxlength="80"></label><label>Setting or population<input id="setting" placeholder="Nigeria" required maxlength="80"></label><button class="primary">Map coverage</button></div></form>
@@ -99,4 +99,4 @@
 <p id="counter" role="status"></p><details><summary>Insert a paper citation</summary><p>Use a saved paper to insert a numbered citation and its reference at the end of your draft.</p><div id="citations"></div></details>
 <button id="saveDraft">Save changes</button> · <button id="exportDraft">Download Markdown</button></div></section>
 </div></div></div></section>
-<footer>MedIntel research beta · Evidence discovery only · No patient information · <a href="/privacy.html">Privacy and recovery</a></footer></main></body></html>
+<footer>MedIntel · <a href="/privacy.html">Privacy and recovery</a></footer></main></body></html>

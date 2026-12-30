@@ -1,3 +1,4 @@
+import {businessView} from './business.mjs';
 import {factoryView} from './factory.mjs';
 import {planner} from './planner.mjs';
 import {terms,relevant,answer,validSynthesis,coverage,draft,url,screened,fields,periods,matrix,citation,transcript,catalogueRows} from './lab-core.mjs';
@@ -44,9 +45,10 @@ async function request(route,method='GET',data){
   if(route.startsWith(path)&&method!=='GET')headers.Prefer='return=representation';
   const r=await fetch(base+route,{method,headers,body:JSON.stringify(data),cache:'no-store',signal:AbortSignal.timeout(45000)});
   if(!r.ok){
+    if(route.includes('mi_business'))throw Error('This action could not be saved. Check the fields, access or availability.');
     if(route.includes('lab-account')&&r.status!==429)throw Error('Account request failed. Check your password or recovery code.');
     if(r.status===429)throw Error('Too many attempts. Please try again later.');
-    if(route.includes('register'))throw Error(r.status===409?'Username unavailable. Try a different one or sign in.':'Registration unavailable. Check the details or try again later.');
+    if(route.includes('register'))throw Error(r.status===409?'Unable to register. Try signing in.':'Registration unavailable. Check the details or try again later.');
     if(route.includes('enroll'))throw Error('Invitation unavailable or password rejected. Check the code or contact the organiser.');
     if(!token)throw Error('Sign-in failed. Check your researcher ID and password.');
     if(r.status===401)throw Error('Session expired. Export unsaved edits and sign in again.');
@@ -63,14 +65,16 @@ function mode(next,signup=false){
   $('confirmPassword').value='';
   activate=next;
   $('user').value=$('password').value='';
-  $('loginLabel').textContent=next?'Single-use invitation':signup?'Choose a username':'Username or researcher ID';
-  $('user').type=next?'password':'text';
+  $('loginLabel').textContent=next?'Single-use invitation':signup?'Email':'Email or username';
+  $('user').type=next?'password':signup?'email':'text';
+  $('switch').hidden=$('forgot').hidden=signup;
   $('user').autocomplete=next?'off':'username';
   $('password').autocomplete=next||signup?'new-password':'current-password';
-  $('authTitle').textContent=next?'Create researcher ID':signup?'Join MedIntel':'Researcher sign-in';
+  $('authTitle').textContent=next?'Create researcher ID':signup?'Create account':'Sign in';
   $('login').textContent=next?'Activate and sign in':signup?'Create my account':'Sign in';
   $('switch').textContent=next?'Back to sign-in':'Activate an invitation';
-  $('hint').textContent=signup?'Choose 5–28 letters, digits or underscores starting with a letter. Use at least 14 password characters and at most 70 bytes. Save both securely. Set up a recovery code in Account settings after login.':next?'Choose a password of at least 14 characters, up to 70 bytes. Save your new ID and password. There is no email recovery.':'Sign in again after reloading or session expiry.';
+  $('hint').textContent=signup||next?'Use at least 14 characters.':'';
+
 }
 $('signup').onclick=()=>{notice();mode(false,true)};
 $('signin').onclick=()=>{notice();mode(false)};
@@ -80,19 +84,23 @@ $('auth').onsubmit=task(async()=>{
   let handle=$('user').value.trim();
   const password=$('password').value;
   $('password').value='';
+  const emailLogin=!activate&&handle.includes('@');
+  if(emailLogin){
+    const email=handle.toLowerCase();
+    if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)||email.endsWith('@lab.medintel.dev'))throw Error('Enter a valid email address.');
+    // A dedicated internal login alias never attests control of an external mailbox.
+    const hashed=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('medintel-email-v1|'+email));
+    handle='e-'+Array.from(new Uint8Array(hashed).slice(0,24),v=>v.toString(16).padStart(2,'0')).join('');
+  }
   if(register){
-    handle=handle.toLowerCase();
-    const confirmation=$('confirmPassword').value;
-    $('confirmPassword').value='';
-    if(!/^[a-z][a-z0-9_]{4,27}$/.test(handle))throw Error('Choose 5–28 letters, digits or underscores, starting with a letter.');
-    if(password!==confirmation)throw Error('Passwords do not match.');
-    if(password.trim().length<14||new TextEncoder().encode(password).length>70)throw Error('Use 14 or more characters within 70 bytes.');
+    if(!emailLogin)throw Error('Enter your email address.');
+    if(password!==$('confirmPassword').value)throw Error('Passwords do not match.');
+    if(password.trim().length<14||new TextEncoder().encode(password).length>70)throw Error('Try a different password of at least 14 characters.');
     await request('/functions/v1/lab-register','POST',{handle,password});
-    mode(false);$('user').value=handle;
-    $('hint').textContent='Account created. Sign in with your new username if automatic sign-in fails.';
+    $('confirmPassword').value='';
   }
   if(activate){
-    if(password.trim().length<14 || new TextEncoder().encode(password).length>70)throw Error('Choose a password of 14–70 bytes with at least 14 characters.');
+    if(password.trim().length<14 || new TextEncoder().encode(password).length>70)throw Error('Choose a different password with at least 14 characters.');
     const created=await request('/functions/v1/lab-enroll','POST',{invite:handle,password});
     handle=created.handle;
     mode(false);
@@ -101,21 +109,23 @@ $('auth').onsubmit=task(async()=>{
   }
   handle=handle.toLowerCase();
   const invited=/^mi-[a-f0-9]{20}$/.test(handle);
-  if(!invited&&!/^[a-z][a-z0-9_]{4,27}$/.test(handle))throw Error('Enter your username or researcher ID.');
+  if(!emailLogin&&!invited&&!/^[a-z][a-z0-9_]{4,27}$/.test(handle))throw Error('Enter your email or username.');
   accountEmail=(invited?handle:'r-'+handle)+'@lab.medintel.dev';
   const auth=await request('/auth/v1/token?grant_type=password','POST',{email:accountEmail,password});
   if(auth.user.app_metadata.mi_lab!=='researcher')throw Error('Researcher access required.');
   token=auth.access_token;
-  $('account').textContent='Researcher ID '+handle+' · 12 projects maximum · Last 10 exchanges per project · Download drafts before session expiry at '+new Date(Date.now()+auth.expires_in*1000).toLocaleTimeString();
+  $('account').textContent=emailLogin?'Email sign-in · Save a recovery code.':'Signed in as '+handle;
   $('gate').hidden=true;
   $('lab').hidden=$('out').hidden=false;
   expiry=setTimeout(signOut,auth.expires_in*1000);
   await load();
   await participation('visit');
+  if(['#pilot','#business','#specialists'].includes(location.hash))openBusiness(location.hash==='#pilot'?'pilot':location.hash==='#business'?'billing':'directory');
 });
 function signOut(){
   clearTimeout(expiry);
   worker?.terminate();
+  $('business').remove?.();
   $('lab').replaceChildren();
   $('auth').reset();
   if(token)fetch(base+'/auth/v1/logout?scope=local',{method:'POST',keepalive:true,headers:{apikey:key,Authorization:'Bearer '+token}}).catch(()=>{});
@@ -128,7 +138,7 @@ $('cancelPass').onclick=()=>{$('security').reset();$('security').hidden=true};
 $('security').onsubmit=task(async()=>{
   const current=$('currentPass').value, password=$('nextPass').value;
   $('security').reset();
-  if(password.trim().length<14||new TextEncoder().encode(password).length>70)throw Error('Choose a password of at least 14 characters within 70 bytes.');
+  if(password.trim().length<14||new TextEncoder().encode(password).length>70)throw Error('Try a different password with at least 14 characters.');
   const auth=await request('/auth/v1/token?grant_type=password','POST',{email:accountEmail,password:current});
   const previousToken=token;
   token=auth.access_token;
@@ -144,6 +154,13 @@ $('security').onsubmit=task(async()=>{
 window.addEventListener('pageshow',event=>{if(event.persisted)location.reload()});
 
 let replyTo=null, mapView='both', selectedCell=null;
+function openBusiness(page='teams'){
+  $('business').showModal();
+  businessView($('businessBody'),request,page);
+}
+$('openBusiness').onclick=()=>openBusiness();
+$('closeBusiness').onclick=()=>$('business').close();
+$('business').onclose=()=>$('businessBody').replaceChildren();
 function manufacturer(project){
   factoryView($('factory'),{project,save,request,model,lock(value){
     if(value&&(busy||project!==active))return false;
@@ -216,7 +233,7 @@ function select(id){
   $('topic').value=active.state.map?.topic||'';
   $('setting').value=active.state.map?.setting||'';
   render();
-  if(location.hash==='#manufacturer')tab('regulation');
+  if(location.hash==='#manufacturer'||active.state.manufacturing)tab('regulation');
 }
 async function load(id){
   projects=await request(path+'?order=updated_at.desc');
@@ -236,7 +253,12 @@ async function save(changes,name=active.name){
 }
 $('projects').onchange=()=>{if(clean())select($('projects').value);else $('projects').value=active.id};
 $('reload').onclick=task(async()=>{if(clean())await load(active?.id)});
+$('purpose').onchange=()=>{$('siteWrap').hidden=$('industryWrap').hidden=$('purpose').value!=='manufacturer'};
+$('purpose').value=['#manufacturer','#pilot'].includes(location.hash)?'manufacturer':'research';
+$('purpose').onchange();
 function form(rename){
+  $('purposeWrap').hidden=rename;
+  $('siteWrap').hidden=$('industryWrap').hidden=rename||$('purpose').value!=='manufacturer';
   renaming=rename;
   $('createTitle').textContent=rename?'Rename project':'Start a project';
   $('creation').hidden=false;
@@ -255,6 +277,12 @@ $('creation').onsubmit=task(async()=>{
     const [p]=await request(path,'POST',{name});
     projects.unshift(p);record('project');
     select(p.id);
+    if($('purpose').value==='manufacturer'){
+      const {version}=await import('./routes.mjs');
+      await save({manufacturing:{version,profile:{product:$('industry').value,site:$('siteType').value||'own',claims:'unsure',radio:'unsure',zone:'unsure',son:'pending'},tracking:{stage:'Preparation',date:''},done:[]}});
+      $('factory').replaceChildren();
+      tab('regulation');
+    }else tab('home');
   }
   $('creation').hidden=true;
 });
@@ -679,8 +707,8 @@ $('backLogin').onclick=()=>{
 $('recoverForm').onsubmit=task(async()=>{
   const code=$('recoveryCode').value.trim(), password=$('recovered').value;
   if(password!==$('recoveredAgain').value||password.trim().length<14||new TextEncoder().encode(password).length>70)
-    throw Error('Confirm both passwords match and contain at least 14 characters within 70 bytes.');
+    throw Error('Choose matching passwords of at least 14 characters.');
   const {handle}=await request(accountService,'POST',{action:'recover',code,password});
-  $('backLogin').onclick();$('user').value=handle;
+  $('backLogin').onclick();$('user').value=handle.startsWith('e-')?'':handle;
   notice('Password reset. Sign in and create another recovery code.');
 });

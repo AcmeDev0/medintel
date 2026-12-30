@@ -3,7 +3,7 @@ const $=id=>document.getElementById(id);
 const fields={informatics:'Bioinformatics',pharmacy:'Pharmaceutical care',delivery:'Drug delivery',discovery:'Drug discovery',neonatal:'Neonatal health',maternal:'Maternal health',devices:'Medical devices',imaging:'Medical imaging',digital:'Digital health'};
 const el=(tag,text)=>{const n=document.createElement(tag);n.textContent=text;return n};
 const link=(text,p)=>{const a=el('a',text);a.href='https://europepmc.org/articles/'+p.id;a.target='_blank';a.rel='noopener noreferrer';return a};
-const endpoint=location.hostname==='medintel.dev'?'https://app.medintel.dev/':'';
+const endpoint=location.hostname==='medintel.dev'?'https://app.medintel.dev/library':'';
 if(location.hostname.endsWith('.medintel.dev')||endpoint)$('review').href='https://review.medintel.dev/';
 let papers=[],onlySaved=false,limit=10,query='',saved=new Set();
 const storage='medintel.public.reading.v1';

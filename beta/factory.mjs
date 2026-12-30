@@ -1,3 +1,4 @@
+import {sectorChecks,scanChecks,scanImage} from './industry.mjs';
 import {version,plan,products,sources,report} from './routes.mjs';
 import {documents,reminders,calendar,draftRows,letter,seal,unseal} from './factory-core.mjs';
 
@@ -64,6 +65,22 @@ export function factoryView(root,api){
     showDates();return 'Company, inspections and renewals saved.';
   }
   button(profile,'Save profile',commit);
+  if(p){
+    const [source,sector]=sectorChecks[p.product]||sectorChecks.unknown;
+    const check=panel(sector+' · Check a document','Scan a label or paste text. English OCR runs on your device. Results are keyword hints for manual review.');
+    link(check,source);
+    const image=field(check,'PNG or JPEG','','file');image.accept='image/jpeg,image/png';
+    const text=make('textarea');text.rows=6;text.placeholder='Paste text or review the scan here';text.setAttribute('aria-label','Document text');
+    const results=make('div');
+    function analyse(){
+      const rows=scanChecks(p.product,text.value);
+      results.replaceChildren(...rows.map(r=>make('p',(r.found?'Term found · ':'Check manually · ')+r.label)));
+    }
+    button(check,'Read image',async()=>{text.value=await scanImage(image.files[0]);analyse();return 'Check the text against the original.'});
+    check.append(text);text.oninput=analyse;
+    button(check,'Clear scan',()=>{text.value=image.value='';analyse()});
+    check.append(results);analyse();
+  }
   const visits=panel('Inspections and corrective actions','Record a finding, the corrective action and who will check closure. Use a role instead of a personal name.');
   const certificates=panel('Certificates and reminders','Enter the expiry printed on each certificate. The dashboard highlights items within 30 days. Import the calendar file for seven-day alerts in a compatible calendar.');
   const due=make('div');certificates.append(due);

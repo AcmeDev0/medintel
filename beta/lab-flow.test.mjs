@@ -39,7 +39,7 @@ globalThis.fetch=async(url,opts={})=>{
   if(url==='/regional.json')return Response.json(Array.from({length:50},(_,i)=>({id:'PMC'+(5000+i),domain:'devices',title:'Other',year:'2025',terms:''})));
   if(url==='/supplement.json')return Response.json(Array.from({length:2749},(_,i)=>({id:'PMC'+(1000+i),domain:'digital',title:'Unrelated',year:'2026',terms:''})));
   if(url.includes('/functions/v1/lab-register')){
-    assert.equal(body.handle,'example_user');
+    assert.match(body.handle,/^e-[a-f0-9]{48}$/);
     return Response.json({handle:body.handle},{status:201});
   }
   if(url.includes('/auth/v1/token'))return Response.json({user:{app_metadata:{mi_lab:'researcher'}},access_token:'test',expires_in:60});
@@ -66,13 +66,15 @@ globalThis.fetch=async(url,opts={})=>{
   return Response.json(project?[project]:[]);
 };
 const source=readFileSync(new URL('lab.js',import.meta.url),'utf8')
+  .replace('./business.mjs',new URL('business.mjs',import.meta.url).href)
+  .replace('./routes.mjs',new URL('routes.mjs',import.meta.url).href)
   .replace('./factory.mjs',new URL('factory.mjs',import.meta.url).href)
   .replace('./planner.mjs',new URL('planner.mjs',import.meta.url).href)
   .replace('./lab-core.mjs',new URL('lab-core.mjs',import.meta.url).href);
 await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
 try{
   get('signup').onclick();
-  get('user').value='Example_User';
+  get('user').value='Example@example.test';
   get('password').value=get('confirmPassword').value='synthetic form value only';
   await get('auth').onsubmit();
   get('name').value='Test';
@@ -137,6 +139,12 @@ try{
   await dashboard(n=>n.textContent==='Save profile').onclick();
   assert.equal(project.state.factory.company,'Sample factory');
   assert.equal(project.state.manufacturing.profile.product,'food');
+  await get('remove').onclick();
+  get('industry').value='telecom';get('siteType').value='contract';get('purpose').value='manufacturer';get('name').value='Equipment';
+  await get('creation').onsubmit();
+  assert.equal(project.state.manufacturing.profile.product,'telecom');
+  assert.equal(project.state.manufacturing.profile.site,'contract');
+  assert.equal(get('regulation').hidden,false);
   await get('remove').onclick();
   assert.equal(project,null);
   console.log('Project, scoped follow-up, map, proposal, reload and delete passed');

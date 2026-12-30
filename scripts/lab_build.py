@@ -8,6 +8,11 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 FILES = (
+    "business.mjs",
+    "industry.mjs",
+    "scan-worker.js",
+    "home.html",
+    "home.css",
     "agency-status.json",
     "factory.mjs",
     "factory-core.mjs",

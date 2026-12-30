@@ -46,6 +46,9 @@ jobs:
           pip install -r requirements.txt -r requirements-dev.txt
       - name: Lint with ruff
         run: ruff check app tests scripts review_portal main.py
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
       - name: Check JavaScript and build Vercel output
         run: |
           for file in static/js/*.js review_portal/review.js; do node --check "$file"; done
@@ -61,8 +64,16 @@ jobs:
           node beta/phase12.test.mjs
           node --experimental-global-webcrypto beta/phase13.test.mjs
           node --check beta/factory.mjs
+          node --check beta/scan-worker.js
+          node --check beta/business.mjs
+          node beta/phase14.test.mjs
+          node scripts/test_billing.mjs
           node --check beta/planner.mjs
           BACKEND_ORIGIN=https://example.org python scripts/build_web.py
+      - name: Exercise booking and subscription isolation in disposable database
+        env:
+          PGPASSWORD: ci-only-temporary
+        run: psql -h localhost -U postgres -f tests/phase14.sql
       - name: Enable pgvector in disposable database
         env:
           PGPASSWORD: ci-only-temporary

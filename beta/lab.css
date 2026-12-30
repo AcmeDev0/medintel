@@ -114,3 +114,19 @@
 #registry summary,#regRecords summary{margin-top:12px}.rail{max-height:calc(100vh - 40px);overflow:auto}
 #registry .toolbar input,#regRecords .toolbar input{font:16px system-ui;padding:11px;width:100%;border:1px solid var(--line);border-radius:7px}
 main>.welcome{margin-top:26px}main>.welcome h2{font:500 40px var(--display)}
+
+#auth [hidden],#gate[hidden]{display:none!important}#hint:empty{display:none}.intro .plate{bottom:2px}
+
+#business{width:min(850px,94vw);margin:auto;max-height:90dvh;padding:clamp(16px,3vw,36px);background:#fffef7;color:#123f34;overflow-wrap:anywhere}
+#business h2{font:500 clamp(27px,4vw,44px) Newsreader,Georgia,serif;margin:12px 0 22px}
+#business h3{font:500 25px Newsreader,Georgia,serif}
+#business button,#openBusiness{padding:10px 14px;border:1px solid #a8bfae;border-radius:9px;margin:4px 6px 4px 0;font-weight:600}
+#business button:hover,#business button[aria-pressed=true],#openBusiness{background:#0b553e;color:#fff}
+#business .panel{padding:0;background:none;border:0}
+#business article{background:white;border:1px solid #d6dfd3;padding:18px 22px;border-radius:12px;margin:15px 0}
+#business label{display:block}#business input[type=checkbox]{width:20px;height:20px;margin-left:12px;vertical-align:middle}
+#closeBusiness{float:right}
+#business [role=status]:not(:empty){background:#fff2c8;padding:12px;border-radius:7px}
+#business [role=status]:empty{display:none}
+.businessNav{display:flex;flex-wrap:wrap}
+#siteWrap[hidden],#industryWrap[hidden],#purposeWrap[hidden]{display:none}
