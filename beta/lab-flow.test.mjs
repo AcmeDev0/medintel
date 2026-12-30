@@ -25,7 +25,9 @@ const get=id=>elements.get(id);
 const tabs=['home','chat','sources','map','plan','regulation'].map(tab=>Object.assign(new Element(),{dataset:{tab}}));
 globalThis.document={getElementById:get,createElement:()=>new Element(),querySelectorAll:()=>tabs};
 globalThis.window={addEventListener(){}};
-globalThis.location={hostname:'localhost',replace(){}};
+let redirect,oauth;
+globalThis.sessionStorage={setItem(k,v){oauth=JSON.parse(v)}};
+globalThis.location={hostname:'localhost',origin:'https://app.medintel.dev',assign(url){redirect=url},replace(){}};
 globalThis.confirm=()=>true;
 globalThis.Option=class extends Element{
   constructor(text,value,initial,selected){super();this.selected=selected;this.textContent=text;this.value=value}
@@ -38,10 +40,26 @@ globalThis.fetch=async(url,opts={})=>{
   if(url==='/catalogue')return Response.json([{id:hit.paper,title:hit.title,terms:'',year:'2020',domain:'neonatal'}]);
   if(url==='/regional.json')return Response.json(Array.from({length:50},(_,i)=>({id:'PMC'+(5000+i),domain:'devices',title:'Other',year:'2025',terms:''})));
   if(url==='/supplement.json')return Response.json(Array.from({length:2749},(_,i)=>({id:'PMC'+(1000+i),domain:'digital',title:'Unrelated',year:'2026',terms:''})));
-  if(url.includes('/functions/v1/lab-register')){
-    assert.match(body.handle,/^e-[a-f0-9]{48}$/);
-    return Response.json({handle:body.handle},{status:201});
+  if(url.includes('/auth/v1/settings'))return Response.json({external:{google:true}});
+  if(url.includes('/auth/v1/otp')||url.includes('/auth/v1/recover')){
+    assert.equal(body.email,'example@example.test');
+    return Response.json({});
   }
+  if(url.includes('/auth/v1/verify')){
+    assert.equal(body.token,'123456');
+    assert.ok(['email','recovery'].includes(body.type));
+    return Response.json({user:{email:body.email,email_confirmed_at:'today'},access_token:'verify'});
+  }
+  if(url.includes('/auth/v1/user')){
+    assert.equal(opts.headers.Authorization,'Bearer verify');
+    return Response.json({});
+  }
+  if(url.includes('/functions/v1/lab-account')){
+    assert.equal(body.action,'activate');
+    assert.equal(opts.headers.Authorization,'Bearer unassigned');
+    return Response.json({});
+  }
+  if(url.includes('grant_type=password'))return Response.json({user:{email:body.email,email_confirmed_at:'today',app_metadata:{}},access_token:'unassigned',refresh_token:'test-refresh'});
   if(url.includes('/auth/v1/token'))return Response.json({user:{app_metadata:{mi_lab:'researcher'}},access_token:'test',expires_in:60});
   if(url.includes('/logout'))return Response.json({});
   assert.equal(opts.headers.Authorization,'Bearer test');
@@ -66,6 +84,7 @@ globalThis.fetch=async(url,opts={})=>{
   return Response.json(project?[project]:[]);
 };
 const source=readFileSync(new URL('lab.js',import.meta.url),'utf8')
+  .replace('MAIL_ENABLED','yes')
   .replace('./business.mjs',new URL('business.mjs',import.meta.url).href)
   .replace('./routes.mjs',new URL('routes.mjs',import.meta.url).href)
   .replace('./factory.mjs',new URL('factory.mjs',import.meta.url).href)
@@ -76,6 +95,24 @@ try{
   get('signup').onclick();
   get('user').value='Example@example.test';
   get('password').value=get('confirmPassword').value='synthetic form value only';
+  await get('auth').onsubmit();
+  for(const flow of ['email','recovery']){
+    if(flow==='recovery'){
+      get('emailReset').onclick();
+      await get('mailForm').onsubmit();
+    }
+    assert.equal(get('otp').required,true);
+    get('otp').value='123456';get('resetSecret').value='synthetic form value only';
+    await get('mailForm').onsubmit();
+    assert.match(get('notice').textContent,/Password saved/);
+  }
+  await get('google').onclick();
+  const query=new URL(redirect,'https://example.test').searchParams;
+  assert.equal(query.get('provider'),'google');
+  assert.equal(query.get('redirect_to'),'https://app.medintel.dev/workspace');
+  assert.equal(query.get('code_challenge_method'),'s256');
+  assert.ok(oauth.verifier.length>43&&!redirect.includes(oauth.verifier));
+  get('password').value='synthetic form value only';
   await get('auth').onsubmit();
   get('name').value='Test';
   await get('creation').onsubmit();

@@ -8,10 +8,9 @@ const select=(root,title,values)=>{
   for(const item of values)n.add(new Option(item,item));label.append(n);root.append(label);return n;
 };
 const value=n=>n.value.trim();
-const sections={teams:'Teams',directory:'Specialists',bookings:'Consultations',pilot:'Manufacturer pilot',billing:'Plan'};
+const sections={teams:'Teams',directory:'Specialists',bookings:'Consultations',pilot:'Manufacturer pilot'};
 export async function businessView(root,request,initial='teams'){
   const rpc=(op,args={})=>request('/rest/v1/rpc/mi_business','POST',{op,args});
-  const pay=data=>request('/functions/v1/lab-billing','POST',data);
   const heading=el('h2','Business workspace'),menu=el('div'),panel=el('section'),msg=el('p');
   root.replaceChildren(heading,menu,msg,panel);panel.className='panel';menu.className='businessNav';msg.setAttribute('role','status');
   let page=initial,data;
@@ -120,23 +119,6 @@ export async function businessView(root,request,initial='teams'){
         button(box,'Save feedback',()=>change('report',{minutes:Number(minutes.value),outcome:outcome.value,rating:Number(rating.value)}));
         button(box,'Withdraw and erase response',()=>confirm('Erase your pilot response and leave?')&&change('withdraw'));
       }
-    }
-    if(page==='billing'){
-      const box=card('Free beta');box.append(el('p','No charges. Paystack test mode only.'));
-      if(data.test_until)box.append(el('p','Test access through '+new Date(data.test_until).toLocaleDateString()));
-      const state=await pay({action:'status'});
-      if(!state.configured){box.append(el('p','Test checkout is awaiting merchant setup.'));return}
-      const ref=sessionStorage.getItem('medintel.test.order');
-      if(ref)button(box,'Verify test payment',async()=>{
-        const result=await pay({action:'verify',reference:ref});
-        if(!result.ends)throw Error('Payment has not been verified.');
-        sessionStorage.removeItem('medintel.test.order');await show('billing');return 'Test period recorded.';
-      });
-      button(box,'Simulate 30 days · ₦1,000 test',async()=>{
-        const result=await pay({action:'start'});
-        if(!result.url)throw Error('Test checkout unavailable.');
-        sessionStorage.setItem('medintel.test.order',result.reference);location.assign(result.url);
-      });
     }
   }
   await run(()=>show(page));

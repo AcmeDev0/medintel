@@ -18,3 +18,18 @@ const routes=JSON.parse(read('vercel.json')).rewrites;
 assert.equal(routes.find(r=>r.source==='/'&&!r.has).destination,'/home.html');
 assert.equal(routes.find(r=>r.source==='/library').destination,'/library.html');
 console.log('Landing page, concise account flow and document checks passed');
+
+import {interpret,intent} from './agent.mjs';
+assert.equal(intent('What paperwork do I need?'),'documents');
+assert.equal(intent('Write an enquiry to SON'),'letter');
+assert.equal(intent('How much will I pay?'),'cost');
+const water=interpret('I make sachet water');
+assert.ok(water.question);
+const route=interpret('My own factory in Lagos',water.profile);
+assert.equal(route.profile.site,'own');
+assert.equal(route.profile.product,'water');
+assert.equal(interpret('imported shampoo',route.profile).profile.site,'import');
+assert.equal(interpret('shampoo and juice').profile,undefined);
+assert.equal(interpret('SON approved this product',route.profile).profile.son,'pending');
+assert.doesNotMatch(read('business.mjs'),/paystack|billing/i);
+console.log('Registration chat and free workspace checks passed');

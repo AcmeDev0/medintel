@@ -20,6 +20,7 @@ FILES = (
     "pairs.json",
     "routes.mjs",
     "planner.mjs",
+    "agent.mjs",
     "planner.css",
     "regional.json",
     "register.json",
@@ -77,6 +78,8 @@ def main():
         text = fonts() if name == "fonts.css" else (ROOT / "beta" / name).read_text(encoding="utf8")
         if name == "lab.js":
             text = text.replace("SUPABASE_URL", url).replace("PUBLISHABLE_KEY", public)
+            if os.environ.get("LAB_MAIL_READY") == "yes":
+                text = text.replace("MAIL_ENABLED", "yes")
         if name == "vercel.json":
             headers = json.loads(text)["headers"][0]["headers"]
             if not any(

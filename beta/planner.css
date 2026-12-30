@@ -41,3 +41,14 @@
 .factory [role=status]{background:#fff2c8;padding:10px}
 .factory .vaultRow a{display:block;margin:10px 0}
 @media(max-width:600px){.factory details{padding:14px}.factoryMetrics{gap:14px}.factoryMetrics span{font-size:12px}}
+
+.guide{background:#f0f6ed;padding:clamp(14px,3vw,30px);border-radius:18px;margin-bottom:36px;border-top:4px solid #d7ac3d}
+.guide textarea{font:inherit;color:#123c30;width:100%;box-sizing:border-box;border:1px solid #8da99a;background:white;border-radius:13px;padding:15px;margin:12px 0}
+.guide button{border-radius:20px;padding:9px 14px;font-size:14px;cursor:pointer;margin:4px 6px 4px 0;background:white;border:1px solid #abc2af;color:#124932}
+.guide button:hover,.guide textarea+div button:first-child{background:#104631;color:white}
+.guideLog{max-height:55vh;overflow:auto;overflow-wrap:anywhere;white-space:pre-wrap}
+.guideLog>div{width:fit-content;max-width:92%;border-radius:16px;padding:16px;line-height:1.55;background:white;margin:12px 0}
+.guideLog .mine{margin-left:auto;background:#124632;color:white}
+.guideLog li{margin-bottom:12px}
+.guideLog a{color:#126043;text-decoration:underline}
+.guide p:empty{display:none}

@@ -4,11 +4,14 @@ self.onmessage=async ({data:{kind,input}})=>{
     const {pipeline,env}=await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/dist/transformers.min.js');
     env.allowLocalModels=false;
     env.backends.onnx.wasm.numThreads=1;
-    if(kind==='embed'){
+    if(kind==='embed'||kind==='match'){
       encoder ??= await pipeline('feature-extraction','Xenova/all-MiniLM-L6-v2',
         {dtype:'q8',revision:'751bff37182d3f1213fa05d7196b954e230abad9'});
       const result=await encoder(input,{pooling:'mean',normalize:true});
-      self.postMessage(Array.from(result.data));
+      if(kind==='match'){
+        const [query,...rows]=result.tolist();
+        self.postMessage(rows.map(row=>row.reduce((sum,n,i)=>sum+n*query[i],0)));
+      }else self.postMessage(Array.from(result.data));
     }else{
       generator ??= await pipeline('text-generation','onnx-community/Qwen2.5-0.5B-Instruct',
         {dtype:'q4',revision:'22942cb7d7ba4cc81bb4673549ca4d4614469b5e'});

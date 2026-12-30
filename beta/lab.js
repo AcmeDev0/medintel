@@ -38,10 +38,10 @@ function task(fn){
     }
   };
 }
-async function request(route,method='GET',data){
+async function request(route,method='GET',data,bearer=token){
   const headers={apikey:key};
   if(data)headers['Content-Type']='application/json';
-  if(token)headers.Authorization='Bearer '+token;
+  if(bearer)headers.Authorization='Bearer '+bearer;
   if(route.startsWith(path)&&method!=='GET')headers.Prefer='return=representation';
   const r=await fetch(base+route,{method,headers,body:JSON.stringify(data),cache:'no-store',signal:AbortSignal.timeout(45000)});
   if(!r.ok){
@@ -50,30 +50,85 @@ async function request(route,method='GET',data){
     if(r.status===429)throw Error('Too many attempts. Please try again later.');
     if(route.includes('register'))throw Error(r.status===409?'Unable to register. Try signing in.':'Registration unavailable. Check the details or try again later.');
     if(route.includes('enroll'))throw Error('Invitation unavailable or password rejected. Check the code or contact the organiser.');
+    if(route.includes('/verify'))throw Error('Invalid or expired code. Request another one.');
+    if(route.includes('/recover')||route.includes('/otp'))throw Error('Unable to send a code. Please try again later.');
     if(!token)throw Error('Sign-in failed. Check your researcher ID and password.');
     if(r.status===401)throw Error('Session expired. Export unsaved edits and sign in again.');
     throw Error('Cloud request failed ('+r.status+'). Check your connection and project limits.');
   }
   return r.status===204||(route.startsWith('/rest/v1/mi_evidence')&&method!=='GET')?null:r.json();
 }
+const mailReady='MAIL_ENABLED'==='yes';
+let googleReady=false,mailStep='',mailSession;
+function emailAddress(value){
+  const email=value.trim().toLowerCase();
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)||email.endsWith('@lab.medintel.dev'))throw Error('Enter a valid email address.');
+  return email;
+}
+function mailForm(step,email=''){
+  mailStep=step;mailSession=null;
+  $('auth').hidden=true;$('mailForm').hidden=false;
+  $('mailAddress').value=email;
+  $('mailAddress').readOnly=step!=='request';
+  $('mailTitle').textContent=step==='request'?'Reset password':'Verify your email';
+  $('otpWrap').hidden=$('resetWrap').hidden=step==='request';
+  $('otp').required=$('resetSecret').required=step!=='request';
+  $('otp').value=$('resetSecret').value='';
+  $('mailSubmit').textContent=step==='request'?'Send code':'Verify and save password';
+  notice(step==='request'?'':'Check your inbox for a one-time code.');
+}
+async function sendCode(email,recovery){
+  if(!mailReady)throw Error('Email delivery is being set up. Please try again later.');
+  await request('/auth/v1/'+(recovery?'recover':'otp'),'POST',recovery?{email}:{email,create_user:true});
+  mailForm(recovery?'recovery':'email',email);
+}
+$('emailReset').onclick=()=>mailForm('request',$('user').value.includes('@')?$('user').value:'');
+$('cancelMail').onclick=()=>{
+  mailSession=null;$('mailForm').reset();$('mailForm').hidden=true;$('auth').hidden=false;mode(false);notice();
+};
+$('mailForm').onsubmit=task(async()=>{
+  const email=emailAddress($('mailAddress').value);
+  if(mailStep==='request')return sendCode(email,true);
+  const password=$('resetSecret').value;
+  if(password.trim().length<14||new TextEncoder().encode(password).length>70)throw Error('Choose a different password of at least 14 characters.');
+  mailSession??=await request('/auth/v1/verify','POST',{email,token:$('otp').value.trim(),type:mailStep});
+  if(!mailSession.access_token||mailSession.user.email.toLowerCase()!==email||!mailSession.user.email_confirmed_at)throw Error('Verification failed.');
+  token=mailSession.access_token;
+  try{await request('/auth/v1/user','PUT',{password})}
+  finally{token=null}
+  await request('/auth/v1/logout?scope=global','POST',undefined,mailSession.access_token).catch(()=>{});
+  $('cancelMail').onclick();$('user').value=email;notice('Password saved. Sign in to continue.');
+});
+$('google').onclick=task(async()=>{
+  if(!googleReady)return;
+  const encode=bytes=>btoa(String.fromCharCode(...bytes)).replaceAll('+','-').replaceAll('/','_').replaceAll('=','');
+  const verifier=encode(crypto.getRandomValues(new Uint8Array(48)));
+  const challenge=encode(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(verifier))));
+  sessionStorage.setItem('mi.oauth',JSON.stringify({verifier,until:Date.now()+600000}));
+  location.assign(base+'/auth/v1/authorize?'+new URLSearchParams({provider:'google',redirect_to:location.origin+'/workspace',code_challenge:challenge,code_challenge_method:'s256'}));
+});
 function mode(next,signup=false){
   register=signup;
   $('signup').setAttribute('aria-pressed',String(signup));
   $('signin').setAttribute('aria-pressed',String(!signup&&!next));
-  $('confirmWrap').hidden=!signup;
-  $('confirmPassword').required=signup;
+  $('confirmWrap').hidden=!signup||mailReady;
+  $('google').hidden=next||!googleReady;
+  $('emailReset').hidden=next||signup||!mailReady;
+  $('passwordWrap').hidden=signup&&mailReady;
+  $('password').required=!signup||!mailReady;
+  $('confirmPassword').required=signup&&!mailReady;
   $('confirmPassword').value='';
   activate=next;
   $('user').value=$('password').value='';
-  $('loginLabel').textContent=next?'Single-use invitation':signup?'Email':'Email or username';
-  $('user').type=next?'password':signup?'email':'text';
+  $('loginLabel').textContent=next?'Single-use invitation':signup?(mailReady?'Email':'Username'):'Email or username';
+  $('user').type=next?'password':signup&&mailReady?'email':'text';
   $('switch').hidden=$('forgot').hidden=signup;
   $('user').autocomplete=next?'off':'username';
   $('password').autocomplete=next||signup?'new-password':'current-password';
   $('authTitle').textContent=next?'Create researcher ID':signup?'Create account':'Sign in';
-  $('login').textContent=next?'Activate and sign in':signup?'Create my account':'Sign in';
+  $('login').textContent=next?'Activate and sign in':signup?(mailReady?'Send verification code':'Create account'):'Sign in';
   $('switch').textContent=next?'Back to sign-in':'Activate an invitation';
-  $('hint').textContent=signup||next?'Use at least 14 characters.':'';
+  $('hint').textContent=signup&&!mailReady?'Use 5–28 letters, numbers or underscores. Start with a letter.':next?'Use at least 14 characters.':'';
 
 }
 $('signup').onclick=()=>{notice();mode(false,true)};
@@ -85,17 +140,11 @@ $('auth').onsubmit=task(async()=>{
   const password=$('password').value;
   $('password').value='';
   const emailLogin=!activate&&handle.includes('@');
-  if(emailLogin){
-    const email=handle.toLowerCase();
-    if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)||email.endsWith('@lab.medintel.dev'))throw Error('Enter a valid email address.');
-    // A dedicated internal login alias never attests control of an external mailbox.
-    const hashed=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('medintel-email-v1|'+email));
-    handle='e-'+Array.from(new Uint8Array(hashed).slice(0,24),v=>v.toString(16).padStart(2,'0')).join('');
-  }
+  if(register&&mailReady)return sendCode(emailAddress(handle),false);
   if(register){
-    if(!emailLogin)throw Error('Enter your email address.');
+    handle=handle.toLowerCase();
+    if(!/^[a-z][a-z0-9_]{4,27}$/.test(handle))throw Error('Choose a valid username.');
     if(password!==$('confirmPassword').value)throw Error('Passwords do not match.');
-    if(password.trim().length<14||new TextEncoder().encode(password).length>70)throw Error('Try a different password of at least 14 characters.');
     await request('/functions/v1/lab-register','POST',{handle,password});
     $('confirmPassword').value='';
   }
@@ -110,18 +159,26 @@ $('auth').onsubmit=task(async()=>{
   handle=handle.toLowerCase();
   const invited=/^mi-[a-f0-9]{20}$/.test(handle);
   if(!emailLogin&&!invited&&!/^[a-z][a-z0-9_]{4,27}$/.test(handle))throw Error('Enter your email or username.');
-  accountEmail=(invited?handle:'r-'+handle)+'@lab.medintel.dev';
+  accountEmail=emailLogin?emailAddress(handle):(invited?handle:'r-'+handle)+'@lab.medintel.dev';
   const auth=await request('/auth/v1/token?grant_type=password','POST',{email:accountEmail,password});
+  await enter(auth);
+});
+async function enter(auth){
+  accountEmail=auth.user.email||accountEmail;
+  if(!auth.user.app_metadata.mi_lab&&auth.user.email_confirmed_at){
+    await request('/functions/v1/lab-account','POST',{action:'activate'},auth.access_token);
+    auth=await request('/auth/v1/token?grant_type=refresh_token','POST',{refresh_token:auth.refresh_token});
+  }
   if(auth.user.app_metadata.mi_lab!=='researcher')throw Error('Researcher access required.');
   token=auth.access_token;
-  $('account').textContent=emailLogin?'Email sign-in · Save a recovery code.':'Signed in as '+handle;
+  $('account').textContent='Signed in as '+accountEmail.replace('@lab.medintel.dev','');
   $('gate').hidden=true;
   $('lab').hidden=$('out').hidden=false;
   expiry=setTimeout(signOut,auth.expires_in*1000);
   await load();
   await participation('visit');
-  if(['#pilot','#business','#specialists'].includes(location.hash))openBusiness(location.hash==='#pilot'?'pilot':location.hash==='#business'?'billing':'directory');
-});
+  if(['#pilot','#business','#specialists'].includes(location.hash))openBusiness(location.hash==='#pilot'?'pilot':location.hash==='#business'?'teams':'directory');
+}
 function signOut(){
   clearTimeout(expiry);
   worker?.terminate();
@@ -712,3 +769,18 @@ $('recoverForm').onsubmit=task(async()=>{
   $('backLogin').onclick();$('user').value=handle.startsWith('e-')?'':handle;
   notice('Password reset. Sign in and create another recovery code.');
 });
+$('emailReset').hidden=!mailReady;
+request('/auth/v1/settings').then(settings=>{
+  googleReady=settings.external?.google===true;
+  $('google').hidden=!googleReady||activate;
+}).catch(()=>{});
+const params=new URLSearchParams(location.search);
+if(params.has('code')||params.has('error')){
+  history.replaceState(null,'','/workspace');
+  task(async()=>{
+    const state=JSON.parse(sessionStorage.getItem('mi.oauth')||'null');
+    sessionStorage.removeItem('mi.oauth');
+    if(!state||state.until<Date.now()||!params.get('code'))throw Error('Restart Google sign-in from this browser.');
+    await enter(await request('/auth/v1/token?grant_type=pkce','POST',{auth_code:params.get('code'),code_verifier:state.verifier}));
+  })();
+}

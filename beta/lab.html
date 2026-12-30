@@ -13,11 +13,20 @@
 <div class="authTabs"><button type="button" id="signin" aria-pressed="true">Sign in</button><button type="button" id="signup" aria-pressed="false">Create account</button></div>
 <h2 id="authTitle">Sign in</h2>
 <label><span id="loginLabel">Email or username</span><input id="user" autocomplete="username" maxlength="254" required></label>
-<label>Password<input type="password" autocomplete="current-password" id="password" minlength="14" maxlength="70" required></label>
+<button id="google" type="button" hidden>Continue with Google</button>
+<label id="passwordWrap">Password<input type="password" autocomplete="current-password" id="password" minlength="14" maxlength="70" required></label>
 <label id="confirmWrap" hidden>Confirm password<input id="confirmPassword" type="password" minlength="14" maxlength="70" autocomplete="new-password"></label><p id="hint"></p>
 <button class="primary" id="login">Sign in</button>
+<button type="button" id="emailReset">Forgot password?</button>
 <button type="button" id="forgot">Use a recovery code</button><button type="button" id="switch">I have an invitation</button>
 </form>
+<form class="panel" id="mailForm" hidden>
+<h2 id="mailTitle">Verify email</h2>
+<label>Email<input id="mailAddress" type="email" autocomplete="email" maxlength="254" required></label>
+<label id="otpWrap" hidden>Email code<input id="otp" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6,10}"></label>
+<label id="resetWrap" hidden>New password<input type="password" id="resetSecret" minlength="14" maxlength="70" autocomplete="new-password"></label>
+<button class="primary" id="mailSubmit">Send code</button>
+<button type="button" id="cancelMail">Back to sign-in</button></form>
 <form class="panel" id="recoverForm" hidden><h2>Recover your account</h2>
 <p>Enter the recovery code from your account settings.</p>
 <label>Recovery code<input type="password" id="recoveryCode" required maxlength="68" autocomplete="off"></label>
@@ -50,7 +59,7 @@
 <p>Help improve the beta. If you opt in, MedIntel records the days you sign in, create a project, ask a question, open a citation, map evidence, save a draft or select regulatory sources. No text or titles are included. Withdraw to erase these records.</p>
 <button id="consent" type="button">Check participation</button>
 <h3>Recovery and deletion</h3>
-<p>Save a recovery code somewhere private. A replacement cancels your previous code. Codes expire after one year. There is no email reset.</p>
+<p>Save a recovery code somewhere private. A replacement cancels your previous code. Codes expire after one year. For Google accounts, use Forgot password to set a password first.</p>
 <label>Confirm current password<input id="verifyPass" type="password" autocomplete="current-password"></label>
 <button class="primary" id="issue">Generate recovery code</button>
 <div id="secretPanel" hidden><p>Copy this code now. It cannot be displayed again.</p><code id="secret"></code> <button id="hideCode">Done</button></div>

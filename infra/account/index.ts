@@ -19,6 +19,18 @@ Deno.serve(async req=>{
      !req.headers.get("content-type")?.startsWith("application/json"))return reply(400);
   try{
     const {action,code,password}=await req.json();
+    if(action==="activate"){
+      const jwt=req.headers.get("authorization")?.match(/^Bearer (.+)$/)?.[1];
+      if(!jwt)return reply(403);
+      const identity=await send("/auth/v1/user",{},"GET",jwt);
+      if(!identity.ok)return reply(403);
+      const user=await identity.json();
+      if(!user.email_confirmed_at||!user.email||/@lab\.medintel\.dev$/i.test(user.email)||
+         !["email","google"].includes(user.app_metadata?.provider)||user.is_anonymous)return reply(403);
+      if(user.app_metadata.mi_lab)return reply(user.app_metadata.mi_lab==="researcher"?200:403);
+      const updated=await send("/auth/v1/admin/users/"+user.id,{app_metadata:{mi_lab:"researcher"}},"PUT");
+      return reply(updated.ok?200:503);
+    }
     if(typeof password!=="string"||password.trim().length<14||new TextEncoder().encode(password).length>70)return reply(400);
     if(action==="recover"){
       if(typeof code!=="string"||!/^MIR-[0-9a-f]{64}$/.test(code))return reply(400);
@@ -32,14 +44,14 @@ Deno.serve(async req=>{
       const updated=await send("/auth/v1/admin/users/"+id,{password},"PUT");
       if(!updated.ok)return reply(409);
       const user=await updated.json();
-      return reply(200,{handle:user.email.split("@")[0].replace(/^r-/,"")});
+      return reply(200,{handle:user.email.endsWith("@lab.medintel.dev")?user.email.split("@")[0].replace(/^r-/,""):""});
     }
     const token=req.headers.get("authorization")?.match(/^Bearer (.+)$/)?.[1];
     if(!token||!["issue","delete"].includes(action))return reply(403);
     const identity=await send("/auth/v1/user",{},"GET",token);
     if(!identity.ok)return reply(403);
     const user=await identity.json();
-    if(user.app_metadata?.mi_lab!=="researcher"||!user.email.endsWith("@lab.medintel.dev"))return reply(403);
+    if(user.app_metadata?.mi_lab!=="researcher"||!user.email_confirmed_at)return reply(403);
     const check=await send("/auth/v1/token?grant_type=password",{email:user.email,password});
     if(!check.ok)return reply(403);
     const confirmed=await check.json();

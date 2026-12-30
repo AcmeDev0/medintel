@@ -10,7 +10,7 @@ The first pilot targets **health-AI startups and research labs**. See the [proje
 
 ## Phase 14 · Business beta
 
-[MedIntel](https://medintel.dev/) separates [research discovery](https://medintel.dev/library) from [manufacturing support](https://medintel.dev/regulatory.html). Use the [business guide](docs/PHASE14.md) for team access, professional verification, consultation booking, voluntary pilot enrolment and test-only billing. Email sign-in does not verify mailbox ownership.
+[MedIntel](https://medintel.dev/) separates [research discovery](https://medintel.dev/library) from [manufacturing support](https://medintel.dev/regulatory.html). Use the [business guide](docs/PHASE14.md) for team access, professional verification, consultation booking, voluntary pilot enrolment and consultations. See [account setup](docs/authentication.md) for verified email and Google sign-in.
 
 ## Phase 13 · Nigerian manufacturer workspace
 
@@ -192,4 +192,4 @@ See the [closed expert review](review_portal/README.md) and [Azure student stagi
 - **Frontend**: Jinja2 + Vanilla JS + DOMPurify + Bootstrap
 
 ## License
-License file pending (see repository configuration).
+[Apache License 2.0](LICENSE). See [account provider setup](docs/authentication.md). Paystack is optional and unused by the standard workspace.

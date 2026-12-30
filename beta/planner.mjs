@@ -1,3 +1,4 @@
+import {assistant} from './agent.mjs';
 import {products,plan,report,sources,version} from './routes.mjs';
 const make=(tag,text='')=>{const n=document.createElement(tag);n.textContent=text;return n};
 export function planner(root,saved={},persist){
@@ -82,6 +83,15 @@ export function planner(root,saved={},persist){
     };
   }
   actions.append(download);
+  const same=p=>Object.entries(profile()).every(([k,v])=>p[k]===v);
+  assistant(panel,saved.profile,p=>{
+    if(!same(p)){
+      if(!confirm('Apply this profile? This clears checked tasks and follow-up dates in this view.'))return;
+      for(const [key,field] of Object.entries(controls))field.value=p[key];
+      done.clear();stage.selectedIndex=0;date.value='';draw();changed();
+    }
+    title.scrollIntoView({block:'start'});
+  },p=>same(p)?done:new Set());
   panel.append(make('small','NIGERIA   /   MANUFACTURER WORKSPACE'),title,
     make('p','Choose a profile to see agency questions and supporting evidence. Changing an answer clears the ticks. Save any dashboard edits before changing the route. Existing documents and inspection history stay with this project.'),inputs,pathway,alert,summary,tasks,follow,make('p','You update this stage yourself. The date is for your records. No automatic reminders or agency status checks.'),
     make('p','Preparation only · '+version+' · Pending independent review. Confirm current versions with the agencies. MedIntel cannot file, certify or guarantee registration.'),actions,notice);
