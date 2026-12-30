@@ -775,13 +775,21 @@ request('/auth/v1/settings').then(settings=>{
   googleReady=settings.external?.google===true;
   $('google').hidden=!googleReady||activate;
 }).catch(()=>{});
-const params=new URLSearchParams(location.search);
-if(params.has('code')||params.has('error')){
+async function finishGoogleSignIn(search){
+  const params=new URLSearchParams(search);
+  if(!params.has('code')&&!params.has('error'))return;
   history.replaceState(null,'','/workspace');
-  task(async()=>{
-    const state=JSON.parse(sessionStorage.getItem('mi.oauth')||'null');
+  await task(async()=>{
+    const saved=sessionStorage.getItem('mi.oauth');
     sessionStorage.removeItem('mi.oauth');
-    if(!state||state.until<Date.now()||!params.get('code'))throw Error('Restart Google sign-in from this browser.');
-    await enter(await request('/auth/v1/token?grant_type=pkce','POST',{auth_code:params.get('code'),code_verifier:state.verifier}));
+    if(params.has('error'))throw Error('Google sign-in was cancelled or declined. Please try again.');
+    let state;
+    try{state=JSON.parse(saved)}catch{state=null}
+    const codes=params.getAll('code');
+    if(!Number.isFinite(state?.until)||state.until<=Date.now()||
+       typeof state.verifier!=='string'||!/^[A-Za-z0-9_-]{64}$/.test(state.verifier)||
+       codes.length!==1||!codes[0])throw Error('Restart Google sign-in from this browser.');
+    await enter(await request('/auth/v1/token?grant_type=pkce','POST',{auth_code:codes[0],code_verifier:state.verifier}));
   })();
 }
+finishGoogleSignIn(location.search);

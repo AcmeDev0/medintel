@@ -25,8 +25,13 @@ const get=id=>elements.get(id);
 const tabs=['home','chat','sources','map','plan','regulation'].map(tab=>Object.assign(new Element(),{dataset:{tab}}));
 globalThis.document={getElementById:get,createElement:()=>new Element(),querySelectorAll:()=>tabs};
 globalThis.window={addEventListener(){}};
-let redirect,oauth;
-globalThis.sessionStorage={setItem(k,v){oauth=JSON.parse(v)}};
+let redirect,oauth,cleanUrl,exchanges=0;
+globalThis.history={replaceState(_state,_title,url){cleanUrl=url}};
+globalThis.sessionStorage={
+  setItem(k,v){assert.equal(k,'mi.oauth');oauth=JSON.parse(v)},
+  getItem(k){assert.equal(k,'mi.oauth');return JSON.stringify(oauth)},
+  removeItem(k){assert.equal(k,'mi.oauth');oauth=null}
+};
 globalThis.location={hostname:'localhost',origin:'https://app.medintel.dev',assign(url){redirect=url},replace(){}};
 globalThis.confirm=()=>true;
 globalThis.Option=class extends Element{
@@ -60,6 +65,14 @@ globalThis.fetch=async(url,opts={})=>{
     assert.equal(opts.headers.Authorization,'Bearer unassigned');
     return Response.json({});
   }
+  if(url.includes('grant_type=pkce')){
+    assert.equal(cleanUrl,'/workspace');
+    assert.equal(oauth,null);
+    assert.equal(body.auth_code,'sample');
+    assert.equal(body.code_verifier.length,64);
+    exchanges++;
+    return Response.json({user:{email:'example@example.test',email_confirmed_at:'today',app_metadata:{provider:'google'}},access_token:'unassigned',refresh_token:'test-refresh'});
+  }
   if(url.includes('grant_type=password'))return Response.json({user:{email:body.email,email_confirmed_at:'today',app_metadata:{}},access_token:'unassigned',refresh_token:'test-refresh'});
   if(url.includes('/auth/v1/token'))return Response.json({user:{app_metadata:{mi_lab:'researcher'}},access_token:'test',expires_in:60});
   if(url.includes('/logout'))return Response.json({});
@@ -91,7 +104,7 @@ const source=readFileSync(new URL('lab.js',import.meta.url),'utf8')
   .replace('./factory.mjs',new URL('factory.mjs',import.meta.url).href)
   .replace('./planner.mjs',new URL('planner.mjs',import.meta.url).href)
   .replace('./lab-core.mjs',new URL('lab-core.mjs',import.meta.url).href);
-await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
+const {finishGoogleSignIn}=await import('data:text/javascript;base64,'+Buffer.from(source+'\nexport {finishGoogleSignIn};').toString('base64'));
 try{
   assert.equal(get('emailReset').hidden,false);
   get('signup').onclick();
@@ -119,6 +132,23 @@ try{
   assert.equal(query.get('redirect_to'),'https://app.medintel.dev/workspace');
   assert.equal(query.get('code_challenge_method'),'s256');
   assert.ok(oauth.verifier.length>43&&!redirect.includes(oauth.verifier));
+  const pending={...oauth};
+  for(const [state,query] of [[pending,'?error=access_denied'],[null,'?code=sample'],
+    [{...pending,until:0},'?code=sample'],[{},'?code=sample'],[pending,'?code=a&code=b']]){
+    oauth=state;
+    await finishGoogleSignIn(query);
+    assert.equal(oauth,null);
+    assert.equal(exchanges,0);
+    assert.equal(get('notice').className,'warn');
+  }
+  oauth=pending;
+  await finishGoogleSignIn('?code=sample');
+  assert.equal(exchanges,1);
+  assert.equal(get('gate').hidden,true);
+  await finishGoogleSignIn('?code=sample');
+  assert.equal(exchanges,1);
+  get('out').onclick();
+  console.log('Google callback, cancellation, expiry and replay checks passed with mocked provider');
   get('password').value='synthetic form value only';
   await get('auth').onsubmit();
   get('name').value='Test';
