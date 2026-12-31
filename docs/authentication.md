@@ -29,6 +29,12 @@ The standard build supports username accounts and invitations. No checkout or pa
 
 Create a Web application client for MedIntel in Google Auth Platform with basic identity scopes. Set the origin to https://app.medintel.dev and redirect URI to the exact Supabase callback shown in the Google provider panel. Add https://app.medintel.dev/workspace to Supabase’s redirect allowlist. Set the client ID and secret in Supabase only. Enable the provider in Supabase and test with an authorised account before opening access to all users. Test cancelled sign-in, callback replay, new account project isolation and sign-out. The button follows the public provider settings. The browser keeps a short-lived PKCE verifier in session storage.
 
+### Live redirect check
+
+Set `LAB_URL`, `LAB_PUBLISHABLE_KEY` and `LAB_GOOGLE_CLIENT_ID` for the deployment. Set `LAB_ORIGIN` if the workspace is hosted outside app.medintel.dev. Run `python scripts/check_google_auth.py` to check the public provider settings and the redirect to Google. The check stops before Google consent and never needs a client secret.
+
+For an end-to-end test, use a consenting test account in the same browser tab. Verify the return to the workspace, open a private test project, sign out, and sign back in to confirm the same project is available. Check isolation separately with `scripts/test_cloud_lab.py` and dedicated disposable test accounts.
+
 ## Manufacturer assistant
 
 The chat uses an in-browser intent classifier and deterministic product rules. Agency text comes from the existing Nigerian planner. Optional MiniLM similarity selects a related item from that route. A similarity score cannot validate a legal requirement. Review the source and its date with a qualified professional. The assistant cannot submit a registration, make payments or contact third parties. Dictation uses the browser speech service with consent. No raw audio is stored by MedIntel.
