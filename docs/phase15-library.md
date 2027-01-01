@@ -1,6 +1,6 @@
 # Research library snapshot
 
-MedIntel combines three access levels. In [the library](https://medintel.dev/library), select **Evidence access** to distinguish them.
+Historical Phase 15 snapshot. The [Phase 16 update](phase16.md) added cloud retrieval for one selected passage from each local supplement article. The following describes Phase 15 access levels. In [the library](https://medintel.dev/library), select **Evidence access** to distinguish them.
 
 | Collection | Articles | Searchable material |
 | --- | ---: | --- |

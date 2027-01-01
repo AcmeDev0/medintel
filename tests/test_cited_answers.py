@@ -11,7 +11,7 @@ from app.services.cited_answers import validate_draft
 from app.services.rag_engine import rag_engine
 
 
-def draft(source_id=1, quote="Keep a versioned validation plan.", text="The source describes a validation plan."):
+def draft(source_id=1, quote="Keep a versioned validation plan.", text="Keep a versioned validation plan."):
     return {"abstain": False, "claims": [{"text": text, "citations": [{"source_id": source_id, "quote": quote}]}]}
 
 
@@ -32,6 +32,17 @@ def test_cited_claim_accepts_only_real_quote():
 ])
 def test_invalid_drafts_fail_closed(response):
     assert validate_draft(response, DOCUMENTS) is None
+
+
+def test_shortened_or_contradictory_claim_fails():
+    for quote, text in [
+        ("Keep ", "Keep "),
+        ("Keep a versioned validation plan.", "Do not keep a versioned validation plan."),
+        ("Keep a versioned validation plan.", "This product has passed inspection."),
+    ]:
+        assert validate_draft(json.dumps(draft(quote=quote, text=text)), DOCUMENTS) is None
+    docs = [Document(page_content="Do not Keep a versioned validation plan.")]
+    assert validate_draft(json.dumps(draft()), docs) is None
 
 
 def test_one_invented_citation_invalidates_whole_answer():

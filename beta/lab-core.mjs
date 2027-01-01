@@ -6,9 +6,13 @@ export function terms(...parts) {
 
 export function relevant(rows, words) {
   const seen = new Set();
+  const anchors=words.filter(w=>w.length>3&&!['known','study','effects','effect','results','findings','reported','limitations','about','show','data','found','research'].includes(w));
   return rows.filter(row => {
     const text = (row.title+' '+row.body).toLowerCase();
-    if (!words.some(w=>text.includes(w)) || seen.has(row.paper)) return false;
+    const tokens=new Set(text.match(/[a-z0-9]+/g));
+    if(!anchors.length||anchors.filter(w=>tokens.has(w)).length<Math.min(2,anchors.length)
+       ||!anchors.some(w=>row.body.toLowerCase().split(/[^a-z0-9]+/).includes(w))
+       ||!/^PMC\d+$/.test(row.paper)||!row.rights||seen.has(row.paper))return false;
     seen.add(row.paper);
     return true;
   }).slice(0,6);
@@ -36,13 +40,7 @@ export function validSynthesis(str, rows) {
     const source = rows[Number(match[2])-1];
     if(!source || /[\[\]]/.test(match[1]))return true;
     const statement=match[1].trim();
-    const numbers=statement.match(/\d+(?:[.,]\d+)?%?/g)||[];
-    const evidence=new Set(source.body.match(/\d+(?:[.,]\d+)?%?/g));
-    if(numbers.some(number=>!evidence.has(number)))return true;
-    if(source.body.includes(statement))return false;
-    const shared=terms(statement).filter(w=>w.length>=4);
-    const tokens=new Set(source.body.toLowerCase().match(/[a-z0-9]+/g));
-    return shared.length<3 || shared.filter(w=>tokens.has(w)).length<Math.ceil(shared.length*.75);
+    return !source.body.split(/(?<=[.!?])\s+/).some(sentence=>sentence.trim()===statement);
   })) return '';
   return lines.join('\n');
 }
@@ -100,7 +98,7 @@ export function draft(map,design) {
   ].join('\n\n');
 }
 
-export const fields={neonatal:'Neonatal health',maternal:'Maternal health',devices:'Medical devices',imaging:'Medical imaging',digital:'Digital health'};
+export const fields={neonatal:'Neonatal health',maternal:'Maternal health',devices:'Medical devices',imaging:'Medical imaging',digital:'Digital health',materials:'Biomaterials',prosthetics:'Prosthetics',development:'Device development',care:'Healthcare',publichealth:'Public health',pharmacy:'Pharmaceutical care',delivery:'Drug delivery',discovery:'Drug discovery'};
 export const periods=['Before 2020','2020–22','2023–25','2026+'];
 export function matrix(papers,ids){
   const include=new Set(ids);
@@ -129,7 +127,7 @@ export function transcript(history){
 }
 
 export async function catalogueRows(){
-  const parts=await Promise.all(['/catalogue','/supplement.json','/regional.json'].map(async path=>{
+  const parts=await Promise.all(['/core.json','/supplement.json','/regional.json'].map(async path=>{
     const res=await fetch(path,{signal:AbortSignal.timeout(60000)});
     if(!res.ok)throw Error('Library unavailable. Retry shortly.');
     return res.json();
@@ -137,6 +135,19 @@ export async function catalogueRows(){
   const rows=parts.flat();
   if(rows.length!==2800 || new Set(rows.map(p=>p.id)).size!==rows.length ||
      rows.some(p=>!/^PMC\d+$/.test(p.id)||!Object.hasOwn(fields,p.domain)))throw Error('Incomplete collection. Reload the library.');
+  return rows;
+}
+
+export async function workspaceRows(){
+  const [core,health,body]=await Promise.all([catalogueRows(),...['/health.json','/body-terms.json'].map(async path=>{
+    const response=await fetch(path);
+    if(!response.ok)throw Error('Supplement unavailable.');
+    return response.json();
+  })]);
+  const rows=core.concat(health.filter(r=>Object.hasOwn(body,r[0])).map(([id,domain,title,journal,year,doi,pmid,regional_query])=>({
+    id,domain,title,journal,year,doi,pmid,regional_query,terms:body[id][1]
+  })));
+  if(rows.length!==10000||new Set(rows.map(r=>r.id)).size!==10000)throw Error('Incomplete workspace collection.');
   return rows;
 }
 

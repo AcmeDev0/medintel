@@ -8,9 +8,15 @@ The first pilot targets **health-AI startups and research labs**. See the [proje
 
 **From sources to evidence.** The broader library now includes health AI, device software, computational modelling, clinical research and pharmaceutical research methods. This extends source coverage while preserving the Nigerian evidence-readiness pilot. Start studying the implementation with the [architecture and code guide](docs/ARCHITECTURE_AND_CODE_GUIDE.md), including system diagrams, then the [working brand foundation](docs/BRAND_FOUNDATION.md).
 
+[Independent routing study and Nigerian source review queue](docs/routing-validation.md) · No independent accuracy estimate is available.
+
+## Phase 16 · Workspace search and case management
+
+Search 10,000 indexed papers in the cloud workspace. The original 2,800 have passage-level coverage. Another 7,200 have one selected passage and vector each. Open the [implementation guide](docs/phase16.md) for PDF assessment, private cases, release checks and the review feedback process.
+
 ## Phase 15 · Library and validation
 
-The [research library](docs/phase15-library.md) has 25,000 unique records. The workspace indexes 2,800 papers. A separate downloadable workflow restores another 7,200 papers for local full-text search. The remaining 15,000 are citation records. The [regulatory benchmark](docs/phase15-validation.md) separates regression tests from independent reviewer scoring. [Propose a public source](contributions/README.md) or see the [security policy](SECURITY.md).
+The [research library](docs/phase15-library.md) has 25,000 unique records. The local restoration workflow supplies the full sections for the 7,200-paper supplement. The remaining 15,000 are citation records. The [regulatory benchmark](docs/phase15-validation.md) separates regression tests from independent reviewer scoring. [Propose a public source](contributions/README.md) or see the [security policy](SECURITY.md).
 
 ## Phase 14 · Business beta
 

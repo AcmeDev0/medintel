@@ -18,8 +18,13 @@ const rules={
 };
 const unresolved=/\b(no|not|without|absent|missing|pending|draft|expired|incomplete|tbd|awaiting|placeholder|unavailable)\b/i;
 const words=value=>value.toLowerCase().match(/[a-z]{5,}/g)||[];
-export async function readDossier(files,excerpt){
+export async function readDossier(files,excerpt,progress=()=>{},cancelled=()=>false){
   const inputs=Array.from(files||[]);
+  if(inputs.some(f=>/\.pdf$/i.test(f.name))){
+    if(inputs.length!==1||excerpt.trim())throw Error('Assess one PDF at a time, without a pasted excerpt.');
+    const {readPDF}=await import('./pdf-dossier.mjs');
+    return [await readPDF(inputs[0],progress,cancelled)];
+  }
   if(inputs.length>6||excerpt.length>50000||inputs.reduce((s,f)=>s+f.size,0)>750000)
     throw Error('Use up to six text files totalling 750 KB or less.');
   const texts=excerpt.trim()?[excerpt]:[];
@@ -36,14 +41,15 @@ export async function readDossier(files,excerpt){
 }
 export function assess(result,texts){
   const lines=[];
-  texts.forEach((text,i)=>{
+  const values=texts.map(t=>typeof t==='string'?t:t.text);
+  values.forEach((text,i)=>{
     text.split(/\r?\n/).forEach((line,j)=>{
       if(!line.trim())return;
       if(lines.length>=8000||line.length>4000)throw Error('Split long exports into shorter sections.');
-      lines.push({value:line.toLowerCase(),ref:'Record '+(i+1)+', line '+(j+1)});
+      lines.push({value:line.toLowerCase(),ref:texts[i].refs?.[j]||'Record '+(i+1)+', line '+(j+1)});
     });
   });
-  const topics=scanChecks(result.profile.product,texts.join('\n')).filter(c=>!c.found).map(c=>c.label);
+  const topics=scanChecks(result.profile.product,values.join('\n')).filter(c=>!c.found).map(c=>c.label);
   const findings=result.steps.map(step=>{
     const patterns=rules[step.id]||[...new Set(words(step.evidence).filter(w=>!['confirm','which','current','check','record','written','request','before','whether','applicable'].includes(w)))].slice(0,3).map(w=>new RegExp('\\b'+w+'\\b'));
     const refs=new Set();

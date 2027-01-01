@@ -8,7 +8,7 @@
 <div role="status" aria-live="polite" id="notice"></div>
 <section id="gate">
 <div class="intro"><div class="plate" aria-hidden="true"></div><h1>Welcome to <em>MedIntel.</em></h1>
-<p>One workspace for research and product registration.</p></div>
+</div>
 <form id="auth" class="panel">
 <div class="authTabs"><button type="button" id="signin" aria-pressed="true">Sign in</button><button type="button" id="signup" aria-pressed="false">Create account</button></div>
 <h2 id="authTitle">Sign in</h2>
@@ -75,7 +75,7 @@
 </section>
 <section id="chat" hidden>
 <p class="tag">Conversation</p><h2>Ask the literature</h2>
-<div class="chatTools"><label>Find an exchange<input id="find" type="search" placeholder="Questions or answers"></label><button id="transcript">Export conversation ↓</button></div>
+<div class="chatTools"><label>Find an exchange<input id="find" type="search" placeholder="Questions or answers"></label><button id="transcript">Export ↓</button><button id="resetSignals" hidden>Reset feedback</button></div>
 <div id="history" role="log" aria-label="Conversation"></div>
 <div id="prompts"></div>
 <div class="panel compose">
@@ -86,18 +86,18 @@
 <button class="primary">Ask ↗</button></div>
 <label class="check"><input type="checkbox" id="follow" checked> Include conversation context</label>
 <details><summary>Retrieval and AI settings</summary><label>Retrieval<select id="engine"><option value="seed">Keyword + vector</option><option value="model">MiniLM + keyword</option></select></label>
-<label class="check"><input type="checkbox" id="generate"> Add an on-device AI interpretation (experimental)</label>
+<label class="check"><input type="checkbox" id="generate"> Highlight exact sentences with the on-device model</label>
 <p>Default search uses matching articles to build a query vector from MiniLM passage embeddings. The optional MiniLM model downloads to this browser for direct semantic search. Optional Qwen generation may download hundreds of MB and take several minutes. Models run locally. The browser contacts Hugging Face and jsDelivr for model files and software. No external text-generation service receives passages.</p>
 <p>AI interpretations can be wrong even when cited. Check each quote and the original paper before using an answer. Matches can include citations or background mentions. Drafts are not clinical guidance or expert validation.</p></details>
 </form></div></section>
 <section id="sources" hidden>
-<div class="panel"><h2>Project sources</h2><p>Save sources from answers or import up to 100 full-text indexed papers (discovery-only records stay in the public library) from the reading list in this browser. Project sources sync across devices.</p>
+<div class="panel"><h2>Project sources</h2><p>Import up to 100 indexed papers from your reading list.</p>
 <button id="import">Import reading list</button> · <a href="/library" target="_blank" rel="noopener">Browse library ↗</a></div><div id="papers"></div></section>
 <section id="map" hidden>
 <form id="gap" class="panel"><h2>Map the evidence</h2><p>Compare coverage across the indexed collection using specific topic and setting terms. Check matching passages before drafting.</p>
 <div class="toolbar"><label>Topic<input id="topic" placeholder="phototherapy" required maxlength="80"></label><label>Setting or population<input id="setting" placeholder="Nigeria" required maxlength="80"></label><button class="primary">Map coverage</button></div></form>
 <div id="matrix"></div><div id="coverage"></div></section>
-<section id="regulation" hidden><div id="projectPlan"></div><details class="routeEditor"><summary>Company, documents and inspections</summary><div id="factory"></div></details><details class="routeEditor"><summary>Regulatory sources</summary><p>Build a project reading list from unverified source records. Check the publisher and current legal status with a qualified reviewer. No entry is approved for compliance decisions.</p><div id="regRecords"></div></details></section>
+<section id="regulation" hidden><div id="projectPlan"></div><details class="routeEditor"><summary>Company, documents and inspections</summary><div id="factory"></div></details><details class="routeEditor"><summary>Regulatory sources</summary><p>Check source currency with a qualified reviewer.</p><div id="regRecords"></div></details></section>
 <section id="plan" hidden>
 <div class="panel"><h2>Proposal editor</h2><p>Start with a gap map and relevant source passages. A draft does not certify a gap or replace a methods or ethics review.</p>
 <label>Study design<select id="design"><option>Scoping review</option><option>Cohort study</option><option>Cross-sectional study</option><option>Qualitative study</option></select></label>

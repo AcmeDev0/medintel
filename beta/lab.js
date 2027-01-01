@@ -1,7 +1,8 @@
+import {remember,rerank,topicKey} from './evidence-policy.mjs';
 import {businessView} from './business.mjs';
 import {factoryView} from './factory.mjs';
 import {planner} from './planner.mjs';
-import {terms,relevant,answer,validSynthesis,coverage,draft,url,screened,fields,periods,matrix,citation,transcript,catalogueRows} from './lab-core.mjs';
+import {terms,relevant,answer,validSynthesis,coverage,draft,url,screened,fields,periods,matrix,citation,transcript,workspaceRows} from './lab-core.mjs';
 
 if(location.hostname!=='app.medintel.dev' && !['localhost','127.0.0.1'].includes(location.hostname)){
   location.replace('https://app.medintel.dev/workspace');
@@ -384,7 +385,8 @@ function model(kind,input){
 async function search(words,scope=[],embedding=null){
   if(!words.length)throw Error('Enter a specific topic with at least one searchable term.');
   const rows=await request('/rest/v1/rpc/mi_search','POST',{pid:active.id,keywords:words,scope,embedding:embedding?JSON.stringify(embedding):null});
-  return relevant(rows,words);
+  const scoped=scope.length?rows.filter(r=>scope.includes(r.paper)):rows;
+  return relevant(rerank(scoped,words,active.state.signals),words);
 }
 $('ask').onsubmit=task(async()=>{
   const question=$('question').value.trim(), history=active.state.history||[];
@@ -401,7 +403,7 @@ $('ask').onsubmit=task(async()=>{
   if(hits.length && $('generate').checked){
     const prompt='Previous question '+(prior?.question||'none')+'\nLatest question '+question+'\n'+hits.map((h,i)=>'['+(i+1)+'] '+h.body).join('\n');
     const extract=validSynthesis(await model('generate',prompt)||'',hits);
-    text+=extract?'\n\nAI interpretation · Citation and term overlap checked. Verify each claim against the source.\n'+extract:'\n\nLocal model unavailable or citation checks failed. Showing extractive results only.';
+    text+=extract?'\n\nModel-selected sentences · exact source matches\n'+extract:'\n\nLocal model unavailable or citation checks failed. Showing extractive results only.';
   }
   const method=vector?'MiniLM query':direct?'Local model unavailable, using article vectors':'Article vectors';
   const turn={question,words,text,hits,method,scope,previous:prior?.question};
@@ -413,7 +415,7 @@ $('ask').onsubmit=task(async()=>{
 
 async function library(){
   if(catalogue)return catalogue;
-  catalogue=await catalogueRows();
+  catalogue=await workspaceRows();
   return catalogue;
 }
 function sources(){return active.state.sources||[]}
@@ -455,11 +457,27 @@ function link(id,title){
   a.href=url(id);a.onclick=()=>record('citation');a.target='_blank';a.rel='noopener';
   return a;
 }
-function evidence(parent,hits){
+function evidence(parent,hits,words){
   hits.forEach((h,i)=>{
     const details=el('details');
     details.append(el('summary','['+(i+1)+'] '+h.title),el('blockquote',h.body),
       el('p',[h.section,'Passage '+h.ordinal,h.year,h.rights].join(' · ')),link(h.paper,h.paper+' ↗ '));
+    if(h.pilot)details.append(el('p','Nigeria phototherapy review · '+h.pilot));
+    if(words){
+      const signal=active.state.signals?.find(s=>s.paper===h.paper&&s.topic===topicKey(words));
+      const tools=el('div');tools.className='sourceRating';
+      tools.append(el('small','For this topic in this project'));
+      for(const [rating,title] of [['useful','Useful'],['unrelated','Less relevant'],['unsupported','Exclude']]){
+        const selected=signal?.rating===rating;
+        const control=action(title,task(async()=>{
+          const signals=remember(active.state.signals,h.paper,words,selected?'clear':rating);
+          await save({signals});
+          notice('Preference saved for matching searches. Earlier answers are unchanged.');
+        }));
+        control.setAttribute('aria-pressed',String(selected));tools.append(control);
+      }
+      details.append(tools);
+    }
     if(!sources().some(p=>p.id===h.paper)){
       const button=el('button','+ Save source');
       button.onclick=task(()=>add([{id:h.paper,title:h.title}]));
@@ -470,6 +488,7 @@ function evidence(parent,hits){
 }
 function render(){
   const {history=[],map}=active.state;
+  $('resetSignals').hidden=!active.state.signals?.length;
   dashboard(history,map);
   renderChat();
   renderMatrix(map);
@@ -554,6 +573,9 @@ function context(){
 }
 $('follow').onchange=context;
 $('find').oninput=renderChat;
+$('resetSignals').onclick=task(async()=>{
+  if(confirm('Clear all search preferences for this project?'))await save({signals:[]});
+});
 $('transcript').onclick=()=>download('conversation.md',transcript(active.state.history||[]));
 function renderChat(){
   const history=active.state.history||[];
@@ -572,7 +594,7 @@ function renderChat(){
       replyTo=turn;$('follow').checked=true;context();$('question').focus();
     }));
     if(turn.hits.length)row.append(el('h4','Check the passages'));
-    evidence(row,turn.hits);
+    evidence(row,turn.hits,turn.words);
     log.append(row);
   }
   if(!log.children.length)log.append(el('p',filter?'No matching exchanges. Clear the filter to see all questions.':'Search the collection or limit your question to saved papers. Open each citation to check the original passage.'));

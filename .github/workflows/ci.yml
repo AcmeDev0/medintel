@@ -72,6 +72,7 @@ jobs:
           node scripts/regulatory_benchmark.mjs
           node beta/regulatory.test.mjs
           node beta/library.test.mjs
+          node beta/phase16.test.mjs
           npm ci --prefix infra/regulatory-agent --ignore-scripts --no-audit --no-fund
           node infra/regulatory-agent/workflow.test.mjs
           node infra/regulatory-agent/security.test.mjs

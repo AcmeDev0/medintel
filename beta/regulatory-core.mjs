@@ -12,6 +12,8 @@ const agencies={
 };
 const links={
   ...sources,
+  herbalRegistration:['NAFDAC · Herbal medicines registration','https://www.nafdac.gov.ng/wp-content/uploads/Files/Resources/Regulations/All_Regulations/Herbal-Medicines-and-Related-Products-Registration-2019.pdf'],
+  herbalLabel:['NAFDAC · Herbal product labelling','https://www.nafdac.gov.ng/wp-content/uploads/Files/Resources/Regulations/HERBAL_REGULATIONS/Herbal-Medicine-and-Related-Products-Labelling-Regulations-2019.pdf'],
   "class-za":["SAHPRA · Device classification (2025)", "https://www.sahpra.org.za/wp-content/uploads/2025/03/SAHPGL-MD-04_v5-Guideline-for-Classification-of-MD-and-IVDs.pdf"],
   "device-tz":["TMDA · Device marketing authorisation (2024)", "https://www.tmda.go.tz/uploads/publications/en-1797585184-COMPENDIUM%20OF%20GUIDELINES%20FOR%20MARKETING%20AUTHORIZATION%20OF%20MEDICAL%20DEVICES%2C.pdf"],
   "medicine-tz":["TMDA · Regulatory reliance for human medicines (2025)", "https://www.tmda.go.tz/uploads/publications/en-1797577578-22_The%20Guidelines%20on%20Regulatory%20Reliance%20for%20Marketing%20Authorisation%20of%20Human%20Medicinal%20Products%20July%2C%202025.pdf"],
@@ -25,6 +27,14 @@ const links={
   'device-za':['SAHPRA · Establishment licensing','https://www.sahpra.org.za/wp-content/uploads/2023/02/SAHPGL-MD-07_v4-Guideline-on-Questions-and-Answers-Licensing-of-Medical-Device-Establishments.pdf'],
   ...agencies
 };
+const oximetry=/\b(?:pulse[ -]?)?oximeters?\b|\bpulse[ -]oximetry\b/i;
+const herbal=/\b(?:herbal|herb-based|botanical)\b/i;
+const disease=/\b(?:malaria|antimalarial|anti-malaria|diabetes|cancer|hypertension|tuberculosis)\b/i;
+function medicalApp(q){
+  return /\bsamd\b/i.test(q)||(
+    /\b(ai|app|application|software|algorithm|model)\b/i.test(q)&&
+    /\b(x[ ‑–-]?rays?|cxr|radiographs?|mri|medical imag(?:e|ing)|diagnos(?:is|es|e|tic|ing)|detect(?:s|ing)? (?:pneumonia|cancer|tuberculosis))\b/i.test(q));
+}
 const deviceTerms=/\b(prosthe(?:tic\w*|ses|sis)|orthos[ie]s|artificial (?:limb|hand|leg)|wheelchairs?|pacemakers?|implants?|ventilators?|infusion pumps?|medical (?:devices?|software)|diagnostic (?:kits?|software)|phototherapy|thermometers?|biosensors?|blood pressure monitors?|glucometers?)\b/i;
 export function family(q){
   const entries={device:deviceTerms,medicine:/\b(pharmaceuticals?|medicines?|tablets?|medicinal|drug[s]?|capsules?|syrup|inhalers?)\b/i,
@@ -33,7 +43,10 @@ export function family(q){
     water:/\b(?:drinking|bottled|sachet|packaged|pure) water\b/i,telecom:/\b(telecom|routers?|modems?)\b/i,
     electrical:/\b(appliances?|electric fans?|kettles?|inverters?)\b/i,building:/\b(cement|bricks?|building materials?)\b/i,
     textile:/\b(textiles?|shoes|footwear|fabric|clothing)\b/i,household:/\b(detergents?|cleaners?|household goods|chemicals?)\b/i};
-  return Object.keys(entries).filter(k=>entries[k].test(q));
+  const hits=new Set(Object.keys(entries).filter(k=>entries[k].test(q)));
+  if(medicalApp(q)||oximetry.test(q))hits.add('device');
+  if(herbal.test(q)&&(/\b(teas?|remedies|remedy|supplements?|preparations?)\b/i.test(q)||disease.test(q)))hits.add('medicine');
+  return [...hits];
 }
 export function intent(q){
   if(/\b(write|draft|letter|enquiry|correspondence|email)\b/i.test(q))return 'letter';
@@ -64,7 +77,8 @@ export function interpret(text,previous={},suggestion={}){
   const named=marketsByName.get(market);
   const country=market?(named==='Nigeria'||Object.hasOwn(agencies,named)?named:'Other'):suggestion.country||previous.country||'Nigeria';
   const product=hits[0]||(Object.hasOwn(products,suggestion.product)&&suggestion.product!=='unknown'?suggestion.product:previous.product)||'unknown';
-  const reset=previous.product!==product||previous.country&&previous.country!==country;
+  const focus=oximetry.test(q)?'oximeter':medicalApp(q)?'samd':/prosthe|artificial (hand|leg|limb)/.test(q)?'prosthesis':undefined;
+  const reset=(focus&&focus!==previous.focus)||previous.product!==product||previous.country&&previous.country!==country;
   const p={claims:'unsure',son:'pending',radio:'unsure',zone:'unsure',...(reset?{}:previous),country,product};
   if(/\bimport(ed|ing|s)?\b/.test(q)&&!/\b(imported components|import parts|not import)/.test(q))p.site='import';
   else if(/\b(contract|outsourced|third.party)\b/.test(q))p.site='contract';
@@ -75,7 +89,11 @@ export function interpret(text,previous={},suggestion={}){
   if(/\b(no bluetooth|without bluetooth|no wireless)\b/.test(q))p.radio='no';
   else if(/\b(bluetooth|wi.fi|radio module|wireless)\b/.test(q))p.radio='yes';
   if(/\bin a free zone\b/.test(q))p.zone='yes';
-  if(suggestion.focus==='prosthesis'||/prosthe|artificial (hand|leg|limb)/.test(q))p.focus='prosthesis';
+  if(product==='device'&&focus)p.focus=focus;
+  else if(product==='device'&&!p.focus&&suggestion.focus==='prosthesis')p.focus='prosthesis';
+  if(p.focus==='samd')p.digital=true;
+  if(product==='medicine'&&herbal.test(q))p.herbal=true;
+  if(p.herbal&&disease.test(q))p.diseaseClaim=true;
   if(suggestion.digital||/smart|software|myoelectric|sensor|powered|firmware/.test(q))p.digital=true;
   if(/custom.made|patient.specific/.test(q))p.custom=true;
   if(suggestion.clinical||/clinical|trial|human test/.test(q))p.clinical=true;
@@ -83,6 +101,8 @@ export function interpret(text,previous={},suggestion={}){
   if(tool==='route'&&suggestion.tool)tool=suggestion.tool;
   const agency=q.match(/\b(nafdac|son|cac|nesrea|pcn|ncc|nepza)\b/)?.[0].toUpperCase();
   const question=product==='unknown'?'What is its intended use, who will use it and in which country?':
+    p.focus==='samd'?'What clinical decision would the software inform, and who uses the output?':
+    p.herbal?'What ingredients, intended use and exact wording appear on the label?':
     !p.site?'Will you use your own factory, a contract manufacturer or import the finished product?':'';
   return {profile:p,tool,agency,question};
 }
@@ -102,6 +122,7 @@ export function workflow(p,register=[]){
     const link=ref?[ref.authority+' · '+ref.title,ref.url]:links[source];
     steps.push({id,title,task,source,evidence,link});
   };
+  if(p.country!=='Nigeria'&&p.herbal)return steps;
   if(p.country!=='Nigeria'){
     if(p.product==='medicine'&&['Ghana','Tanzania'].includes(p.country)){
       const gh=p.country==='Ghana',src=gh?'medicine-gh':'medicine-tz';
@@ -120,10 +141,19 @@ export function workflow(p,register=[]){
     add('local','Request an evidence review','Ask which safety and clinical evidence, site licences and ethics approvals apply before testing or marketing. Obtain the filing channel in writing.',p.country,'Local authority response');
     return steps;
   }
-  if(p.product==='unknown'){
-    add('scope','Establish jurisdiction','Describe the intended use, claims, materials and production site. Ask SON which standards and authorities apply before choosing a form.','standard','Product brief and written referral');
+  if(p.herbal){
+    add('classification','Confirm the herbal product route','Ask NAFDAC to classify the formulation and intended use before choosing a food or herbal medicine pathway. Request the current checklist for your supply route.','herbalRegistration','Ingredient list, intended use and written classification');
+    add('claims','Review label claims','Send the proposed label, promotional claims and supporting evidence to NAFDAC for review. Withhold disease claims pending written confirmation.','herbalLabel','Label draft and claim evidence');
     return steps;
   }
+  if(p.focus==='samd'){
+    add('classification','Check software scope','Ask NAFDAC whether the intended clinical use falls under Software as a Medical Device (SaMD). Describe the input, output, users and effect on clinical decisions. Distinguish image storage from diagnostic interpretation.','nafdac_samd_2024','Intended use and written scope decision');
+    add('software','Identify the release','Record the model and software version, data provenance, known limitations, cybersecurity and change controls.','nafdac_samd_2024','Versioned software and risk file');
+    add('clinical','Review performance','Prepare independent validation results for the intended population and setting. Document false positives, missed cases and clinician oversight. Ask NAFDAC what further evidence is needed.','nafdac_samd_2024','Clinical performance evaluation');
+    add('file','Confirm the submission route','Obtain the current checklist and submission channel from NAFDAC before filing.','nafdac_samd_2024','Checklist and correspondence');
+    return steps;
+  }
+  if(p.product==='unknown')return steps;
   if(p.product==='device'){
     const prosthetic=p.focus==='prosthesis';
     add('classification','Confirm the device route',prosthetic?
@@ -186,14 +216,14 @@ export function executeTool(text,previous,suggestion,register,pages){
   }
   if(result.tool==='letter'&&!focus&&p.country==='Nigeria')selected=all.filter(r=>r.link?.[0].startsWith(p.product==='device'||p.product==='medicine'?'NAFDAC':'SON'));
   const reading=[];
-  if(p.country==='Nigeria'&&p.site!=='import'&&p.product!=='unknown'){
+  if(p.country==='Nigeria'&&p.site!=='import'&&p.product!=='unknown'&&!p.herbal&&p.focus!=='samd'){
     for(const [source,pattern,note] of nigeriaBriefs){
       if(pattern.test(text)&&(!focus||links[source][0].startsWith(focus+' · ')))
         reading.push({source,note,link:links[source]});
     }
   }
   const eligible=new Set(all.map(r=>r.source));
-  if(p.product==='device'&&p.country==='Nigeria'){
+  if(p.product==='device'&&p.country==='Nigeria'&&p.focus!=='samd'){
     for(const id of ['nafdac_grouping_2025','nafdac_renewal_2025','nafdac_variations','nafdac_reliance_2025','nafdac_imdrf_toc_transition'])eligible.add(id);
     if(p.digital)eligible.add('nafdac_samd_2024');
   }
@@ -205,5 +235,6 @@ export function executeTool(text,previous,suggestion,register,pages){
     if(link&&(!focus||link[0].startsWith(focus+' · ')))reading.push({source:key,page,link});
     if(reading.length===3)break;
   }
+  if(p.herbal&&p.country==='Nigeria'&&!selected.length&&!focus)selected=all;
   return {...result,agency:focus,steps:all,selection:selected.map(r=>r.id),reading};
 }

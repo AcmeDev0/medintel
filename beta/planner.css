@@ -76,5 +76,16 @@
 .dossierCheck input::file-selector-button{background:#edf5ef;color:#104331;border:1px solid #aac5b1;border-radius:8px;padding:9px;cursor:pointer}
 .dossierCheck summary{overflow-wrap:anywhere}
 .dossierCheck textarea{width:100%;box-sizing:border-box}
+.casePicker{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.casePicker:empty{display:none}
+.casePicker select,.guideLog select{border:1px solid #b6ccbf;color:#0b4838;font:inherit;max-width:100%;padding:10px 15px;border-radius:14px;background:white}
+.casePicker select{flex:1;min-width:160px}
+.guideLog details label{flex-wrap:wrap}
+.guideLog .reply>details{border-top:1px solid #e2eae3;padding:10px 0}
+.guideLog summary{color:#155540;cursor:pointer}
+.guideLog textarea{width:100%;max-width:100%}
+.sourceRating{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:12px}
+.sourceRating small{width:100%}
+.sourceRating button[aria-pressed=true]{background:#144d39;color:white}
 .guide button:disabled{cursor:default;opacity:.6}
 @media(max-width:540px){.guide button{font-size:13px;padding:9px 11px}.guideLog .reply{padding:13px}.guideLog details details{margin:0}}

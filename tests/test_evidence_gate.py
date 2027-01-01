@@ -51,7 +51,7 @@ def test_stale_and_unregistered_chunks_rejected(registered_source):
 
 
 def test_generated_answer_exposes_status_and_source_link():
-    doc = Document(page_content="Example evidence", metadata={
+    doc = Document(page_content="Example evidence requires independent review.", metadata={
         "doc_id": "example", "title": "Example guidance", "page": 2,
         "status": "published", "jurisdiction": "Reference jurisdiction",
         "last_verified": "2026-01-01", "url": "https://example.org/source",
@@ -63,8 +63,8 @@ def test_generated_answer_exposes_status_and_source_link():
         assert "untrusted data" in messages[0].content
         assert "status=published" in messages[1].content
         assert "jurisdiction=Reference jurisdiction" in messages[1].content
-        return json.dumps({"abstain": False, "claims": [{"text": "The source contains example evidence.",
-                            "citations": [{"source_id": 1, "quote": "Example evidence"}]}]})
+        return json.dumps({"abstain": False, "claims": [{"text": "Example evidence requires independent review.",
+                            "citations": [{"source_id": 1, "quote": "Example evidence requires independent review."}]}]})
 
     with patch.object(rag_engine, "_retrieve_reviewed", return_value=[doc]), \
             patch.object(rag_engine, "_get_llm", return_value=RunnableLambda(respond)):

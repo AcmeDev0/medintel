@@ -1,3 +1,4 @@
+import {restoreCases,updateCase,generate,templates,stages} from './cases.mjs';
 import {products} from './routes.mjs';
 import {readDossier,assess,assessmentReport} from './assessment.mjs';
 import {executeTool,privateQuestion} from './regulatory-core.mjs';
@@ -15,14 +16,14 @@ const load=async url=>{
   if(!r.ok)throw Error('Unavailable');
   return r.json();
 };
-const safe=profile=>Object.fromEntries(['country','product','site','focus','digital','clinical','radio','custom']
+const safe=profile=>Object.fromEntries(['country','product','site','focus','digital','clinical','radio','custom','herbal','diseaseClaim']
   .filter(k=>profile[k]!==undefined).map(k=>[k,profile[k]]));
 const reference=r=>r.link?r.link[1].split('#')[0]+(r.page?'#page='+r.page:''):'';
 const link=(root,text,url)=>{
   if(!/^https:\/\//.test(url))return;
   const a=node('a',text+' ↗');a.href=url;a.target='_blank';a.rel='noopener noreferrer';root.append(a);
 };
-const name=p=>p.focus==='prosthesis'?(p.digital?'Smart prosthesis':'Prosthesis'):products[p.product];
+const name=p=>p.herbal?'Herbal product':p.focus==='samd'?'Possible medical software':p.focus==='oximeter'?'Pulse oximeter':p.focus==='prosthesis'?(p.digital?'Smart prosthesis':'Prosthesis'):products[p.product];
 function download(text,filename='MedIntel-review-plan.txt'){
   const a=node('a');a.href=URL.createObjectURL(new Blob([text],{type:'text/plain;charset=utf-8'}));
   a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000);
@@ -44,13 +45,35 @@ async function studies(parent,q,p){
   for(const {r} of matches)link(parent,r[2]+' ('+r[4]+')','https://europepmc.org/articles/'+r[0]);
 }
 export function assistant(panel,initial,apply,completed,saved={},persist){
-  let context={...(saved.profile||initial)},done=new Set(Array.isArray(saved.done)?saved.done:[]),voice,busy=false,cloud=false,revision=0;
+  let items=restoreCases(saved),chosen=items.find(r=>r.id===saved.active)||items[0];
+  let context={...(chosen?.profile||initial)},done=new Set(chosen?.done||[]),voice,busy=false,cloud=false,revision=0;
   const box=node('section'),log=node('div'),input=node('textarea'),tools=node('div'),status=node('p');
   box.className='guide';log.setAttribute('role','log');log.className='guideLog';
-  input.rows=3;input.maxLength=750;input.placeholder='Describe your product, target market and question…';
+  input.rows=3;input.maxLength=750;input.placeholder='Ask about licensing, tests or documents…';
   input.setAttribute('aria-label','Ask about registration');status.setAttribute('role','status');
   const heading=node('h2','What are you making?');
-  const intro=node('p','Get a plan for testing, licensing and agency review.');
+  const intro=node('p','Describe your product and target country.');
+  const selector=node('select'),picker=node('div');
+  function options(){
+    selector.replaceChildren();
+    for(const r of items){
+      const o=node('option',r.name+' · '+r.stage+(r.due?' · '+r.due:''));
+      o.value=r.id;selector.append(o);
+    }
+    const fresh=node('option','New case');fresh.value='';selector.append(fresh);
+    selector.value=chosen?.id||'';
+  }
+  if(persist){
+    selector.setAttribute('aria-label','Saved cases');
+    picker.className='casePicker';picker.append(selector);options();
+    selector.onchange=()=>{
+      if(busy||voice||(log.children.length&&!confirm('Switch cases and discard unsaved changes?'))){options();return}
+      const target=items.find(r=>r.id===selector.value);
+      reset();chosen=target;options();
+      if(chosen){context={...chosen.profile};done=new Set(chosen.done);ask(true)}
+    };
+    button(picker,'New case',()=>{selector.value='';selector.onchange()});
+  }
   function line(text,mine=false){
     const b=node('div',text);b.className=mine?'mine':'reply';log.append(b);
     while(log.children.length>14)log.firstChild.remove();
@@ -59,16 +82,19 @@ export function assistant(panel,initial,apply,completed,saved={},persist){
   function show(result,q,restoring){
     const p=result.profile;
     if(!p){line(result.question);return}
-    if(['product','country','site','digital','radio','focus','custom'].some(k=>context[k]!==p[k]))done=new Set();
+    if(['product','country','site','digital','radio','focus','custom','herbal','diseaseClaim'].some(k=>context[k]!==p[k]))done=new Set();
     context=p;
     const rows=result.steps.filter(r=>result.selection.includes(r.id));
     const bubble=line(''),current=++revision;
     const say=text=>bubble.append(node('p',text));
     const track=label=>{const out=node('strong',label);bubble.append(out);return out};
     track(name(p)+' · '+p.country+(p.country==='Nigeria'&&!/\bnigeria\b/i.test(q)&&!restoring?' (default market)':''));
+    if(p.herbal&&p.diseaseClaim)say('High-risk disease claim. Do not promote this product for treatment or prevention. Seek written review from the regulator.');
+    if(p.product==='unknown'){say(result.question||'Please describe the intended use and market.');return}
     if(!result.steps.length){
       say('I don’t have a supported route for that market and product. Ask the national regulator for classification and current filing instructions.');return;
     }
+    if(p.product!=='unknown')say('Preliminary guidance · Confirm with the authority before filing.');
     if(!rows.length&&result.tool!=='studies'){
       say('I have no matching steps for that agency or request. Confirm jurisdiction before using the full plan.');
     }
@@ -99,7 +125,7 @@ export function assistant(panel,initial,apply,completed,saved={},persist){
         meter.textContent=missing.length?missing.length+' open · Next record — '+missing[0].evidence:'Ready for an independent evidence review. No approval inferred.';
       };
       const plan=detail(bubble,result.tool==='documents'?'Evidence checklist':'Review the '+rows.length+' steps');
-      plan.open=result.tool==='documents'||log.children.length<=2;
+      plan.open=result.tool==='documents'&&!/assess|dossier|audit/i.test(q);
       rows.forEach((r,i)=>{
         const stage=detail(plan,(i+1)+'. '+r.title);
         stage.append(node('p',r.task));
@@ -109,7 +135,7 @@ export function assistant(panel,initial,apply,completed,saved={},persist){
         tick.onchange=()=>{if(current!==revision)return;if(tick.checked)done.add(r.id);else done.delete(r.id);update()};
         label.append(tick,node('span',r.evidence));stage.append(label);
         if(r.link)link(stage,r.link[0]+(r.page?' · related page '+r.page:''),reference(r));
-        if(result.tool==='documents')stage.open=true;
+        if(result.tool==='documents'&&i===0)stage.open=true;
       });
       update();
     }
@@ -130,19 +156,21 @@ export function assistant(panel,initial,apply,completed,saved={},persist){
       const scan=detail(bubble,'Assess dossier privately');
       scan.className='dossierCheck';
       const files=node('input'),excerpt=node('textarea'),output=node('div');
-      files.type='file';files.multiple=true;files.accept='.txt,.md';
-      files.setAttribute('aria-label','Dossier text files');
+      files.type='file';files.multiple=true;files.accept='.pdf,.txt,.md';
+      files.setAttribute('aria-label','Dossier PDF or text files');
       excerpt.placeholder='Or paste a redacted excerpt…';
       excerpt.setAttribute('aria-label','Local evidence text');
       excerpt.spellcheck=false;excerpt.autocomplete='off';excerpt.maxLength=50000;excerpt.rows=3;
-      scan.append(node('p','On this device only. Use up to six TXT or Markdown exports (750 KB total). Remove personal data. No files or findings are saved.'),files,excerpt);
+      scan.append(node('p','Private check · One PDF (30 pages, 12 MB) or six text files (750 KB). Redact personal details. Verify OCR against the original.'),files,excerpt);
       let attempt=0;
       const clear=()=>{attempt++;files.value='';excerpt.value='';output.replaceChildren()};
       const check=button(scan,'Check coverage',async()=>{
         if(current!==revision||busy)return;
         const token=++attempt;check.disabled=true;output.replaceChildren();
         try{
-          const texts=await readDossier(files.files,excerpt.value);
+          const progress=node('p','Reading…');output.append(progress);
+          const texts=await readDossier(files.files,excerpt.value,msg=>{progress.textContent=msg},()=>current!==revision||token!==attempt);
+          progress.remove?.();
           if(current!==revision||token!==attempt)return;
           const review=assess(result,texts);
           const next=result.steps.find(s=>s.id===review.next);
@@ -158,7 +186,7 @@ export function assistant(panel,initial,apply,completed,saved={},persist){
             item.open=f.id===review.next;
           }
           button(output,'Download gap report',()=>download(assessmentReport(result,review),'MedIntel-gaps.txt'));
-        }catch(e){if(token===attempt)output.append(node('p',e.message))}
+        }catch(e){if(token===attempt)output.replaceChildren(node('p',e.message))}
         finally{files.value='';excerpt.value='';check.disabled=current!==revision}
       });
       button(scan,'Discard assessment',clear);
@@ -173,15 +201,51 @@ export function assistant(panel,initial,apply,completed,saved={},persist){
     if(result.question)say(result.question);
     const actions=node('div');bubble.append(actions);
     const currentDone=done;
+    const docs=detail(bubble,'Prepare documents');
+    docs.open=/generate|prepare a document|create a document/i.test(q);
+    const type=node('select'),draft=node('textarea');
+    type.setAttribute('aria-label','Document type');
+    for(const title of templates){const option=node('option',title);option.value=title;type.append(option)}
+    draft.setAttribute('aria-label','Editable document');draft.rows=8;draft.hidden=true;draft.spellcheck=false;
+    docs.append(type);
+    let generated='';
+    button(docs,'Generate draft',()=>{
+      if(generated&&draft.value!==generated&&!confirm('Replace your edits?'))return;
+      generated=generate(result,currentDone,type.value,chosen?.name?chosen.name+' · '+name(p):name(p));
+      draft.value=generated;draft.hidden=false;exportDoc.hidden=false;
+    });
+    docs.append(draft);
+    const exportDoc=button(docs,'Download draft',()=>download(draft.value,'MedIntel-draft.txt'));exportDoc.hidden=true;
+    docs.append(node('small','Edits stay on this device. Download before leaving.'));
+    if(persist){
+      const manage=detail(bubble,'Case details & history');
+      const title=node('input'),stage=node('select'),due=node('input');
+      title.maxLength=70;title.value=chosen?.name||name(p);due.type='date';due.value=chosen?.due||'';
+      for(const s of stages){const opt=node('option',s);opt.value=s;stage.append(opt)}
+      stage.value=chosen?.stage||stages[0];
+      for(const [caption,field] of [['Case name',title],['Stage',stage],['Next review',due]]){
+        const label=node('label',caption);label.append(field);manage.append(label);
+      }
+      const timeline=node('div');manage.append(timeline);
+      const redraw=()=>timeline.replaceChildren(...(chosen?.events||[]).map(event=>node('p',event.at.slice(0,10)+' · '+event.stage+' · '+event.count+' records marked')));
+      redraw();
+      button(manage,'Save as new case',()=>saveRecord(null));
+      async function saveRecord(old){
+        if(current!==revision||busy)return;
+        busy=true;
+        try{
+          if(old&&(old.profile.product!==p.product||old.profile.country!==p.country)&&!confirm('Replace the saved product or market in this case? Choose Save as new case to keep both.'))return;
+          const next=updateCase(items,old,safe(p),[...currentDone],{name:title.value,stage:stage.value,due:due.value},new Date().toISOString());
+          await persist(next);items=next.items;chosen=items[0];options();redraw();status.textContent='Case saved.';
+        }catch(e){status.textContent=e.message||'Unable to save. Download a copy before leaving.'}
+        finally{busy=false}
+      }
+      button(actions,'Save case',()=>saveRecord(chosen));
+    }
     button(actions,'Download plan',()=>download(dossier(result,currentDone)));
     if(p.country==='Nigeria'&&p.site&&p.product!=='unknown'){
-      button(actions,'Open planner',()=>apply({site:p.site,product:p.product,radio:p.radio,claims:p.claims,son:p.son,zone:p.zone}));
+      if(!p.herbal&&p.focus!=='samd')button(actions,'Open planner',()=>apply({site:p.site,product:p.product,radio:p.radio,claims:p.claims,son:p.son,zone:p.zone}));
     }
-    if(persist)button(actions,'Save progress',async()=>{
-      if(current!==revision)return;
-      try{await persist({profile:safe(p),done:[...currentDone]});status.textContent='Progress saved.'}
-      catch{status.textContent='Unable to save. Download a copy before leaving.'}
-    });
     bubble.append(node('small','Preparation only. Confirm current guidance with the authority.'));
   }
   function discardPrivate(){
@@ -238,8 +302,9 @@ export function assistant(panel,initial,apply,completed,saved={},persist){
     });
     window.addEventListener('pagehide',()=>voice?.abort(),{once:true});
   }else status.textContent='Voice dictation is unavailable in this browser.';
-  button(tools,'Clear',()=>{if(busy)return;discardPrivate();voice?.abort();revision++;context={};done=new Set();input.value='';log.replaceChildren();status.textContent='';cloud=false;ai.textContent='Use Gemini';ai.setAttribute('aria-pressed','false')});
-  box.append(node('small','REGULATORY ASSISTANT'),heading,intro,log,input,tools,status);
+  function reset(){if(busy)return;chosen=null;options();discardPrivate();voice?.abort();revision++;context={};done=new Set();input.value='';log.replaceChildren();status.textContent='';cloud=false;ai.textContent='Use Gemini';ai.setAttribute('aria-pressed','false')}
+  button(tools,'Clear',reset);
+  box.append(node('small','REGULATORY ASSISTANT'),heading,intro,picker,log,input,tools,status);
   panel.append(box);
-  if(saved.profile)ask(true);
+  if(chosen)ask(true);
 }

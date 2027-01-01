@@ -42,7 +42,8 @@ const hit={paper:'PMC123',title:'Access to phototherapy in Nigeria',year:'2020',
 let project;
 globalThis.fetch=async(url,opts={})=>{
   const body=opts.body&&JSON.parse(opts.body);
-  if(url==='/catalogue')return Response.json([{id:hit.paper,title:hit.title,terms:'',year:'2020',domain:'neonatal'}]);
+  if(url==='/health.json'||url==='/body-terms.json')return Response.json(JSON.parse(readFileSync(new URL('.'+url,import.meta.url),'utf8')));
+  if(url==='/core.json')return Response.json([{id:hit.paper,title:hit.title,terms:'',year:'2020',domain:'neonatal'}]);
   if(url==='/regional.json')return Response.json(Array.from({length:50},(_,i)=>({id:'PMC'+(5000+i),domain:'devices',title:'Other',year:'2025',terms:''})));
   if(url==='/supplement.json')return Response.json(Array.from({length:2749},(_,i)=>({id:'PMC'+(1000+i),domain:'digital',title:'Unrelated',year:'2026',terms:''})));
   if(url.includes('/auth/v1/settings'))return Response.json({external:{google:true}});
@@ -99,6 +100,7 @@ globalThis.fetch=async(url,opts={})=>{
 };
 const source=readFileSync(new URL('lab.js',import.meta.url),'utf8')
   .replace('MAIL_ENABLED','yes')
+  .replace('./evidence-policy.mjs',new URL('evidence-policy.mjs',import.meta.url).href)
   .replace('./business.mjs',new URL('business.mjs',import.meta.url).href)
   .replace('./routes.mjs',new URL('routes.mjs',import.meta.url).href)
   .replace('./factory.mjs',new URL('factory.mjs',import.meta.url).href)

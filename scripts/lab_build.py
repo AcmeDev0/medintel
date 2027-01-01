@@ -1,6 +1,7 @@
 """Stage only the public files for manual Vercel deployment."""
 
 import base64
+import hashlib
 import json
 import os
 import re
@@ -23,6 +24,12 @@ FILES = (
     "agent.mjs",
     "regulatory-core.mjs",
     "assessment.mjs",
+    "pdf-dossier.mjs",
+    "pdf.min.mjs",
+    "pdf.worker.min.mjs",
+    "cases.mjs",
+    "evidence-policy.mjs",
+    "core.json",
     "health.json",
     "body-terms.json",
     "guidance.json",
@@ -68,6 +75,47 @@ def fonts():
     return "\n".join(css)
 
 
+def public_file(name):
+    if name == "fonts.css":
+        return fonts()
+    if name == "core.json":
+        terms = json.loads((ROOT / "beta/terms.json").read_text(encoding="utf8"))
+        rows = []
+        for phase in ("phase8", "phase9"):
+            for line in (
+                (ROOT / "corpus" / (phase + ".jsonl")).read_text(encoding="utf8").splitlines()
+            ):
+                r = json.loads(line)
+                rows.append(
+                    {
+                        k: r[k]
+                        for k in (
+                            "id",
+                            "title",
+                            "doi",
+                            "year",
+                            "domain",
+                            "pmid",
+                            "license",
+                            "regional_query",
+                            "journal",
+                        )
+                    }
+                    | {"terms": terms[r["id"]]}
+                )
+        return json.dumps(rows, ensure_ascii=False, separators=(",", ":"))
+    pins = {
+        "pdf.min.mjs": "3a88402882cfa3e7e72c2c9b5149f52f0f88baf1c5b62aa11a41abdbc2072440",
+        "pdf.worker.min.mjs": "1e64c8240e54735ec5913b37acd5134747799cb8c6bb3777c70adbc01232d2aa",
+    }
+    if name in pins:
+        data = (ROOT / "data/pdf-lib/node_modules/pdfjs-dist/build" / name).read_bytes()
+        if hashlib.sha256(data).hexdigest() != pins[name]:
+            raise ValueError("Install pdfjs-dist@6.5.438 under data/pdf-lib")
+        return data.decode("utf8")
+    return (ROOT / "beta" / name).read_text(encoding="utf8")
+
+
 def main():
     url = os.environ["LAB_URL"]
     public = os.environ["LAB_PUBLISHABLE_KEY"]
@@ -80,7 +128,7 @@ def main():
     if any(p.name not in FILES or p.is_symlink() or not p.is_file() for p in target.iterdir()):
         raise ValueError("Unexpected file in deployment folder")
     for name in FILES:
-        text = fonts() if name == "fonts.css" else (ROOT / "beta" / name).read_text(encoding="utf8")
+        text = public_file(name)
         if name == "lab.js":
             text = text.replace("SUPABASE_URL", url).replace("PUBLISHABLE_KEY", public)
             if os.environ.get("LAB_MAIL_READY") == "yes":

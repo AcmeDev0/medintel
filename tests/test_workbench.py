@@ -408,8 +408,8 @@ def test_literature_filters_and_excerpt_checks(client, monkeypatch):
 
     def response(prompt):
         assert "Private material" not in prompt.to_string()
-        return json.dumps({"abstain": False, "claims": [{"text": "Study size was limited.",
-                           "citations": [{"source_id": 1, "quote": "Limited sample size"}]}]})
+        return json.dumps({"abstain": False, "claims": [{"text": "Limited sample size in one setting.",
+                           "citations": [{"source_id": 1, "quote": "Limited sample size in one setting."}]}]})
 
     request = {"keywords": "pilot", "library": "pubmed", "synthesize": True}
     with patch("app.api.discovery.httpx.stream") as stream, patch.object(

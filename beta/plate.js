@@ -26,10 +26,10 @@
       return inward?'C'+[c,d,a,b,0,0]:'M0 0C'+[a,b,c,d,u,v];
     }
     let shape=ray(-1);
-    for(let i=1;i<=400;i++)shape+='L'+point(i/200-1);
+    for(let i=1;i<=180;i++)shape+='L'+point(i/90-1);
     node(g,'path',{d:shape+ray(1,true)+'Z',fill,stroke:ink,'stroke-width':1});
-    for(let i=1;i<185;i++){
-      const t=i/93-1;
+    for(let i=1;i<81;i++){
+      const t=i/41-1;
       node(g,'path',{d:ray(t,false),stroke:ink,'stroke-width':i%7===0?1.3:.62,opacity:.5+.32*Math.cos(i*.27)**2});
     }
   }

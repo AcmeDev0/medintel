@@ -120,7 +120,7 @@ window.addEventListener('libraryready',async ({detail:{papers,fields}})=>{
   function show(p){
     current=story(p,library,frequency);current.id=p.id;
     pairButton(p);
-    $('subject').textContent=fields[p.domain]+(p.access==='local'?' · Local index':p.discovery?' · Discovery only':'')+'  /  '+p.year;
+    $('subject').textContent=fields[p.domain]+(p.representative?' · Selected passage':p.discovery?' · Discovery only':'')+'  /  '+p.year;
     const title=current.title,split=title.lastIndexOf(' ');
     $('feature').replaceChildren(title.slice(0,split+1),make('em',title.slice(split+1)));
     $('fact').textContent=current.fact;
