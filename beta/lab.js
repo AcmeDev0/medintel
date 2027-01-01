@@ -240,6 +240,10 @@ function tab(id){
         await save({manufacturing});manufacturer(project);record('regulatory')
       }
       finally{busy=false;$('lab').inert=false}
+    },project.state.regulatoryCase||{},async regulatoryCase=>{
+      if(project!==active||busy)throw Error('Project changed');
+      busy=true;
+      try{await save({regulatoryCase})}finally{busy=false}
     });
     registerView($('regRecords'),project.state.regulatory||[],async regulatory=>{
       if(project!==active||busy)throw Error('Project changed');

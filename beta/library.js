@@ -1,6 +1,6 @@
 'use strict';
 const $=id=>document.getElementById(id);
-const fields={informatics:'Bioinformatics',pharmacy:'Pharmaceutical care',delivery:'Drug delivery',discovery:'Drug discovery',neonatal:'Neonatal health',maternal:'Maternal health',devices:'Medical devices',imaging:'Medical imaging',digital:'Digital health'};
+const fields={materials:'Biomaterials',prosthetics:'Prosthetics and rehabilitation',development:'Medical device development',care:'Healthcare',publichealth:'Public health',informatics:'Bioinformatics',pharmacy:'Pharmaceutical care',delivery:'Drug delivery',discovery:'Drug discovery',neonatal:'Neonatal health',maternal:'Maternal health',devices:'Medical devices',imaging:'Medical imaging',digital:'Digital health'};
 const el=(tag,text)=>{const n=document.createElement(tag);n.textContent=text;return n};
 const link=(text,p)=>{const a=el('a',text);a.href='https://europepmc.org/articles/'+p.id;a.target='_blank';a.rel='noopener noreferrer';return a};
 const endpoint=location.hostname==='medintel.dev'?'https://app.medintel.dev/library':'';
@@ -11,7 +11,7 @@ try{saved=new Set(JSON.parse(localStorage.getItem(storage)||'[]'))}catch{}
 const show=(title,...items)=>{$('details').replaceChildren(el('h2',title),...items);$('info').showModal()};
 $('about').onclick=()=>show('How to use this library',...[
   'Research spotlights combine selected abstract summaries and catalogue titles with counts from this collection. The animated ginkgo is decorative. Open the study before interpreting results.',
-  'The library contains 2,800 full-text indexed papers plus 2,200 discovery-only titles in four additional fields. Only full-text indexed papers support workspace answers. AI reading pairs use similarity between average MiniLM passage vectors. Always check original study designs and findings. Search titles, journal names, identifiers and selected keywords extracted from indexed full-text passages. Open a title to read the original article.',
+  'The library includes full-text indexed papers and discovery-only titles. Only full-text indexed papers support workspace answers. AI reading pairs use similarity between average MiniLM passage vectors. Always check original study designs and findings. Search titles, journal names, identifiers and selected keywords extracted from indexed full-text passages. Open a title to read the original article.',
   'All words must match. Title matches rank first. A word can appear in background material or references. Results do not establish a study location, clinical benefit or research gap. A missing result does not mean no research exists.',
   'The Africa filter reflects the search used to collect a paper. Expert review of the Nigerian phototherapy pilot is separate and ongoing.',
   'Search runs in your browser. Saved IDs stay on this device and site until removed or site data is cleared. Anyone using this browser profile may see the list. No account is needed for this library. Researchers can import saved IDs from app.medintel.dev in their cloud workspace. Do not enter patient information.',
@@ -100,7 +100,10 @@ async function load(){
     try{
       const extra=await (await fetch('/discovery.json')).json();
       if(extra.length!==2200)throw Error();
-      rows.push(...extra.map(([id,domain,title,journal,year,doi,pmid])=>({
+      const health=await (await fetch('/health.json')).json();
+      const known=new Set(rows.map(p=>p.id));
+      rows.push(...[...extra,...health].filter(p=>!known.has(p[0])).map(([id,domain,title,journal,year,doi,pmid,regional_query=false])=>({
+        regional_query,
         id,domain,title,journal,year,doi,pmid,discovery:true,license:'Check original article',
         terms:[...new Set(title.toLowerCase().match(/[a-z]{5,}/g)||[])].join(' ')
       })));

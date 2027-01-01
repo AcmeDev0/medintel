@@ -9,3 +9,7 @@ Use Python 3.11 and a fresh virtual environment. Install `pip install -r require
 5. Describe verification and limitations in the pull request. Report sensitive findings privately under [the security policy](SECURITY.md).
 
 Contribute only work you have the right to distribute under the [Apache License 2.0](LICENSE). Source approvals and expert judgments remain independent of code review.
+
+## Nigerian and African regulation and health research
+
+See [the contributor guide](docs/regulatory-agent.md) for source review, jurisdiction tests, open-access catalogue additions and the Google ADK agent.

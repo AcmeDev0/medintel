@@ -52,3 +52,25 @@
 .guideLog li{margin-bottom:12px}
 .guideLog a{color:#126043;text-decoration:underline}
 .guide p:empty{display:none}
+
+.regulatoryPage{max-width:940px;margin:0 auto;padding:0 clamp(12px,3vw,32px)}
+.regulatoryPage .maker{margin-bottom:0}
+.maker .guide{padding:0;border:0;background:transparent;margin:0 0 24px}
+.guideLog{position:relative;max-height:54vh;scroll-padding:12px}
+.guideLog .reply{background:#eff6ef;width:100%;box-sizing:border-box;white-space:normal;max-width:100%;padding:20px}
+.guideLog .reply p{margin:10px 0}
+.guideLog .reply small{letter-spacing:0;display:block;font-size:12px;font-weight:500;margin-top:10px}
+.guideLog a{display:block;margin:6px 0;font-size:14px}
+.guideLog details{border-top:1px solid #cfddd1;margin:6px 0;padding:6px 0}
+.guideLog summary,.routeEditor>summary{cursor:pointer;font-weight:600;line-height:1.5;padding:6px 0}
+.guideLog details details{margin-left:8px}
+.guideLog label{display:flex;gap:10px;align-items:baseline;font-size:14px}
+.guideLog label input{width:auto;flex:none}
+.guide button[aria-pressed="true"]{background:#ffedbc;color:#4b3603}
+.guide textarea{resize:vertical;margin-bottom:4px}
+.guide textarea:focus{outline:2px solid #227557;outline-offset:2px}
+.guide [role="status"]{font-size:13px;color:#436354;margin:6px 0}
+.routeEditor{border-top:1px solid #d8dfd5;padding:12px 0}
+.regulatoryPage>details,.regulatoryPage footer{padding:16px}
+.guide button:disabled{cursor:default;opacity:.6}
+@media(max-width:540px){.guide button{font-size:13px;padding:9px 11px}.guideLog .reply{padding:13px}.guideLog details details{margin:0}}

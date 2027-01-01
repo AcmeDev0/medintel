@@ -1,0 +1,17 @@
+{
+  "name": "medintel-regulatory",
+  "private": true,
+  "type": "module",
+  "overrides": {
+    "gaxios@6": {
+      "uuid": "11.1.1"
+    },
+    "rimraf@5": {
+      "glob": "15.0.14"
+    }
+  },
+  "dependencies": {
+    "@google/adk": "2.7.0",
+    "zod": "4.6.7"
+  }
+}

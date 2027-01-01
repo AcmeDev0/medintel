@@ -67,6 +67,7 @@ jobs:
           node --check beta/scan-worker.js
           node --check beta/business.mjs
           node beta/phase14.test.mjs
+          node beta/regulatory.test.mjs
           node scripts/test_billing.mjs
           node --check beta/planner.mjs
           BACKEND_ORIGIN=https://example.org python scripts/build_web.py

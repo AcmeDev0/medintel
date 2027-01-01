@@ -156,7 +156,7 @@ export function story(p,collection,counts){
   const word=lead?.[2]||candidates.sort((a,b)=>counts.get(a)-counts.get(b))[0];
   const useTerm=word&&p.tokens.has(word);
   const matches=collection.filter(row=>useTerm?row.tokens.has(word):row.domain===p.domain);
-  const topic=useTerm?word[0].toUpperCase()+word.slice(1):(fields[p.domain]||({informatics:'Bioinformatics',pharmacy:'Pharmaceutical care',delivery:'Drug delivery',discovery:'Drug discovery'})[p.domain]);
+  const topic=useTerm?word[0].toUpperCase()+word.slice(1):(fields[p.domain]||({materials:'Biomaterials',prosthetics:'Prosthetics',development:'Device development',care:'Healthcare',publichealth:'Public health',informatics:'Bioinformatics',pharmacy:'Pharmaceutical care',delivery:'Drug delivery',discovery:'Drug discovery'})[p.domain]);
   const title=lead?.[0]||(p.title.length<=64?p.title:topic+' in focus.');
   const fact=lead?.[1]||(p.title.length<=64?
     (useTerm?matches.length+' papers mention “'+word+'” in their titles or indexed terms.':matches.length+' papers are indexed in this field.')+' Explore how the studies differ across years.':
