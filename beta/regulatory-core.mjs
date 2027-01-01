@@ -1,5 +1,9 @@
 import {plan,products,sources} from './routes.mjs';
 
+// A basic warning filter, not a de-identification service.
+export function privateQuestion(value){
+  return /@|https?:\/\/|(?:\d[ .()-]?){7,}|patient[\s_-]*(?:name|id|number)|medical record|date of birth|phone number|\b(?:dob|mrn|nin|bvn)\s*[:#-]/i.test(value);
+}
 const agencies={
   Tanzania:['TMDA','https://www.tmda.go.tz/pages/procedures-for-market-authorization-1'],
   Ghana:['Ghana FDA','https://fdaghana.gov.gh/services-2/product-registration/medical-devices-registration/'],
@@ -37,17 +41,28 @@ export function intent(q){
   if(/\b(studies|research papers?|papers?|literature|publications?)\b/i.test(q))return 'studies';
   if(/\b(dossier|assess my evidence|review my documents)\b/i.test(q))return 'documents';
   if(/\b(clinical|validation|human testing|ethics|trial)\b/i.test(q))return 'clinical';
+  if(/^(please )?file (my|our|this|a|the)\b/i.test(q.trim()))return 'file';
   if(/\b(document\w*|evidence|files?|records?|reports?|paperwork|checklist|gaps?|dossier)\b/i.test(q))return 'documents';
   if(/\b(submit|filing|send|approve|certify|upload)\b/i.test(q))return 'file';
   return 'route';
 }
+// Match named countries before falling back to the default market.
+const marketsByName=new Map();
+const names=new Intl.DisplayNames(['en'],{type:'region',fallback:'none'});
+for(const code of 'AD AE AF AG AI AL AM AO AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BM BN BO BQ BR BS BT BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GT GU GW GY HK HN HR HT HU ID IE IL IM IN IO IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG US UY UZ VA VC VE VG VI VN VU WF WS YE YT ZA ZM ZW'.split(' ')){
+  const name=names.of(code);
+  if(name)marketsByName.set(name.toLowerCase(),name);
+}
+for(const alias of ['uk','usa','united states of america','ivory coast','cape verde','congo','swaziland','turkey','drc','uae'])marketsByName.set(alias,'Other');
+const marketPattern=new RegExp('\\b(?:'+[...marketsByName.keys()].sort((a,b)=>b.length-a.length).map(n=>n.replace(/[^a-z0-9 ]/g,'\\$&')).join('|')+')\\b','g');
 export function interpret(text,previous={},suggestion={}){
   const q=text.toLowerCase(),hits=family(q);
   if(hits.length>1)return {question:'Are these separate products or a combination? Describe the main intended use so the authority can confirm classification.'};
-  const markets=new Set(q.match(/\b(nigeria|ghana|south africa|kenya|tanzania)\b/g));
+  const markets=new Set(q.match(marketPattern));
   if(markets.size>1)return {question:'Which single market should we prepare first? Each country needs its own review.'};
   const market=[...markets][0];
-  const country=market?market.replace(/\b\w/g,s=>s.toUpperCase()):/\b(uganda|rwanda|egypt|ethiopia|cameroon|zambia|senegal|benin|angola|botswana|morocco|usa|canada|india|uk)\b/.test(q)?'Other':suggestion.country||previous.country||'Nigeria';
+  const named=marketsByName.get(market);
+  const country=market?(named==='Nigeria'||Object.hasOwn(agencies,named)?named:'Other'):suggestion.country||previous.country||'Nigeria';
   const product=hits[0]||(Object.hasOwn(products,suggestion.product)&&suggestion.product!=='unknown'?suggestion.product:previous.product)||'unknown';
   const reset=previous.product!==product||previous.country&&previous.country!==country;
   const p={claims:'unsure',son:'pending',radio:'unsure',zone:'unsure',...(reset?{}:previous),country,product};

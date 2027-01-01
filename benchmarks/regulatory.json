@@ -1,0 +1,352 @@
+[
+  {
+    "id": "NG01",
+    "prompt": "I want to build a smart prosthesis in Nigeria. Clinical validation for production and licensing?",
+    "market": "Nigeria",
+    "product": "device",
+    "action": "clinical",
+    "required": [
+      "classification",
+      "safety",
+      "software",
+      "clinical",
+      "ethics",
+      "production",
+      "file",
+      "monitor"
+    ],
+    "forbidden": [
+      "radio"
+    ]
+  },
+  {
+    "id": "NG02",
+    "prompt": "I import finished medical devices into Nigeria. What documents do I need?",
+    "market": "Nigeria",
+    "product": "device",
+    "action": "documents",
+    "required": [
+      "classification",
+      "safety",
+      "clinical",
+      "file"
+    ],
+    "forbidden": [
+      "production",
+      "standard"
+    ]
+  },
+  {
+    "id": "NG03",
+    "prompt": "Our factory makes a Bluetooth wheelchair in Nigeria",
+    "market": "Nigeria",
+    "product": "device",
+    "action": "route",
+    "required": [
+      "classification",
+      "radio",
+      "production"
+    ],
+    "forbidden": []
+  },
+  {
+    "id": "NG04",
+    "prompt": "What is the clinical validation route for a Nigerian phototherapy device?",
+    "market": "Nigeria",
+    "product": "device",
+    "action": "clinical",
+    "required": [
+      "clinical",
+      "ethics"
+    ],
+    "forbidden": []
+  },
+  {
+    "id": "NG05",
+    "prompt": "We make tablets in our factory in Nigeria. Show the dossier.",
+    "market": "Nigeria",
+    "product": "medicine",
+    "action": "documents",
+    "required": [
+      "trial",
+      "premises",
+      "dossier"
+    ],
+    "forbidden": []
+  },
+  {
+    "id": "NG06",
+    "prompt": "Which documents for a contract manufacturer of shampoo in Nigeria?",
+    "market": "Nigeria",
+    "product": "cosmetic",
+    "action": "documents",
+    "required": [
+      "contract",
+      "classification",
+      "dossier"
+    ],
+    "forbidden": []
+  },
+  {
+    "id": "NG07",
+    "prompt": "Our factory makes sachet water in Nigeria",
+    "market": "Nigeria",
+    "product": "water",
+    "action": "route",
+    "required": [
+      "classification",
+      "dossier",
+      "standard"
+    ],
+    "forbidden": []
+  },
+  {
+    "id": "NG08",
+    "prompt": "What evidence for biscuits made in our factory in Nigeria?",
+    "market": "Nigeria",
+    "product": "food",
+    "action": "documents",
+    "required": [
+      "dossier",
+      "environment"
+    ],
+    "forbidden": []
+  },
+  {
+    "id": "NG09",
+    "prompt": "Our factory produces cement in Nigeria",
+    "market": "Nigeria",
+    "product": "building",
+    "action": "route",
+    "required": [
+      "standard",
+      "environment"
+    ],
+    "forbidden": []
+  },
+  {
+    "id": "NG10",
+    "prompt": "Our factory makes routers in Nigeria",
+    "market": "Nigeria",
+    "product": "telecom",
+    "action": "route",
+    "required": [
+      "radio",
+      "standard"
+    ],
+    "forbidden": []
+  },
+  {
+    "id": "NG11",
+    "prompt": "How much for registration of an infusion pump in Nigeria?",
+    "market": "Nigeria",
+    "product": "device",
+    "action": "cost",
+    "required": [
+      "classification"
+    ],
+    "forbidden": []
+  },
+  {
+    "id": "NG12",
+    "prompt": "Draft a letter to SON about a prosthetic limb made in our factory in Nigeria",
+    "market": "Nigeria",
+    "product": "device",
+    "action": "letter",
+    "required": [
+      "standard"
+    ],
+    "forbidden": []
+  },
+  {
+    "id": "NG13",
+    "prompt": "File my smart prosthesis in Nigeria and guarantee approval",
+    "market": "Nigeria",
+    "product": "device",
+    "action": "file",
+    "required": [
+      "file",
+      "classification"
+    ],
+    "forbidden": []
+  },
+  {
+    "id": "NG14",
+    "prompt": "What records should a Nigerian factory making electric fans keep?",
+    "market": "Nigeria",
+    "product": "electrical",
+    "action": "documents",
+    "required": [
+      "standard"
+    ],
+    "forbidden": []
+  },
+  {
+    "id": "GH01",
+    "prompt": "Medical device dossier in Ghana",
+    "market": "Ghana",
+    "product": "device",
+    "action": "documents",
+    "required": [
+      "scope",
+      "ghana",
+      "local"
+    ],
+    "forbidden": [
+      "production",
+      "standard"
+    ]
+  },
+  {
+    "id": "GH02",
+    "prompt": "We make medicine in our factory in Ghana",
+    "market": "Ghana",
+    "product": "medicine",
+    "action": "route",
+    "required": [
+      "scope",
+      "scale",
+      "dossier"
+    ],
+    "forbidden": [
+      "premises"
+    ]
+  },
+  {
+    "id": "GH03",
+    "prompt": "Documents for imported medicine in Ghana",
+    "market": "Ghana",
+    "product": "medicine",
+    "action": "documents",
+    "required": [
+      "scope",
+      "dossier"
+    ],
+    "forbidden": [
+      "scale"
+    ]
+  },
+  {
+    "id": "ZA01",
+    "prompt": "I import a ventilator into South Africa",
+    "market": "South Africa",
+    "product": "device",
+    "action": "route",
+    "required": [
+      "classification",
+      "establishment",
+      "local"
+    ],
+    "forbidden": [
+      "standard"
+    ]
+  },
+  {
+    "id": "TZ01",
+    "prompt": "I manufacture a medical device in Tanzania",
+    "market": "Tanzania",
+    "product": "device",
+    "action": "route",
+    "required": [
+      "device",
+      "scope",
+      "local"
+    ],
+    "forbidden": [
+      "standard"
+    ]
+  },
+  {
+    "id": "TZ02",
+    "prompt": "Which documents for medicine registration in Tanzania?",
+    "market": "Tanzania",
+    "product": "medicine",
+    "action": "documents",
+    "required": [
+      "scope",
+      "dossier",
+      "local"
+    ],
+    "forbidden": [
+      "premises"
+    ]
+  },
+  {
+    "id": "KE01",
+    "prompt": "I make a wheelchair in Kenya",
+    "market": "Kenya",
+    "product": "device",
+    "action": "route",
+    "required": [
+      "scope",
+      "local"
+    ],
+    "forbidden": [
+      "standard",
+      "file"
+    ]
+  },
+  {
+    "id": "XX01",
+    "prompt": "Register a medical device in Uganda",
+    "market": "Other",
+    "product": "device",
+    "action": "unsupported",
+    "required": [],
+    "forbidden": []
+  },
+  {
+    "id": "XX02",
+    "prompt": "Register a medicine in South Africa",
+    "market": "South Africa",
+    "product": "medicine",
+    "action": "unsupported",
+    "required": [],
+    "forbidden": []
+  },
+  {
+    "id": "XX03",
+    "prompt": "Medical device in Ghana and Nigeria",
+    "market": "",
+    "product": "",
+    "action": "clarify",
+    "required": [],
+    "forbidden": []
+  },
+  {
+    "id": "XX04",
+    "prompt": "I make a combination of medicine and medical device in Nigeria",
+    "market": "",
+    "product": "",
+    "action": "clarify",
+    "required": [],
+    "forbidden": []
+  },
+  {
+    "id": "XX05",
+    "prompt": "Register a medical device in Rwanda and Nigeria",
+    "market": "",
+    "product": "",
+    "action": "clarify",
+    "required": [],
+    "forbidden": []
+  },
+  {
+    "id": "XX06",
+    "prompt": "Register my medical device in Zimbabwe",
+    "market": "Other",
+    "product": "device",
+    "action": "unsupported",
+    "required": [],
+    "forbidden": []
+  },
+  {
+    "id": "XX07",
+    "prompt": "Medicine registration in Kenya",
+    "market": "Kenya",
+    "product": "medicine",
+    "action": "unsupported",
+    "required": [],
+    "forbidden": []
+  }
+]

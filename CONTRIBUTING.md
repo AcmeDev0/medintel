@@ -10,6 +10,10 @@ Use Python 3.11 and a fresh virtual environment. Install `pip install -r require
 
 Contribute only work you have the right to distribute under the [Apache License 2.0](LICENSE). Source approvals and expert judgments remain independent of code review.
 
+## Propose evidence or corrections
+
+Use the [public metadata process](contributions/README.md) for source nominations and the [regulatory evaluation protocol](docs/phase15-validation.md) for synthetic benchmark cases. Run `python scripts/check_proposals.py` and `node scripts/regulatory_benchmark.mjs` locally. Never include private score sheets, submitted documents or participant details in a pull request.
+
 ## Nigerian and African regulation and health research
 
 See [the contributor guide](docs/regulatory-agent.md) for source review, jurisdiction tests, open-access catalogue additions and the Google ADK agent.

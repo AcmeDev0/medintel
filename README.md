@@ -8,6 +8,10 @@ The first pilot targets **health-AI startups and research labs**. See the [proje
 
 **From sources to evidence.** The broader library now includes health AI, device software, computational modelling, clinical research and pharmaceutical research methods. This extends source coverage while preserving the Nigerian evidence-readiness pilot. Start studying the implementation with the [architecture and code guide](docs/ARCHITECTURE_AND_CODE_GUIDE.md), including system diagrams, then the [working brand foundation](docs/BRAND_FOUNDATION.md).
 
+## Phase 15 · Library and validation
+
+The [research library](docs/phase15-library.md) has 25,000 unique records. The workspace indexes 2,800 papers. A separate downloadable workflow restores another 7,200 papers for local full-text search. The remaining 15,000 are citation records. The [regulatory benchmark](docs/phase15-validation.md) separates regression tests from independent reviewer scoring. [Propose a public source](contributions/README.md) or see the [security policy](SECURITY.md).
+
 ## Phase 14 · Business beta
 
 [MedIntel](https://medintel.dev/) separates [research discovery](https://medintel.dev/library) from [manufacturing support](https://medintel.dev/regulatory.html). Use the [business guide](docs/PHASE14.md) for team access, professional verification, consultation booking, voluntary pilot enrolment and consultations. See [account setup](docs/authentication.md) for verified email and Google sign-in.

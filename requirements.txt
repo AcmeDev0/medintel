@@ -12,7 +12,18 @@ langchain==1.3.16
 langchain-google-genai==4.3.5
 langchain-chroma==1.1.0
 langchain-text-splitters==1.1.2
-pypdf==6.16.1
+pypdf==7.4.2
+
+# Security floors for shared runtime dependencies audited in Phase 15.
+aiohttp>=3.14.4
+certifi>=2026.10.18
+filelock>=4.3.0
+langgraph-sdk>=0.4.6
+multidict>=6.9.1
+oauthlib>=4.0.1
+opentelemetry-api>=1.45.2
+pyasn1>=0.6.5
+urllib3>=2.8.0
 defusedxml==0.7.1
 httpx==0.28.1
 psycopg[binary]==3.3.10

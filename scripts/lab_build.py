@@ -24,6 +24,7 @@ FILES = (
     "regulatory-core.mjs",
     "assessment.mjs",
     "health.json",
+    "body-terms.json",
     "guidance.json",
     "planner.css",
     "regional.json",

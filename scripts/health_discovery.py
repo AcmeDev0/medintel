@@ -6,6 +6,8 @@ from pathlib import Path
 
 import httpx
 
+from scripts.collect_library import request
+
 ROOT = Path(__file__).resolve().parents[1] / "beta"
 TOPICS = {
     "prosthetics": ["prosthetic limb", "prosthesis", "prostheses", "myoelectric", "orthosis"],
@@ -17,8 +19,8 @@ TOPICS = {
     "publichealth": ["public health", "population health", "health equity"],
     "care": ["healthcare", "health systems", "primary care"],
 }
-LIMIT = 375
-API = "https://www.ebi.ac.uk/europepmc/webservices/rest/search"
+LIMIT = 2500
+TARGET = 20000
 
 
 def main():
@@ -26,24 +28,61 @@ def main():
     ids = set(json.loads((ROOT / "pairs.json").read_text())) | {p[0] for p in old}
     dois = {p[5].lower() for p in old}
     pmids = {p[6] for p in old}
-    rows = []
+    output = ROOT / "health.json"
+    rows = json.loads(output.read_text(encoding="utf8"))
+    ids.update(r[0] for r in rows)
+    dois.update(r[5].lower() for r in rows)
+    pmids.update(r[6] for r in rows)
+    titles = {re.sub(r"\W", "", r[2].lower()) for r in rows + old}
+    for phase in ("phase8", "phase9", "phase10i", "phase11"):
+        for line in (
+            (ROOT.parent / "corpus" / (phase + ".jsonl")).read_text(encoding="utf8").splitlines()
+        ):
+            rec = json.loads(line)
+            ids.add(rec["id"])
+            dois.add(rec["doi"].lower())
+            pmids.add(rec["pmid"])
+            titles.add(re.sub(r"\W", "", rec["title"].lower()))
+
+    def save():
+        tmp = output.with_suffix(".tmp")
+        tmp.write_text(
+            "["
+            + ",\n".join(json.dumps(r, ensure_ascii=False, separators=(",", ":")) for r in rows)
+            + "]\n",
+            encoding="utf8",
+            newline="\n",
+        )
+        tmp.replace(output)
+
     with httpx.Client(
         timeout=50, headers={"User-Agent": "MedIntel/1.0 (github.com/AcmeDev0/medintel)"}
     ) as client:
-        for name, terms in TOPICS.items():
+        for index, (name, terms) in enumerate(
+            [*TOPICS.items(), ("care", TOPICS["care"]), ("publichealth", TOPICS["publichealth"])]
+        ):
+            if len(rows) >= TARGET:
+                break
+            limit = TARGET if index >= len(TOPICS) else LIMIT
             query = " OR ".join(f'TITLE:"{term}"' for term in terms)
             base = f'({query}) AND OPEN_ACCESS:Y AND IN_EPMC:Y AND LANG:eng AND (LICENSE:"cc by" OR LICENSE:"cc0") AND FIRST_PDATE:[2020-01-01 TO 2026-12-31]'
-            n = 0
+            n = sum(r[1] == name for r in rows)
             for regional in (True, False):
+                if len(rows) >= TARGET:
+                    break
                 q = base + (
                     " AND (TITLE_ABS:Africa OR TITLE_ABS:Nigeria OR TITLE_ABS:Ghana OR TITLE_ABS:Kenya OR TITLE_ABS:Uganda)"
                     if regional
                     else ""
                 )
                 cursor = "*"
-                for _ in range(1 if regional else 4):
-                    r = client.get(
-                        API,
+                cap = min(limit, n + 500) if regional else limit
+                if n >= cap:
+                    continue
+                for _ in range(15):
+                    raw = request(
+                        client,
+                        "search",
                         params={
                             "query": q,
                             "format": "json",
@@ -51,8 +90,7 @@ def main():
                             "cursorMark": cursor,
                         },
                     )
-                    r.raise_for_status()
-                    data = r.json()
+                    data = json.loads(raw)
                     for item in data["resultList"]["result"]:
                         key = item.get("pmcid", "")
                         pmid = item.get("pmid", "")
@@ -73,6 +111,15 @@ def main():
                             re.I,
                         ):
                             continue
+                        year = item.get("pubYear", "")
+                        if not re.fullmatch(r"20[2-9]\d", year):
+                            year = item.get("firstPublicationDate", "")[:4]
+                        if not re.fullmatch(r"20[2-9]\d", year):
+                            continue
+                        norm = re.sub(r"\W", "", title.lower())
+                        if norm in titles or not norm:
+                            continue
+                        titles.add(norm)
                         ids.add(key)
                         dois.add(doi)
                         pmids.add(pmid)
@@ -82,22 +129,21 @@ def main():
                                 name,
                                 title,
                                 item.get("journalTitle", ""),
-                                item["pubYear"],
+                                year,
                                 doi,
                                 pmid,
                                 regional,
                             ]
                         )
                         n += 1
-                        if n >= (100 if regional else LIMIT):
+                        if n >= cap or len(rows) >= TARGET:
                             break
+                    save()
                     cursor = data.get("nextCursorMark")
-                    if not cursor or n >= (100 if regional else LIMIT):
+                    if not cursor or n >= cap or len(rows) >= TARGET:
                         break
             print(name, n, flush=True)
-    (ROOT / "health.json").write_text(
-        json.dumps(rows, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf8"
-    )
+    save()
 
 
 if __name__ == "__main__":

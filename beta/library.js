@@ -11,7 +11,7 @@ try{saved=new Set(JSON.parse(localStorage.getItem(storage)||'[]'))}catch{}
 const show=(title,...items)=>{$('details').replaceChildren(el('h2',title),...items);$('info').showModal()};
 $('about').onclick=()=>show('How to use this library',...[
   'Research spotlights combine selected abstract summaries and catalogue titles with counts from this collection. The animated ginkgo is decorative. Open the study before interpreting results.',
-  'The library includes full-text indexed papers and discovery-only titles. Only full-text indexed papers support workspace answers. AI reading pairs use similarity between average MiniLM passage vectors. Always check original study designs and findings. Search titles, journal names, identifiers and selected keywords extracted from indexed full-text passages. Open a title to read the original article.',
+  'Workspace full text supports cited answers. The local full-text index adds searchable body keywords here. Its complete sections are available through the open-source local installation. Discovery-only records provide metadata. AI reading pairs use similarity between average MiniLM passage vectors. Always check original study designs and findings. Search titles, journal names, identifiers and selected keywords extracted from indexed full-text passages. Open a title to read the original article.',
   'All words must match. Title matches rank first. A word can appear in background material or references. Results do not establish a study location, clinical benefit or research gap. A missing result does not mean no research exists.',
   'The Africa filter reflects the search used to collect a paper. Expert review of the Nigerian phototherapy pilot is separate and ongoing.',
   'Search runs in your browser. Saved IDs stay on this device and site until removed or site data is cleared. Anyone using this browser profile may see the list. No account is needed for this library. Researchers can import saved IDs from app.medintel.dev in their cloud workspace. Do not enter patient information.',
@@ -38,7 +38,7 @@ function card(p){
   const article=el('article',''),top=el('div',''),title=el('h3',''),button=el('button','');
   mark(p,button);button.onclick=()=>save(p,button);
   article.dataset.domain=p.domain;
-  top.append(el('b',fields[p.domain]+(p.discovery?' · Discovery only':'')),el('span',p.year),button);
+  top.append(el('b',fields[p.domain]+' · '+(p.access==='local'?'Local index':p.discovery?'Discovery only':'Workspace full text')),el('span',p.year),button);
   title.append(link(p.title+' ↗',p));
   article.append(top,title,el('p',[p.journal,p.id,p.doi].filter(Boolean).join(' · ')));
   return article;
@@ -47,9 +47,10 @@ function render(){
   update();
   const words=query.trim().toLowerCase().split(/\s+/).filter(Boolean);
   const rows=papers.filter(p=>(!onlySaved||saved.has(p.id))&&(!$('field').value||p.domain===$('field').value)&&
-    (!$('year').value||Number(p.year)>=Number($('year').value))&&(!$('region').checked||p.regional_query)&&words.every(t=>p.index.includes(t)));
-  const score=p=>words.filter(t=>p.title.toLowerCase().includes(t)).length;
-  rows.sort((a,b)=>($('sort').value==='Relevance'?score(b)-score(a):0)||($('sort').value==='Oldest'?1:-1)*(Number(a.year)-Number(b.year))||a.id.localeCompare(b.id));
+    (!$('access').value||p.access===$('access').value)&&(!$('year').value||Number(p.year)>=Number($('year').value))&&(!$('region').checked||p.regional_query)&&words.every(t=>p.index.includes(t)));
+  const scores=new Map();
+  if(words.length&&$('sort').value==='Relevance')for(const p of rows){const title=p.title.toLowerCase();scores.set(p,words.filter(t=>title.includes(t)).length)}
+  rows.sort((a,b)=>(scores.size?scores.get(b)-scores.get(a):0)||($('sort').value==='Oldest'?1:-1)*(Number(a.year)-Number(b.year))||a.id.localeCompare(b.id));
   $('count').textContent=rows.length.toLocaleString('en')+(rows.length===1?' paper':' papers');
   $('results').replaceChildren(...rows.slice(0,limit).map(card));
   if(!rows.length)$('results').append(el('p',onlySaved&&!saved.size?'Save papers from All papers to build a list in this browser.':'No matches in this collection. Try fewer terms or reset the filters.'));
@@ -57,7 +58,7 @@ function render(){
 }
 function reset(list=false){
   onlySaved=list;query=$('q').value='';limit=10;
-  $('field').value=$('year').value='';$('region').checked=false;$('sort').selectedIndex=0;render();
+  $('field').value=$('year').value=$('access').value='';$('region').checked=false;$('sort').selectedIndex=0;render();
 }
 function search(){
   query=$('q').value.trim();limit=10;
@@ -65,7 +66,7 @@ function search(){
 }
 $('search').onsubmit=e=>{e.preventDefault();search()};
 $('q').oninput=search;
-for(const id of ['field','year','region','sort'])$(id).onchange=search;
+for(const id of ['field','year','region','sort','access'])$(id).onchange=search;
 $('more').onclick=()=>{limit+=10;render()};
 $('reset').onclick=()=>reset(onlySaved);
 $('all').onclick=()=>reset();
@@ -101,16 +102,24 @@ async function load(){
       const extra=await (await fetch('/discovery.json')).json();
       if(extra.length!==2200)throw Error();
       const health=await (await fetch('/health.json')).json();
+      let body={};
+      try{
+        const response=await fetch('/body-terms.json');
+        if(!response.ok)throw Error();
+        body=await response.json();
+      }catch{
+        $('results').before(el('p','Local index unavailable. Only titles and metadata are shown for this supplement.'));
+      }
       const known=new Set(rows.map(p=>p.id));
       rows.push(...[...extra,...health].filter(p=>!known.has(p[0])).map(([id,domain,title,journal,year,doi,pmid,regional_query=false])=>({
-        regional_query,
+        regional_query,access:body[id]?'local':'metadata',
         id,domain,title,journal,year,doi,pmid,discovery:true,license:'Check original article',
-        terms:[...new Set(title.toLowerCase().match(/[a-z]{5,}/g)||[])].join(' ')
+        terms:body[id]?.[1]||[...new Set(title.toLowerCase().match(/[a-z]{5,}/g)||[])].join(' ')
       })));
     }catch{
       $('results').before(el('p','Additional discovery collections are unavailable. Showing full-text indexed papers only.'));
     }
-    papers=rows.map(p=>({...p,index:[p.title,p.id,p.doi,p.pmid,p.journal,p.terms].join(' ').toLowerCase()}));
+    papers=rows.map(p=>({access:'workspace',...p,index:[p.title,p.id,p.doi,p.pmid,p.journal,p.terms].join(' ').toLowerCase()}));
     window.dispatchEvent(new CustomEvent('libraryready',{detail:{papers,fields}}));
     saved=new Set(selected().map(p=>p.id));
     for(const [id,name] of Object.entries(fields).filter(([id])=>rows.some(p=>p.domain===id)))$('field').add(new Option(name,id));

@@ -1,6 +1,6 @@
 import {products} from './routes.mjs';
 import {readDossier,assess,assessmentReport} from './assessment.mjs';
-import {executeTool} from './regulatory-core.mjs';
+import {executeTool,privateQuestion} from './regulatory-core.mjs';
 export {intent,interpret} from './regulatory-core.mjs';
 
 const node=(tag,text='')=>{const n=document.createElement(tag);n.textContent=text;return n};
@@ -194,7 +194,7 @@ export function assistant(panel,initial,apply,completed,saved={},persist){
     if(!restoring){input.value='';line(q,true)}
     let result;
     try{
-      if(cloud&&!restoring&&!/@|https?:\/\/|\d{7,}|patient (?:name|id)|medical record|date of birth|phone number/i.test(q)){
+      if(cloud&&!restoring&&!privateQuestion(q)){
         try{
           const r=await fetch('/api/registration',{method:'POST',headers:{'Content-Type':'application/json'},
             body:JSON.stringify({question:q,profile:safe(context),consent:true}),signal:AbortSignal.timeout(30000)});

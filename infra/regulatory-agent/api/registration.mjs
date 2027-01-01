@@ -1,6 +1,6 @@
 import {FunctionTool, LlmAgent, InMemoryRunner} from '@google/adk';
 import {z} from 'zod';
-import {executeTool} from '../../../beta/regulatory-core.mjs';
+import {executeTool,privateQuestion} from '../../../beta/regulatory-core.mjs';
 import register from '../../../beta/register.json' with {type:'json'};
 import pages from '../../../beta/guidance.json' with {type:'json'};
 
@@ -97,9 +97,9 @@ export default async function handler(req,res){
   const fail=code=>res.status(code).json({offline:true});
   if(req.method!=='POST')return fail(405);
   if(!['https://medintel.dev','https://app.medintel.dev'].includes(req.headers.origin))return fail(403);
-  if(!req.headers['content-type']?.startsWith('application/json')||Number(req.headers['content-length'])>4500)return fail(400);
+  if(!/^application\/json(?:\s*;\s*charset=utf-8)?$/i.test(req.headers['content-type']||'')||Number(req.headers['content-length'])>4500)return fail(400);
   const parsed=input.safeParse(req.body);
-  if(!parsed.success||/@|https?:\/\/|\d{7,}|patient (?:name|id)|medical record|date of birth|phone number/i.test(parsed.data.question))return fail(400);
+  if(!parsed.success||privateQuestion(parsed.data.question))return fail(400);
   if(!process.env.GOOGLE_API_KEY)return fail(503);
   const now=Math.floor(Date.now()/60000);
   if(minute!==now){minute=now;quota.clear();total=0}

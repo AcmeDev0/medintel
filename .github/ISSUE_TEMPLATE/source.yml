@@ -1,0 +1,37 @@
+name: Propose a public research or regulatory source
+description: Suggest public material for independent review
+title: "[Source] "
+body:
+  - type: markdown
+    attributes:
+      value: Use a public link only. Keep dossiers, reviewer identities, keys, patient data and security reports out of public issues.
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Source type
+      options:
+        - Research article
+        - Official regulatory publication
+        - Correction or withdrawal
+    validations:
+      required: true
+  - type: input
+    id: reference
+    attributes:
+      label: Official HTTPS URL, DOI or PMCID
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: What should change and why?
+      description: Include the country, field, issuer, edition, licence and any superseding or conflicting source.
+    validations:
+      required: true
+  - type: checkboxes
+    id: consent
+    attributes:
+      label: Check before posting
+      options:
+        - label: Only public references and non-sensitive information are included.
+          required: true
