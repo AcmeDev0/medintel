@@ -68,6 +68,8 @@ jobs:
           node --check beta/business.mjs
           node beta/phase14.test.mjs
           node beta/regulatory.test.mjs
+          npm ci --prefix infra/regulatory-agent --ignore-scripts --no-audit --no-fund
+          node infra/regulatory-agent/workflow.test.mjs
           node scripts/test_billing.mjs
           node --check beta/planner.mjs
           BACKEND_ORIGIN=https://example.org python scripts/build_web.py

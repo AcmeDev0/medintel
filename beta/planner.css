@@ -72,5 +72,9 @@
 .guide [role="status"]{font-size:13px;color:#436354;margin:6px 0}
 .routeEditor{border-top:1px solid #d8dfd5;padding:12px 0}
 .regulatoryPage>details,.regulatoryPage footer{padding:16px}
+.dossierCheck input[type=file]{display:block;max-width:100%;width:100%;font:inherit;margin:12px 0}
+.dossierCheck input::file-selector-button{background:#edf5ef;color:#104331;border:1px solid #aac5b1;border-radius:8px;padding:9px;cursor:pointer}
+.dossierCheck summary{overflow-wrap:anywhere}
+.dossierCheck textarea{width:100%;box-sizing:border-box}
 .guide button:disabled{cursor:default;opacity:.6}
 @media(max-width:540px){.guide button{font-size:13px;padding:9px 11px}.guideLog .reply{padding:13px}.guideLog details details{margin:0}}

@@ -13,6 +13,26 @@ from pypdf import PdfReader
 
 ROOT = Path(__file__).resolve().parents[1]
 EXTRA = {
+    "class-za": [
+        "https://www.sahpra.org.za/wp-content/uploads/2025/03/SAHPGL-MD-04_v5-Guideline-for-Classification-of-MD-and-IVDs.pdf",
+        "639746848fa8da671fc612d62d241cc64add0846f77b9930f8199fb81de62f6e",
+    ],
+    "device-tz": [
+        "https://www.tmda.go.tz/uploads/publications/en-1797585184-COMPENDIUM%20OF%20GUIDELINES%20FOR%20MARKETING%20AUTHORIZATION%20OF%20MEDICAL%20DEVICES%2C.pdf",
+        "0df544689c5e4e114a201c7d26da3ba9a110a1e85942910032a68e567e276e89",
+    ],
+    "medicine-tz": [
+        "https://www.tmda.go.tz/uploads/publications/en-1797577578-22_The%20Guidelines%20on%20Regulatory%20Reliance%20for%20Marketing%20Authorisation%20of%20Human%20Medicinal%20Products%20July%2C%202025.pdf",
+        "fda8286b3b64c86fea0314d4a5cab046e541c1ae91b01a6370721c938c2777ee",
+    ],
+    "medicine-gh": [
+        "https://fdaghana.gov.gh/wp-content/uploads/2024/09/GUIDELINES-ON-REGISTRATION-OF-ALLOPATHIC-DRUGS.pdf",
+        "9905642c0d1e42d2ef83e25feee7c543d4c29be1640e48fa59e427efdee54455",
+    ],
+    "small-gh": [
+        "https://fdaghana.gov.gh/wp-content/uploads/2024/09/GUIDELINES-ON-REGISTRATION-OF-ALLOPATHIC-MEDICINES-CONSIDERED-FOR-SMALL-SCALE-MANUFACTURE-I.pdf",
+        "f9b5fe60ee77e7c1008fd858fbebb653ef8315bb848d494851bc9cf5eeca5de3",
+    ],
     "device-gh": [
         "https://fdaghana.gov.gh/wp-content/uploads/2024/02/GUIDELINES-FOR-THE-REGISTRATION-OF-MEDICAL-DEVICES.pdf",
         "68b4097ea595dc7b63526d9c7709a4466fe84c6b3d930dd11dc5a34021a45d1a",

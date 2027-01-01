@@ -1,12 +1,20 @@
 import {plan,products,sources} from './routes.mjs';
 
 const agencies={
+  Tanzania:['TMDA','https://www.tmda.go.tz/pages/procedures-for-market-authorization-1'],
   Ghana:['Ghana FDA','https://fdaghana.gov.gh/services-2/product-registration/medical-devices-registration/'],
   Kenya:['Pharmacy and Poisons Board','https://ppb.go.ke/'],
   'South Africa':['SAHPRA','https://www.sahpra.org.za/medical-devices/']
 };
 const links={
   ...sources,
+  "class-za":["SAHPRA · Device classification (2025)", "https://www.sahpra.org.za/wp-content/uploads/2025/03/SAHPGL-MD-04_v5-Guideline-for-Classification-of-MD-and-IVDs.pdf"],
+  "device-tz":["TMDA · Device marketing authorisation (2024)", "https://www.tmda.go.tz/uploads/publications/en-1797585184-COMPENDIUM%20OF%20GUIDELINES%20FOR%20MARKETING%20AUTHORIZATION%20OF%20MEDICAL%20DEVICES%2C.pdf"],
+  "medicine-tz":["TMDA · Regulatory reliance for human medicines (2025)", "https://www.tmda.go.tz/uploads/publications/en-1797577578-22_The%20Guidelines%20on%20Regulatory%20Reliance%20for%20Marketing%20Authorisation%20of%20Human%20Medicinal%20Products%20July%2C%202025.pdf"],
+  "medicine-gh":["Ghana FDA · Allopathic drug registration (2024)", "https://fdaghana.gov.gh/wp-content/uploads/2024/09/GUIDELINES-ON-REGISTRATION-OF-ALLOPATHIC-DRUGS.pdf"],
+  "small-gh":["Ghana FDA · Small-scale manufacture (2024)", "https://fdaghana.gov.gh/wp-content/uploads/2024/09/GUIDELINES-ON-REGISTRATION-OF-ALLOPATHIC-MEDICINES-CONSIDERED-FOR-SMALL-SCALE-MANUFACTURE-I.pdf"],
+  "medicine-ng":["NAFDAC · Locally manufactured medicines", "https://nafdac.gov.ng/wp-content/uploads/Files/Resources/Guidelines/DR_And_R_Guidelines/Guidelines-for-Registration-of-Drug-Products-Made-in-Nigeria-Human-and-Veterinary.pdf"],
+  "mancap":["SON · Local product certification", "https://son.gov.ng/mancapservice/"],
   trial:['NAFDAC · Clinical trial application','https://nafdac.gov.ng/wp-content/uploads/Files/Resources/Guidelines/Clinical_Guidelines_2024/Guidelines-for-Clinical-Trial-Application-in-Nigeria.pdf'],
   clinical:['NAFDAC · Clinical trial guidance','https://nafdac.gov.ng/drugs/clinical-trial-guidelines/'],
   'device-gh':['Ghana FDA · Device registration','https://fdaghana.gov.gh/wp-content/uploads/2024/02/GUIDELINES-FOR-THE-REGISTRATION-OF-MEDICAL-DEVICES.pdf'],
@@ -27,6 +35,7 @@ export function intent(q){
   if(/\b(write|draft|letter|enquiry|correspondence|email)\b/i.test(q))return 'letter';
   if(/\b(cost|price|fees?|pay|duration|timeline|how long|how much)\b/i.test(q))return 'cost';
   if(/\b(studies|research papers?|papers?|literature|publications?)\b/i.test(q))return 'studies';
+  if(/\b(dossier|assess my evidence|review my documents)\b/i.test(q))return 'documents';
   if(/\b(clinical|validation|human testing|ethics|trial)\b/i.test(q))return 'clinical';
   if(/\b(document\w*|evidence|files?|records?|reports?|paperwork|checklist|gaps?|dossier)\b/i.test(q))return 'documents';
   if(/\b(submit|filing|send|approve|certify|upload)\b/i.test(q))return 'file';
@@ -35,8 +44,10 @@ export function intent(q){
 export function interpret(text,previous={},suggestion={}){
   const q=text.toLowerCase(),hits=family(q);
   if(hits.length>1)return {question:'Are these separate products or a combination? Describe the main intended use so the authority can confirm classification.'};
-  const market=q.match(/\b(nigeria|ghana|south africa|kenya)\b/i)?.[1];
-  const country=market?market.replace(/\b\w/g,s=>s.toUpperCase()):/\b(uganda|rwanda|egypt|tanzania|ethiopia|cameroon|zambia|senegal|benin|angola|botswana|morocco|usa|canada|india|uk)\b/.test(q)?'Other':suggestion.country||previous.country||'Nigeria';
+  const markets=new Set(q.match(/\b(nigeria|ghana|south africa|kenya|tanzania)\b/g));
+  if(markets.size>1)return {question:'Which single market should we prepare first? Each country needs its own review.'};
+  const market=[...markets][0];
+  const country=market?market.replace(/\b\w/g,s=>s.toUpperCase()):/\b(uganda|rwanda|egypt|ethiopia|cameroon|zambia|senegal|benin|angola|botswana|morocco|usa|canada|india|uk)\b/.test(q)?'Other':suggestion.country||previous.country||'Nigeria';
   const product=hits[0]||(Object.hasOwn(products,suggestion.product)&&suggestion.product!=='unknown'?suggestion.product:previous.product)||'unknown';
   const reset=previous.product!==product||previous.country&&previous.country!==country;
   const p={claims:'unsure',son:'pending',radio:'unsure',zone:'unsure',...(reset?{}:previous),country,product};
@@ -64,8 +75,8 @@ export function interpret(text,previous={},suggestion={}){
 export function rankPages(text,pages,register,country='Nigeria'){
   const terms=new Set(text.toLowerCase().match(/[a-z]{4,}/g)||[]);
   const docs=new Map(register.filter(r=>r.flag==='Unverified'&&r.jurisdiction==='Nigeria').map(r=>[r.doc_id,r]));
-  const match={'Ghana':'device-gh','South Africa':'device-za'}[country];
-  return pages.filter(([key])=>country==='Nigeria'?docs.has(key):!!match&&key===match).map(([key,page,weights])=>({
+  const match={'Ghana':['device-gh','medicine-gh','small-gh'],'South Africa':['device-za','class-za'],Tanzania:['device-tz','medicine-tz']}[country];
+  return pages.filter(([key])=>country==='Nigeria'?docs.has(key):Array.isArray(match)&&match.includes(key)).map(([key,page,weights])=>({
     key,page,score:[...terms].reduce((sum,t)=>sum+(Object.hasOwn(weights,t)?weights[t]:0),0)
   })).filter(r=>r.score>0).sort((a,b)=>b.score-a.score);
 }
@@ -77,7 +88,17 @@ export function workflow(p,register=[]){
     steps.push({id,title,task,source,evidence,link});
   };
   if(p.country!=='Nigeria'){
+    if(p.product==='medicine'&&['Ghana','Tanzania'].includes(p.country)){
+      const gh=p.country==='Ghana',src=gh?'medicine-gh':'medicine-tz';
+      add('scope','Confirm eligibility',gh?'Ask Ghana FDA whether the allopathic drug route applies and who can apply.':'Ask TMDA which authorisation route applies. This reference covers reliance only. Confirm eligibility and territorial scope before using it.',src,'Written route and applicant confirmation');
+      if(gh&&p.site!=='import')add('scale','Check manufacturing scale','Ask Ghana FDA whether your manufacturing scale and dosage form are eligible for the small-scale route.','small-gh','Written manufacturing scope');
+      add('dossier','Map the evidence','Ask for the current dossier checklist. Map quality, safety and efficacy records to the requested format and flag missing material for a pharmacist.',src,'Dossier index and quality review');
+      add('local','Confirm filing instructions','Request the current submission channel and a written decision before marketing.',src,'Authority correspondence');
+      return steps;
+    }
     if(!Object.hasOwn(agencies,p.country)||p.product!=='device')return steps;
+    if(p.country==='Tanzania')add('device','Prepare a device brief','Ask TMDA to confirm the applicable territory, device category and evidence checklist. Include the model, intended purpose, labelling and performance reports.','device-tz','Device description and performance evidence');
+    if(p.country==='South Africa')add('classification','Review device classification','Check the intended use, duration of contact and device function against the SAHPRA classification rules. Seek written confirmation.','class-za','Classification rationale');
     add('scope','Confirm local classification','Send the intended use, model and manufacturer details to '+agencies[p.country][0]+'. Ask for the current device class, local representation and manufacturing or import pathway.',p.country,'Written classification and local checklist');
     if(p.country==='Ghana')add('ghana','Prepare a device file','Ask Ghana FDA how to present classification, manufacturer details, conformity evidence, labelling and any local representation. Confirm the current edition of the guidance.','device-gh','Ghana FDA dossier and checklist');
     if(p.country==='South Africa')add('establishment','Check establishment licensing','Describe manufacturing, distribution and import activities separately. Ask SAHPRA to confirm the establishment licence and device registration status for this activity.','device-za','SAHPRA establishment correspondence');
@@ -113,17 +134,28 @@ export function workflow(p,register=[]){
   }
   if(p.product==='medicine'&&(p.clinical||p.site!=='import'))add('trial','Clarify the clinical evidence route','Ask NAFDAC which clinical evidence is applicable. Do not start any human study without the necessary ethics and regulatory approvals.','clinical','Clinical evidence assessment');
   for(const row of plan({...p,site:p.site||'own'})){
+    if(row.id==='dossier'&&p.product==='medicine')row.source='medicine-ng';
+    if(row.id==='applicability')row.source='mancap';
     if(!p.site&&['factory','inspection','mark','test','napams','queries'].includes(row.id))continue;
     add(row.id,row.stage,row.task,row.source,row.task.split('.')[0]);
   }
   return steps;
 }
+// Hand-curated reading leads for web pages. No PDF page or verification status implied.
+const nigeriaBriefs=[
+  ['son',/mancap|inspections?|laborator|factory|tests?|certification/i,
+    'Ask the SON state office whether an on-site test is enough, which laboratory reports it accepts and how to schedule inspections.'],
+  ['mancap',/standards?|mancap|certification|local production/i,
+    'Identify the Nigerian Industrial Standard for this locally manufactured product. Confirm its edition and the scope of certification with SON.'],
+  ['nesrea',/permit|environment|waste|emission|effluent/i,
+    'Describe the facility and its operations. Ask NESREA which permits apply, how fees are assessed and when renewal is due.']
+];
 export function executeTool(text,previous,suggestion,register,pages){
   const result=interpret(text,previous,suggestion);
   if(!result.profile)return result;
   const p=result.profile,all=workflow(p,register);
   const term=text+' '+(p.product==='device'?'conformity performance safety registration ':'')+(p.digital?'software ':'')+(p.clinical?'clinical evaluation':'');
-  const ranked=p.product==='device'?rankPages(term+' licensing',pages,register,p.country):[];
+  const ranked=all.length?rankPages(term+' licensing',pages,register,p.country):[];
   for(const row of all){
     const match=ranked.find(r=>r.key===row.source);
     if(match&&row.link)row.page=match.page;
@@ -138,5 +170,25 @@ export function executeTool(text,previous,suggestion,register,pages){
     if(matches.length)selected=matches;
   }
   if(result.tool==='letter'&&!focus&&p.country==='Nigeria')selected=all.filter(r=>r.link?.[0].startsWith(p.product==='device'||p.product==='medicine'?'NAFDAC':'SON'));
-  return {...result,agency:focus,steps:all,selection:selected.map(r=>r.id)};
+  const reading=[];
+  if(p.country==='Nigeria'&&p.site!=='import'&&p.product!=='unknown'){
+    for(const [source,pattern,note] of nigeriaBriefs){
+      if(pattern.test(text)&&(!focus||links[source][0].startsWith(focus+' · ')))
+        reading.push({source,note,link:links[source]});
+    }
+  }
+  const eligible=new Set(all.map(r=>r.source));
+  if(p.product==='device'&&p.country==='Nigeria'){
+    for(const id of ['nafdac_grouping_2025','nafdac_renewal_2025','nafdac_variations','nafdac_reliance_2025','nafdac_imdrf_toc_transition'])eligible.add(id);
+    if(p.digital)eligible.add('nafdac_samd_2024');
+  }
+  for(const {key,page} of rankPages(text,pages,register,p.country)){
+    if(reading.length>=3)break;
+    if(!eligible.has(key)||reading.some(r=>r.source===key))continue;
+    const rec=register.find(r=>r.doc_id===key);
+    const link=rec?[rec.authority+' · '+rec.title,rec.url]:links[key];
+    if(link&&(!focus||link[0].startsWith(focus+' · ')))reading.push({source:key,page,link});
+    if(reading.length===3)break;
+  }
+  return {...result,agency:focus,steps:all,selection:selected.map(r=>r.id),reading};
 }

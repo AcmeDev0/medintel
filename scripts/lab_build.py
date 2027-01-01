@@ -22,6 +22,7 @@ FILES = (
     "planner.mjs",
     "agent.mjs",
     "regulatory-core.mjs",
+    "assessment.mjs",
     "health.json",
     "guidance.json",
     "planner.css",

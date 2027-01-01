@@ -26,18 +26,31 @@ assert.match(dossier(second,new Set(['clinical'])),/\[reported\] Clinical evalua
 const third=run('draft a letter to NAFDAC',second.profile);
 assert.equal(third.tool,'letter');
 assert.ok(third.selection.length>0&&!third.selection.includes('radio'));
-for(const market of ['Ghana','Kenya','South Africa']){
+for(const market of ['Ghana','Kenya','South Africa','Tanzania']){
   const result=run('What about '+market+'?',second.profile);
-  assert.ok(result.steps.length>0&&result.steps.every(r=>r.source===market||r.source===({'Ghana':'device-gh','South Africa':'device-za'})[market]));
+  assert.ok(result.steps.length>0&&result.steps.every(r=>r.source===market||({'Ghana':['device-gh'],'South Africa':['device-za','class-za'],Tanzania:['device-tz'],Kenya:[]})[market].includes(r.source)));
 }
 assert.equal(run('What about Uganda?',case1.profile).steps.length,0);
 assert.equal(run('I make a custom instrument',{}, {product:'device',site:'unknown'}).profile.site,undefined);
 assert.ok(run('I make shampoo in my factory').selection.includes('dossier'));
 assert.ok(run('clinical validation of a medicine').selection.includes('trial'));
 const allowed=new Set(register.filter(r=>r.jurisdiction==='Nigeria'&&r.flag==='Unverified').map(r=>r.doc_id));
-allowed.add('device-za');allowed.add('device-gh');
+for(const id of ['device-za','device-gh','class-za','medicine-gh','small-gh','device-tz','medicine-tz']){
+  allowed.add(id);
+  assert.ok(pages.some(([key])=>key===id));
+}
+for(const country of ['Tanzania','Ghana']){
+  const route=run('Medicine dossier and quality registration in '+country);
+  assert.ok(route.steps.length>=3);
+  assert.ok(route.steps.every(s=>s.source.endsWith(country==='Ghana'?'-gh':'-tz')));
+  assert.ok(route.reading.every(s=>route.steps.some(t=>t.source===s.source)));
+}
+assert.ok(run('device for Ghana and Nigeria').question);
+assert.ok(run('medicine made in my factory in Nigeria').steps.some(s=>s.source==='medicine-ng'));
 assert.ok(pages.some(([id])=>id==='device-gh')&&pages.some(([id])=>id==='device-za'));
 assert.ok(pages.every(([id,page])=>allowed.has(id)&&page>0));
+assert.ok(run('SON test report for locally made shampoo').reading.some(r=>r.source==='son'&&r.note));
+assert.ok(!run('SON test report for imported shampoo').reading.some(r=>r.source==='son'));
 const ids=new Set([...Object.keys(pairs),...old.map(r=>r[0])]);
 for(const [id,domain,title,,year,doi,pmid] of health){
   assert.ok(!ids.has(id)&&/^PMC\d+$/.test(id)&&domain&&title&&Number(year)>=2020&&doi.startsWith('10.')&&/^\d+$/.test(pmid));
@@ -81,6 +94,16 @@ assert.equal(sent[0].profile.focus,'prosthesis');
 assert.equal(sent[0].consent,true);
 assert.ok(root.find(n=>n.textContent==='Evidence checklist'));
 assert.ok(root.find(n=>n.textContent==='Gemini · ADK · documents'));
+const latest=root.find(n=>n.className==='guideLog').lastChild;
+const excerpt=latest.find(n=>n.placeholder?.includes('redacted'));
+excerpt.value='SecretItem77 risk management and verification';
+await latest.find(n=>n.textContent==='Check coverage').onclick();
+assert.equal(excerpt.value,'');
+assert.ok(root.find(n=>n.textContent==='Download gap report'));
+assert.equal(sent.length,1);
+box.value='What comes next?';
+await press('Send');
+assert.ok(!JSON.stringify(sent).includes('SecretItem77'));
 await press('Clear');
 assert.ok(root.find(n=>n.textContent==='Use Gemini'));
 console.log('Local, opt-in and contextual regulatory chat rendering passed');

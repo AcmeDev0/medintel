@@ -1,5 +1,5 @@
 import {products} from './routes.mjs';
-import {scanChecks} from './industry.mjs';
+import {readDossier,assess,assessmentReport} from './assessment.mjs';
 import {executeTool} from './regulatory-core.mjs';
 export {intent,interpret} from './regulatory-core.mjs';
 
@@ -23,9 +23,9 @@ const link=(root,text,url)=>{
   const a=node('a',text+' ↗');a.href=url;a.target='_blank';a.rel='noopener noreferrer';root.append(a);
 };
 const name=p=>p.focus==='prosthesis'?(p.digital?'Smart prosthesis':'Prosthesis'):products[p.product];
-function download(text){
+function download(text,filename='MedIntel-review-plan.txt'){
   const a=node('a');a.href=URL.createObjectURL(new Blob([text],{type:'text/plain;charset=utf-8'}));
-  a.download='MedIntel-review-plan.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000);
+  a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000);
 }
 export function dossier(result,done){
   const p=result.profile;
@@ -103,6 +103,8 @@ export function assistant(panel,initial,apply,completed,saved={},persist){
       rows.forEach((r,i)=>{
         const stage=detail(plan,(i+1)+'. '+r.title);
         stage.append(node('p',r.task));
+        const prompt=result.checks?.find(c=>c.step===r.id);
+        if(prompt)stage.append(node('p','For review — '+prompt.question));
         const label=node('label'),tick=node('input');tick.type='checkbox';tick.checked=done.has(r.id);
         tick.onchange=()=>{if(current!==revision)return;if(tick.checked)done.add(r.id);else done.delete(r.id);update()};
         label.append(tick,node('span',r.evidence));stage.append(label);
@@ -111,19 +113,58 @@ export function assistant(panel,initial,apply,completed,saved={},persist){
       });
       update();
     }
-    if(p.country==='Nigeria'&&result.tool==='documents'){
-      const scan=detail(bubble,'Check evidence text privately');
-      const documentText=node('textarea'),findings=node('p');
-      documentText.placeholder='Paste a non-sensitive document excerpt. This check stays on your device.';
-      documentText.setAttribute('aria-label','Local evidence text');
-      documentText.maxLength=18000;documentText.rows=4;scan.append(documentText);
-      button(scan,'Check coverage',()=>{
-        const checks=scanChecks(p.product,documentText.value);
-        const missing=checks.filter(c=>!c.found).map(c=>c.label);
-        findings.textContent=(missing.length?'Not detected — '+missing.join(', '):'All expected terms detected.')+' Keyword check only. A reviewer must verify the evidence.';
-        documentText.value='';
+    if(result.reading?.length){
+      const sources=detail(bubble,'Related guidance');
+      sources.append(node('small','Search matches only. Check the edition and applicability.'));
+      for(const r of result.reading){
+        if(r.note)sources.append(node('p',r.note));
+        link(sources,r.link[0]+(r.page?' · p. '+r.page:''),reference(r));
+      }
+    }
+    if(result.stages?.length){
+      const trace=detail(bubble,'How this plan was built');
+      trace.append(node('p',result.stages.join(' → ')));
+      if(!result.checks?.length)trace.append(node('small','No second-pass evidence questions available.'));
+    }
+    if(rows.length&&p.product!=='unknown'){
+      const scan=detail(bubble,'Assess dossier privately');
+      scan.className='dossierCheck';
+      const files=node('input'),excerpt=node('textarea'),output=node('div');
+      files.type='file';files.multiple=true;files.accept='.txt,.md';
+      files.setAttribute('aria-label','Dossier text files');
+      excerpt.placeholder='Or paste a redacted excerpt…';
+      excerpt.setAttribute('aria-label','Local evidence text');
+      excerpt.spellcheck=false;excerpt.autocomplete='off';excerpt.maxLength=50000;excerpt.rows=3;
+      scan.append(node('p','On this device only. Use up to six TXT or Markdown exports (750 KB total). Remove personal data. No files or findings are saved.'),files,excerpt);
+      let attempt=0;
+      const clear=()=>{attempt++;files.value='';excerpt.value='';output.replaceChildren()};
+      const check=button(scan,'Check coverage',async()=>{
+        if(current!==revision||busy)return;
+        const token=++attempt;check.disabled=true;output.replaceChildren();
+        try{
+          const texts=await readDossier(files.files,excerpt.value);
+          if(current!==revision||token!==attempt)return;
+          const review=assess(result,texts);
+          const next=result.steps.find(s=>s.id===review.next);
+          output.append(node('p',next?'Review first — '+next.evidence:'Review all potential matches with a specialist.'));
+          output.append(node('small','Text clues only. No evidence is verified or marked complete. Record order starts with pasted text, then files.'));
+          if(review.topics.length)output.append(node('p','Terms not detected — '+review.topics.join(', ')));
+          for(const f of review.findings){
+            const item=detail(output,f.status+' · '+f.evidence);
+            if(f.refs.length)item.append(node('p',f.refs.join(' · ')));
+            const step=result.steps.find(s=>s.id===f.id);
+            item.append(node('p',f.question||step.task));
+            if(step.link)link(item,step.link[0],reference(step));
+            item.open=f.id===review.next;
+          }
+          button(output,'Download gap report',()=>download(assessmentReport(result,review),'MedIntel-gaps.txt'));
+        }catch(e){if(token===attempt)output.append(node('p',e.message))}
+        finally{files.value='';excerpt.value='';check.disabled=current!==revision}
       });
-      scan.append(findings);
+      button(scan,'Discard assessment',clear);
+      scan.append(output);
+      scan.discardPrivate=clear;
+      scan.open=result.tool==='documents'&&/assess|review|dossier|audit/i.test(q);
     }
     if(result.questions?.length){
       const review=detail(bubble,'Questions for the reviewer');
@@ -143,9 +184,13 @@ export function assistant(panel,initial,apply,completed,saved={},persist){
     });
     bubble.append(node('small','Preparation only. Confirm current guidance with the authority.'));
   }
+  function discardPrivate(){
+    for(const d of log.querySelectorAll?.('details')||[])d.discardPrivate?.();
+  }
+  window.addEventListener?.('pagehide',discardPrivate,{once:true});
   async function ask(restoring=false){
     const q=restoring?'What comes next?':input.value.trim();if(!q||voice||busy)return;
-    busy=true;send.disabled=true;status.textContent='Checking guidance…';
+    discardPrivate();busy=true;send.disabled=true;status.textContent='Checking guidance…';
     if(!restoring){input.value='';line(q,true)}
     let result;
     try{
@@ -161,7 +206,7 @@ export function assistant(panel,initial,apply,completed,saved={},persist){
         const [register,pages]=await Promise.all([load('/register.json'),load('/guidance.json')]);
         result=executeTool(q,context,{},register,pages);
       }
-      for(const old of log.querySelectorAll?.('.reply')||[])old.querySelectorAll('input,button').forEach(b=>b.disabled=true);
+      for(const old of log.querySelectorAll?.('.reply')||[])old.querySelectorAll('input,button,textarea').forEach(b=>b.disabled=true);
       show(result,q,restoring);
       status.textContent=remote?'Gemini · ADK · '+result.action:cloud?'Using local guidance for this turn.':'Local guidance';
       log.scrollTop=log.lastChild.offsetTop;
@@ -172,7 +217,7 @@ export function assistant(panel,initial,apply,completed,saved={},persist){
   input.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();ask()}};
   const ai=button(tools,'Use Gemini',()=>{
     if(busy)return;
-    if(!cloud&&!confirm('Send each question and basic product category to Google Gemini via MedIntel? Free-tier inputs may be used to improve Google products. Do not include patient, personal or confidential information. Files stay local.'))return;
+    if(!cloud&&!confirm('Send each question and basic product profile for up to two AI passes to Google Gemini via MedIntel? Free-tier inputs may be used to improve Google products. Do not include patient, personal or confidential information. Files stay local.'))return;
     cloud=!cloud;ai.textContent=cloud?'Gemini on':'Use Gemini';ai.setAttribute('aria-pressed',String(cloud));
     status.textContent=cloud?'Only send non-confidential questions.':'Local guidance';
   });
@@ -193,7 +238,7 @@ export function assistant(panel,initial,apply,completed,saved={},persist){
     });
     window.addEventListener('pagehide',()=>voice?.abort(),{once:true});
   }else status.textContent='Voice dictation is unavailable in this browser.';
-  button(tools,'Clear',()=>{if(busy)return;voice?.abort();revision++;context={};done=new Set();input.value='';log.replaceChildren();status.textContent='';cloud=false;ai.textContent='Use Gemini';ai.setAttribute('aria-pressed','false')});
+  button(tools,'Clear',()=>{if(busy)return;discardPrivate();voice?.abort();revision++;context={};done=new Set();input.value='';log.replaceChildren();status.textContent='';cloud=false;ai.textContent='Use Gemini';ai.setAttribute('aria-pressed','false')});
   box.append(node('small','REGULATORY ASSISTANT'),heading,intro,log,input,tools,status);
   panel.append(box);
   if(saved.profile)ask(true);
