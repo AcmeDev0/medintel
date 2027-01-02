@@ -89,6 +89,21 @@ export function assistant(panel,initial,apply,completed,saved={},persist){
     const say=text=>bubble.append(node('p',text));
     const track=label=>{const out=node('strong',label);bubble.append(out);return out};
     track(name(p)+' · '+p.country+(p.country==='Nigeria'&&!/\bnigeria\b/i.test(q)&&!restoring?' (default market)':''));
+    if(typeof location!=='undefined'&&location.hostname.endsWith('medintel.dev')){
+      const region=node('div');
+      bubble.append(region);
+      Promise.all([
+        fetch('SUPABASE_URL/rest/v1/rpc/mi_notes',{method:'POST',headers:{apikey:'PUBLISHABLE_KEY','Content-Type':'application/json'},body:'{}',cache:'no-store',signal:AbortSignal.timeout(5000)}).then(r=>r.json()),
+        load('/register.json'),load('/monitor.json')
+      ]).then(([notes,registry,extra])=>{
+        for(const item of notes){
+          const record=[...registry,...extra].find(r=>r.doc_id===item.source&&r.sha256===item.digest);
+          if(!record||record.jurisdiction!==p.country||!rows.some(r=>r.source===item.source))continue;
+          region.append(node('strong','Reviewed clarification · '+item.date.slice(0,10)),node('p',item.note));
+          link(region,record.title,record.url);
+        }
+      }).catch(()=>{});
+    }
     if(p.herbal&&p.diseaseClaim)say('High-risk disease claim. Do not promote this product for treatment or prevention. Seek written review from the regulator.');
     if(p.product==='unknown'){say(result.question||'Please describe the intended use and market.');return}
     if(!result.steps.length){

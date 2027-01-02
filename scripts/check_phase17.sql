@@ -44,4 +44,5 @@ do $$begin
  delete from public.mi_source_opinions;
  if not found then raise exception 'withdrawal'; end if;
 end$$;
+\ir check_phase18.sql
 rollback;

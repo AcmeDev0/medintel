@@ -8,6 +8,7 @@ from scripts.routing_study import ROOT, read, require, write
 def reconcile(opinions, assignments):
     register = {r["doc_id"]: r["sha256"] for r in read(ROOT / "beta/register.json")
                 if r["jurisdiction"] == "Nigeria" and r["flag"] == "Unverified"}
+    register.update({r["doc_id"]: r["sha256"] for r in read(ROOT / "beta/monitor.json") if r["sha256"]})
     require(set(assignments) <= set(register))
     records = {}
     for row in opinions:

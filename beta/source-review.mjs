@@ -31,14 +31,37 @@ export async function reviewPage(root,request,login){
   const sources=packet(await response.json());
   if(sources.length!==16)throw Error();
   const submitted=request?await request(endpoint+'?select=source_id,decision,anchor,rationale,specialty,digest'):[];
-  root.replaceChildren(node('p','NIGERIA  /  REGULATORY STUDY'),node('h1','Review a source'));
+  root.replaceChildren(node('p','AFRICA  /  REGULATORY STUDY'),node('h1','Review a source'));
+  const extra=await fetch('/monitor.json').then(r=>r.json()).catch(()=>[]);
+  sources.push(...extra.filter(r=>r.sha256&&r.flag===undefined));
+  let mine={tasks:[]};
+  if(request&&typeof document.body!=='undefined'){
+    const {coordinate}=await import('./coordinate.mjs');
+    try{mine=await coordinate(root,request,sources)}
+    catch{root.append(node('p','Assignments are unavailable. Refresh to retry.'))}
+    if(mine.admin){
+      const pending=extra.filter(s=>!s.sha256);
+      const box=node('details');
+      box.append(node('summary','Awaiting document verification ('+pending.length+')'));
+      for(const source of pending){
+        const a=node('a',source.authority+' · '+source.title);
+        a.href=source.url;a.target='_blank';a.rel='noopener noreferrer';
+        box.append(a);
+      }
+      const runs=node('a','Weekly monitoring reports ↗');
+      runs.href='https://github.com/AcmeDev0/medintel/actions/workflows/guidance-watch.yml';
+      runs.target='_blank';runs.rel='noopener noreferrer';
+      root.append(box,runs);return;
+    }
+    sources.sort((a,b)=>Number(mine.tasks.includes(b.doc_id))-Number(mine.tasks.includes(a.doc_id)));
+  }
   const intro=node('p',request?'Your submissions are private and pending credential checks.':'No invitation needed. Download a review here, or sign in first to submit online.');
   root.append(intro);
   if(!request)button(root,'Sign in to submit',login);
   const pilot=node('a','Invited phototherapy reviewers ↗');
   pilot.href='https://review.medintel.dev/';
   root.append(pilot);
-  const picker=select(root,'Guidance to review',Object.fromEntries(sources.map(s=>[s.doc_id,s.authority+' · '+s.title])));
+  const picker=select(root,'Guidance to review',Object.fromEntries(sources.map(s=>[s.doc_id,(mine.tasks.includes(s.doc_id)?'Assigned · ':'')+s.jurisdiction+' · '+s.authority+' · '+s.title])));
   const form=node('form'),status=node('p');
   status.setAttribute('role','status');
   root.append(status,form);
@@ -50,7 +73,7 @@ export async function reviewPage(root,request,login){
     if(!source)return;
     const link=node('a','Read the official document ↗');
     link.href=source.url;link.target='_blank';link.rel='noopener noreferrer';
-    form.append(node('h2',source.title),link,node('p','Check the current edition, applicability in Nigeria and any superseding guidance. Cite a page or section. Do not include personal or confidential details.'));
+    form.append(node('h2',source.title),link,node('p','Check the current edition, applicability in '+source.jurisdiction+' and any superseding guidance. Cite a page or section. Do not include personal or confidential details.'));
     const saved=submitted.find(r=>r.source_id===source.doc_id);
     if(saved){
       form.append(node('h3','Submitted · '+saved.decision),node('p',saved.anchor),node('p',saved.rationale));

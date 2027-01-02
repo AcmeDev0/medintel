@@ -185,6 +185,7 @@ function signOut(){
   clearTimeout(expiry);
   worker?.terminate();
   $('business').remove?.();
+  $('sourceReview').replaceChildren();
   $('lab').replaceChildren();
   $('auth').reset();
   if(token)fetch(base+'/auth/v1/logout?scope=local',{method:'POST',keepalive:true,headers:{apikey:key,Authorization:'Bearer '+token}}).catch(()=>{});
@@ -826,6 +827,11 @@ async function openSources(){
   const root=$('sourceReview');
   root.hidden=false;
   $('gate').hidden=true;
+  if(!token&&location.search==='?coordinator'){
+    root.textContent='Study coordination · Sign in with your designated account.';
+    $('gate').hidden=false;
+    return;
+  }
   $('review').href='/workspace';
   $('review').textContent='Workspace';
   try{

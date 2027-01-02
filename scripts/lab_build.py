@@ -52,6 +52,8 @@ FILES = (
     "lab.css",
     "lab.js",
     "source-review.mjs",
+    "coordinate.mjs",
+    "monitor.json",
     "lab-core.mjs",
     "lab-worker.js",
 )
@@ -130,7 +132,7 @@ def main():
         raise ValueError("Unexpected file in deployment folder")
     for name in FILES:
         text = public_file(name)
-        if name == "lab.js":
+        if name in ("lab.js", "agent.mjs"):
             text = text.replace("SUPABASE_URL", url).replace("PUBLISHABLE_KEY", public)
             if os.environ.get("LAB_MAIL_READY") == "yes":
                 text = text.replace("MAIL_ENABLED", "yes")

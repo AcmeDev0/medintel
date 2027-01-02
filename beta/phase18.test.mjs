@@ -1,0 +1,21 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {catalogue,page} from '../infra/regulatory-agent/api/library.mjs';
+const read=name=>readFileSync(new URL(name,import.meta.url),'utf8');
+const core=['phase8','phase9'].flatMap(phase=>read('../corpus/'+phase+'.jsonl').trim().split('\n').map(line=>({...JSON.parse(line),terms:''})));
+const data=catalogue(k=>k==='core'?core:JSON.parse(read(k+'.json')));
+const initial=page(data,{init:true});
+assert.equal(initial.total,25000);
+assert.ok(JSON.stringify(initial).length<150000);
+assert.equal(page(data,{access:'workspace'}).total,10000);
+assert.equal(page(data,{access:'metadata'}).total,15000);
+assert.equal(page(data,{q:'x'.repeat(141)}),null);
+assert.equal(page(data,{offset:-1}),null);
+const next=page(data,{offset:10});
+assert.equal(new Set([...initial.rows,...next.rows].map(p=>p.id)).size,20);
+assert.equal(page(data,{q:initial.rows[0].id}).rows[0].id,initial.rows[0].id);
+assert.ok(page(data,{field:'neonatal',region:true}).rows.every(p=>p.regional_query&&p.domain==='neonatal'));
+const sql=read('../infra/phase18.sql');
+for(const r of JSON.parse(read('monitor.json')).filter(r=>r.sha256))
+  assert.ok(sql.includes("('"+r.doc_id+"','"+r.sha256+"')"));
+console.log('25,000-paper pagination, filters, lightweight first response and extended source hashes passed');

@@ -1,5 +1,5 @@
 // Research stories are tied to article IDs. Generated counts describe only this catalogue.
-window.addEventListener('libraryready',async ({detail:{papers,fields}})=>{
+window.addEventListener('libraryready',async ({detail:{papers,fields,sample}})=>{
   const {story}=await import('./lab-core.mjs');
   const $=id=>document.getElementById(id);
   const make=(tag,text)=>{const n=document.createElement(tag);n.textContent=text;return n};
@@ -9,7 +9,7 @@ window.addEventListener('libraryready',async ({detail:{papers,fields}})=>{
   const library=papers.map(p=>({...p,tokens:new Set((p.title+' '+p.terms).toLowerCase().match(/[a-z0-9]+/g))}));
   const index=new Map(library.map(p=>[p.id,p]));
   let pairs={};
-  fetch('/pairs.json').then(r=>r.json()).then(data=>{pairs=data;if(current)pairButton(index.get(current.id))}).catch(()=>{});
+  if(!sample)fetch('/pairs.json').then(r=>r.json()).then(data=>{pairs=data;if(current)pairButton(index.get(current.id))}).catch(()=>{});
   function pairButton(p){
     const peers=(pairs[p.id]||[]).map(id=>index.get(id)).filter(Boolean);
     $('pairs').hidden=!peers.length;
@@ -120,16 +120,16 @@ window.addEventListener('libraryready',async ({detail:{papers,fields}})=>{
   function show(p){
     current=story(p,library,frequency);current.id=p.id;
     pairButton(p);
-    $('subject').textContent=fields[p.domain]+(p.representative?' · Selected passage':p.discovery?' · Discovery only':'')+'  /  '+p.year;
+    $('subject').textContent=(sample?'Spotlight sample · ':'')+fields[p.domain]+(p.representative?' · Selected passage':p.discovery?' · Discovery only':'')+'  /  '+p.year;
     const title=current.title,split=title.lastIndexOf(' ');
     $('feature').replaceChildren(title.slice(0,split+1),make('em',title.slice(split+1)));
-    $('fact').textContent=current.fact;
+    $('fact').textContent=sample&&current.fact.includes('papers')?p.title:current.fact;
     $('source').href='https://europepmc.org/articles/'+p.id;
     $('source').title=p.title;
     $('journal').textContent=p.journal+' · '+p.id;
     $('source').textContent='Read the study ↗';
     $('byline').hidden=false;
-    $('explore').textContent='Related papers ('+current.matches.length+')';
+    $('explore').textContent=(sample?'Related in sample (':'Related papers (')+current.matches.length+')';
     $('explore').onclick=()=>browse([p,...current.matches.filter(r=>r.id!==p.id)],current.topic);
     $('story').className=title.length>54?'compact':'';
     figure.dataset.field=p.domain;

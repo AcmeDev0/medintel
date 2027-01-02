@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="icon" href="/mark.svg"><link rel="stylesheet" href="/fonts.css"><script src="/plate.js" defer></script><title>MedIntel · Health research library</title><meta name="description" content="Explore health research papers, compare sources and export a reading list."><link rel="stylesheet" href="/library.css"><script src="/spotlight.js" defer></script><script src="/library.js" defer></script></head>
-<body class="library"><header><div><a class="brand" href="/"><img src="/mark.svg" width="41" height="38" alt="">MedIntel</a><nav><a href="/library" aria-current="page">Library</a><a id="review" href="https://app.medintel.dev/review">Expert review ↗</a><a href="/regulatory.html">Regulatory</a><button id="about">About</button><a href="https://app.medintel.dev/workspace">Sign in</a><a class="entry" href="https://app.medintel.dev/workspace#signup">Create account <span>→</span></a></nav></div></header>
+<body class="library" data-paged="yes"><header><div><a class="brand" href="/"><img src="/mark.svg" width="41" height="38" alt="">MedIntel</a><nav><a href="/library" aria-current="page">Library</a><a id="review" href="https://app.medintel.dev/review">Expert review ↗</a><a href="/regulatory.html">Regulatory</a><button id="about">About</button><a href="https://app.medintel.dev/workspace">Sign in</a><a class="entry" href="https://app.medintel.dev/workspace#signup">Create account <span>→</span></a></nav></div></header>
 <section class="hero" aria-label="Research spotlight"><div class="wrap">
 <div class="lead">
 <div id="subject" class="tag">Research spotlight</div>
@@ -22,7 +22,7 @@
 <button id="plotToggle" hidden>View data ↗</button></div>
 </div></section>
 <div class="finder"><div class="wrap"><form id="search"><label for="q" hidden>Search titles, journals, identifiers and keywords</label><svg aria-hidden="true" viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="10" cy="10" r="7.4"/><path d="m16 16 6 6"/></svg>
-<input id="q" type="search" placeholder="Search topics, journals, DOI or PMID" maxlength="140" autocomplete="off"><button class="primary">Search</button></form>
+<input id="q" aria-describedby="publicSearch" type="search" placeholder="Search topics, journals, DOI or PMID" maxlength="140" autocomplete="off"><button class="primary">Search</button></form><small id="publicSearch">Search sends terms to MedIntel. Use public information only. <a href="/library?local">Full local search and reading pairs</a></small>
 <div class="examples"><span>Try</span><button>Nigeria phototherapy</button><button>Maternal health</button><button>Chest X-ray</button></div>
 </div></div>
 <main><div class="tabs"><button id="all" aria-pressed="true">All papers</button><button id="saved" aria-pressed="false">Reading list (0)</button><span></span><button id="compare" disabled>Compare</button><button id="export" disabled>Export RIS ↓</button></div>

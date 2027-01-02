@@ -4,7 +4,42 @@ const fields={materials:'Biomaterials',prosthetics:'Prosthetics and rehabilitati
 const el=(tag,text)=>{const n=document.createElement(tag);n.textContent=text;return n};
 const link=(text,p)=>{const a=el('a',text);a.href='https://europepmc.org/articles/'+p.id;a.target='_blank';a.rel='noopener noreferrer';return a};
 const endpoint=location.hostname==='medintel.dev'?'https://app.medintel.dev/library':'';
-if(location.hostname.endsWith('.medintel.dev')||endpoint)$('review').href='https://review.medintel.dev/';
+let paged=document.body?.dataset?.paged==='yes'&&location.search!=='?local',controller,timer,started=false,loaded;
+function local(){
+  if(!paged)return loaded;
+  paged=false;controller?.abort();clearTimeout(timer);
+  return loaded=load();
+}
+async function remote(next=false){
+  clearTimeout(timer);
+  controller?.abort();
+  const current=controller=new AbortController();
+  const body={q:query,field:$('field').value,access:$('access').value,year:$('year').value,
+    region:$('region').checked,sort:$('sort').value,offset:next?papers.length:0,init:!started};
+  $('more').disabled=true;
+  try{
+    const r=await fetch('/api/library',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify(body),signal:AbortSignal.any([current.signal,AbortSignal.timeout(12000)])});
+    if(!r.ok)throw Error();
+    const data=await r.json();
+    if(current.signal.aborted)return;
+    if(!started){
+      for(const [id,name] of Object.entries(fields))$('field').add(new Option(name,id));
+      for(const y of data.years)$('year').add(new Option(y,y));
+      started=true;
+      window.dispatchEvent(new CustomEvent('libraryready',{detail:{papers:data.sample,fields,sample:true}}));
+    }
+    papers=next?[...papers,...data.rows]:data.rows;
+    update();
+    $('count').textContent=data.total.toLocaleString('en')+(data.total===1?' paper':' papers');
+    if(!next)$('results').replaceChildren();
+    $('results').append(...data.rows.map(card));
+    if(!data.total)$('results').append(el('p','No matches. Try fewer terms.'));
+    $('more').hidden=papers.length>=data.total;
+  }catch{
+    if(!current.signal.aborted)await local();
+  }finally{if(controller===current)$('more').disabled=false}
+}
 let papers=[],onlySaved=false,limit=10,query='',saved=new Set();
 const storage='medintel.public.reading.v1';
 try{saved=new Set(JSON.parse(localStorage.getItem(storage)||'[]'))}catch{}
@@ -14,7 +49,7 @@ $('about').onclick=()=>show('How to use this library',...[
   'Workspace search covers full passage indexes and selected passages. A selected passage represents one section only. Discovery-only records provide metadata. AI reading pairs use similarity between average MiniLM passage vectors. Always check original study designs and findings. Search titles, journal names, identifiers and selected keywords extracted from indexed full-text passages. Open a title to read the original article.',
   'All words must match. Title matches rank first. A word can appear in background material or references. Results do not establish a study location, clinical benefit or research gap. A missing result does not mean no research exists.',
   'The Africa filter reflects the search used to collect a paper. Expert review of the Nigerian phototherapy pilot is separate and ongoing.',
-  'Search runs in your browser. Saved IDs stay on this device and site until removed or site data is cleared. Anyone using this browser profile may see the list. No account is needed for this library. Researchers can import saved IDs from app.medintel.dev in their cloud workspace. Do not enter patient information.',
+  'Search is paginated on MedIntel. Reading lists use a local copy of the catalogue. Saved IDs stay on this device and site until removed or site data is cleared. Anyone using this browser profile may see the list. No account is needed for this library. Researchers can import saved IDs from app.medintel.dev in their cloud workspace. Do not enter patient information.',
   'Select two to five saved papers to compare bibliographic details. Export your list as RIS for Zotero. Check author information and citation details against the originals.'
 ].map(t=>el('p',t)));
 function update(){
@@ -44,6 +79,8 @@ function card(p){
   return article;
 }
 function render(){
+  if(paged&&!onlySaved)return remote(limit>10);
+  if(paged&&onlySaved)return local();
   update();
   const words=query.trim().toLowerCase().split(/\s+/).filter(Boolean);
   const rows=papers.filter(p=>(!onlySaved||saved.has(p.id))&&(!$('field').value||p.domain===$('field').value)&&
@@ -65,7 +102,12 @@ function search(){
   render();
 }
 $('search').onsubmit=e=>{e.preventDefault();search()};
-$('q').oninput=search;
+$('q').oninput=()=>{
+  if(!paged)return search();
+  controller?.abort();clearTimeout(timer);
+  $('more').disabled=true;
+  timer=setTimeout(search,350);
+};
 for(const id of ['field','year','region','sort','access'])$(id).onchange=search;
 $('more').onclick=()=>{limit+=10;render()};
 $('reset').onclick=()=>reset(onlySaved);
@@ -73,7 +115,8 @@ $('all').onclick=()=>reset();
 $('saved').onclick=()=>{if(endpoint)location.href=endpoint+'#list';else reset(true)};
 document.querySelectorAll('.examples button').forEach(b=>b.onclick=()=>{reset();$('q').value=b.textContent;search()});
 const selected=()=>papers.filter(p=>saved.has(p.id));
-$('compare').onclick=()=>{
+$('compare').onclick=async()=>{
+  await local();
   const choices=selected().map(p=>{
     const label=el('label',''),input=el('input','');input.type='checkbox';input.value=p.id;input.checked=saved.size<=5;
     label.append(input,document.createTextNode(p.title));return label;
@@ -90,7 +133,8 @@ $('compare').onclick=()=>{
   };
   show('Compare sources',...choices,msg,run);
 };
-$('export').onclick=()=>{
+$('export').onclick=async()=>{
+  await local();
   const data=selected().map(p=>[['TY','JOUR'],['TI',p.title],['JO',p.journal],['PY',p.year],['DO',p.doi],['AN',p.id],['UR',link('',p).href],['ER','']].filter(([k,v])=>v||k==='ER').map(([k,v])=>k+'  - '+String(v).replace(/[\r\n]/g,' ')).join('\r\n')).join('\r\n\r\n');
   const a=el('a','');a.href=URL.createObjectURL(new Blob([data+'\r\n'],{type:'application/x-research-info-systems'}));a.download='medintel.ris';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
 };
@@ -119,14 +163,20 @@ async function load(){
     if(!rows.length)throw Error("No collections available");
     papers=rows.map(p=>({access:'workspace',...p,index:[p.title,p.id,p.doi,p.pmid,p.journal,p.terms].join(' ').toLowerCase()}));
     window.dispatchEvent(new CustomEvent('libraryready',{detail:{papers,fields}}));
-    saved=new Set(selected().map(p=>p.id));
+    if(started){render();return}
     for(const [id,name] of Object.entries(fields).filter(([id])=>rows.some(p=>p.domain===id)))$('field').add(new Option(name,id));
     for(const y of [...new Set(papers.map(p=>p.year))].filter(Boolean).sort().reverse())$('year').add(new Option(y,y));
-    if(location.hash==='#list')reset(true);
+    if(onlySaved||location.hash==='#list')reset(true);
     else{if(/^#paper=PMC\d+$/.test(location.hash))$('q').value=location.hash.slice(7);search()}
   }catch{
     $('count').textContent='The library could not load.';
     const retry=el('button','Retry');retry.onclick=()=>location.reload();$('results').replaceChildren(retry);
   }
 }
-load();
+if(document.body?.dataset?.paged==='yes'&&!paged){
+  $('publicSearch').textContent='Local search · Full catalogue and AI reading pairs';
+}
+if(paged){
+  if(/^#paper=PMC\d+$/.test(location.hash))$('q').value=location.hash.slice(7);
+  if(location.hash==='#list')reset(true);else search();
+}else loaded=load();
