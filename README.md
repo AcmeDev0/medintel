@@ -8,6 +8,8 @@ The first pilot targets **health-AI startups and research labs**. See the [proje
 
 **From sources to evidence.** The broader library now includes health AI, device software, computational modelling, clinical research and pharmaceutical research methods. This extends source coverage while preserving the Nigerian evidence-readiness pilot. Start studying the implementation with the [architecture and code guide](docs/ARCHITECTURE_AND_CODE_GUIDE.md), including system diagrams, then the [working brand foundation](docs/BRAND_FOUNDATION.md).
 
+[Review a Nigerian source](https://app.medintel.dev/review) · [Coordinator instructions](docs/phase17.md)
+
 [Independent routing study and Nigerian source review queue](docs/routing-validation.md) · No independent accuracy estimate is available.
 
 ## Phase 16 · Workspace search and case management

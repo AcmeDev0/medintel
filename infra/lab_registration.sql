@@ -17,11 +17,7 @@ begin
   insert into mi_lab.signup_budget(bucket) values(client_digest)
     on conflict(bucket) do update set attempts=mi_lab.signup_budget.attempts+1
     returning attempts into n;
-  if n>10 then return false; end if;
-  insert into mi_lab.signup_budget(bucket) values('total')
-    on conflict(bucket) do update set attempts=mi_lab.signup_budget.attempts+1
-    returning attempts into n;
-  return n<=100;
+  return n<=10;
 end $$;
 revoke all on function public.mi_register_slot(text) from public,anon,authenticated;
 grant execute on function public.mi_register_slot(text) to service_role;

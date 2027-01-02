@@ -51,6 +51,7 @@ FILES = (
     "lab.html",
     "lab.css",
     "lab.js",
+    "source-review.mjs",
     "lab-core.mjs",
     "lab-worker.js",
 )

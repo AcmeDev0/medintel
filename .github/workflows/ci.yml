@@ -73,6 +73,7 @@ jobs:
           node beta/regulatory.test.mjs
           node beta/library.test.mjs
           node beta/phase16.test.mjs
+          node beta/phase17.test.mjs
           npm ci --prefix infra/regulatory-agent --ignore-scripts --no-audit --no-fund
           node infra/regulatory-agent/workflow.test.mjs
           node infra/regulatory-agent/security.test.mjs
@@ -82,7 +83,9 @@ jobs:
       - name: Exercise booking and subscription isolation in disposable database
         env:
           PGPASSWORD: ci-only-temporary
-        run: psql -h localhost -U postgres -f tests/phase14.sql
+        run: |
+          psql -h localhost -U postgres -f tests/phase14.sql
+          psql -h localhost -U postgres -f scripts/check_phase17.sql
       - name: Enable pgvector in disposable database
         env:
           PGPASSWORD: ci-only-temporary

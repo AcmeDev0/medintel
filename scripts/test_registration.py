@@ -1,7 +1,6 @@
 """Opt-in live check. Use only a dedicated test handle stored in the protected test directory."""
 
 import os
-import secrets
 from pathlib import Path
 
 import httpx
@@ -12,22 +11,10 @@ def main():
     account = Path("data/lab-access/registration.account")
     with httpx.Client(base_url=os.environ["LAB_URL"], headers=headers, timeout=45) as client:
         register = "/functions/v1/lab-register"
+        assert client.post(register, json={}).status_code == 410
         if not account.exists():
-            handle = "qa_" + secrets.token_hex(10)
-            password = secrets.token_urlsafe(24)
-            data = {"handle": handle, "password": password}
-            assert (
-                client.post(
-                    register, json=data, headers={"origin": "https://example.org"}
-                ).status_code
-                == 403
-            )
-            assert client.post(register, json={**data, "handle": "bad-"}).status_code == 400
-            r = client.post(register, json=data)
-            if r.status_code != 201:
-                raise RuntimeError(("Registration", r.status_code))
-            account.write_text(handle + " " + password)
-            assert client.post(register, json=data).status_code in (409, 503)
+            print("Retired public signup confirmed. No legacy QA account provisioned.")
+            return
         handle, password = account.read_text().split()
         login = "/auth/v1/token?grant_type=password"
 

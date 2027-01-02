@@ -8,7 +8,6 @@ import httpx
 
 def main():
     headers = {"origin": "https://app.medintel.dev", "apikey": os.environ["LAB_PUBLISHABLE_KEY"]}
-    handle = "qa_" + secrets.token_hex(9)
     password = secrets.token_urlsafe(24)
     with httpx.Client(base_url=os.environ["LAB_URL"], headers=headers, timeout=50) as client:
 
@@ -20,8 +19,8 @@ def main():
 
         service = "/functions/v1/lab-account"
         cohort = "/rest/v1/rpc/mi_adoption"
-        post("/functions/v1/lab-register", (201,), handle=handle, password=password)
-        email = "r-" + handle + "@lab.medintel.dev"
+        handle = post("/functions/v1/lab-enroll", (201,), invite=os.environ["QA_INVITE_A"], password=password)["handle"]
+        email = handle + "@lab.medintel.dev"
 
         def login(value):
             auth = post("/auth/v1/token?grant_type=password", email=email, password=value)

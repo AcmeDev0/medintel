@@ -1,6 +1,5 @@
 """Disposable production checks. Never list, book or contact a real specialist."""
 
-import hashlib
 import os
 import secrets
 from contextlib import ExitStack
@@ -11,7 +10,7 @@ import httpx
 def main():
     with ExitStack() as stack:
 
-        def register():
+        def register(invite):
             client = stack.enter_context(
                 httpx.Client(
                     base_url=os.environ["LAB_URL"],
@@ -22,15 +21,13 @@ def main():
                     },
                 )
             )
-            email = secrets.token_hex(10) + "@example.test"
-            handle = "e-" + hashlib.sha256(("medintel-email-v1|" + email).encode()).hexdigest()[:48]
             password = secrets.token_urlsafe(24)
-            client.post(
-                "/functions/v1/lab-register", json=dict(handle=handle, password=password)
-            ).raise_for_status()
+            handle = client.post(
+                "/functions/v1/lab-enroll", json=dict(invite=invite, password=password)
+            ).raise_for_status().json()["handle"]
             login = client.post(
                 "/auth/v1/token?grant_type=password",
-                json=dict(email="r-" + handle + "@lab.medintel.dev", password=password),
+                json=dict(email=handle + "@lab.medintel.dev", password=password),
             )
             client.headers.update(
                 {"Authorization": "Bearer " + login.raise_for_status().json()["access_token"]}
@@ -51,7 +48,7 @@ def main():
                 return None
             return r.raise_for_status().json()
 
-        a, b = register(), register()
+        a, b = register(os.environ["QA_INVITE_A"]), register(os.environ["QA_INVITE_B"])
         print("Email login, two test accounts")
         rpc(a, "create", name="Synthetic workspace")
         team = rpc(a, "overview")["teams"][0]["id"]

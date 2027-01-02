@@ -47,6 +47,10 @@
   ],
   "rewrites": [
     {
+      "source": "/review",
+      "destination": "/lab.html"
+    },
+    {
       "source": "/workspace",
       "destination": "/lab.html"
     },

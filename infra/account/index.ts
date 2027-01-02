@@ -34,8 +34,10 @@ Deno.serve(async req=>{
     if(typeof password!=="string"||password.trim().length<14||new TextEncoder().encode(password).length>70)return reply(400);
     if(action==="recover"){
       if(typeof code!=="string"||!/^MIR-[0-9a-f]{64}$/.test(code))return reply(400);
-      const ip=req.headers.get("x-forwarded-for")?.split(",")[0].trim()||"unknown";
-      const budget=await send("/rest/v1/rpc/mi_register_slot",{client_digest:await hash(key+"|reset|"+ip)});
+      // Bucket by a server-keyed prefix of the random recovery credential.
+      // Bound storage to 4096 buckets without trusting caller-controlled headers.
+      const partition=(await hash(key+"|reset|"+code)).slice(0,3);
+      const budget=await send("/rest/v1/rpc/mi_register_slot",{client_digest:await hash(key+"|budget|"+partition)});
       if(!budget.ok||await budget.json()!==true)return reply(429);
       const claim=await send("/rest/v1/rpc/mi_recovery",{account_id:null,secret_digest:await hash(code)});
       if(!claim.ok)return reply(503);

@@ -43,7 +43,7 @@ async function request(route,method='GET',data,bearer=token){
   const headers={apikey:key};
   if(data)headers['Content-Type']='application/json';
   if(bearer)headers.Authorization='Bearer '+bearer;
-  if(route.startsWith(path)&&method!=='GET')headers.Prefer='return=representation';
+  if((route.startsWith(path)||route.startsWith('/rest/v1/mi_source_opinions'))&&method!=='GET')headers.Prefer='return=representation';
   const r=await fetch(base+route,{method,headers,body:JSON.stringify(data),cache:'no-store',signal:AbortSignal.timeout(45000)});
   if(!r.ok){
     if(route.includes('mi_business'))throw Error('This action could not be saved. Check the fields, access or availability.');
@@ -107,7 +107,7 @@ $('google').onclick=task(async()=>{
   const encode=bytes=>btoa(String.fromCharCode(...bytes)).replaceAll('+','-').replaceAll('/','_').replaceAll('=','');
   const verifier=encode(crypto.getRandomValues(new Uint8Array(48)));
   const challenge=encode(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(verifier))));
-  sessionStorage.setItem('mi.oauth',JSON.stringify({verifier,until:Date.now()+600000}));
+  sessionStorage.setItem('mi.oauth',JSON.stringify({verifier,review:reviewMode,until:Date.now()+600000}));
   location.assign(base+'/auth/v1/authorize?'+new URLSearchParams({provider:'google',redirect_to:location.origin+'/workspace',code_challenge:challenge,code_challenge_method:'s256'}));
 });
 function mode(next,signup=false){
@@ -134,6 +134,7 @@ function mode(next,signup=false){
   $('hint').textContent=signup&&!mailReady?'Use 5–28 letters, numbers or underscores. Start with a letter.':next?'Use at least 14 characters.':'';
 
 }
+$('signup').hidden=!mailReady;
 $('signup').onclick=()=>{notice();mode(false,true)};
 $('signin').onclick=()=>{notice();mode(false)};
 mode(false,location.hash==='#signup');
@@ -143,14 +144,7 @@ $('auth').onsubmit=task(async()=>{
   const password=$('password').value;
   $('password').value='';
   const emailLogin=!activate&&handle.includes('@');
-  if(register&&mailReady)return sendCode(emailAddress(handle),false);
-  if(register){
-    handle=handle.toLowerCase();
-    if(!/^[a-z][a-z0-9_]{4,27}$/.test(handle))throw Error('Choose a valid username.');
-    if(password!==$('confirmPassword').value)throw Error('Passwords do not match.');
-    await request('/functions/v1/lab-register','POST',{handle,password});
-    $('confirmPassword').value='';
-  }
+  if(register)return sendCode(emailAddress(handle),false);
   if(activate){
     if(password.trim().length<14 || new TextEncoder().encode(password).length>70)throw Error('Choose a different password with at least 14 characters.');
     const created=await request('/functions/v1/lab-enroll','POST',{invite:handle,password});
@@ -178,6 +172,11 @@ async function enter(auth){
   $('gate').hidden=true;
   $('lab').hidden=$('out').hidden=false;
   expiry=setTimeout(signOut,auth.expires_in*1000);
+  if(reviewMode){
+    $('lab').hidden=true;
+    await openSources();
+    return;
+  }
   await load();
   await participation('visit');
   if(['#pilot','#business','#specialists'].includes(location.hash))openBusiness(location.hash==='#pilot'?'pilot':location.hash==='#business'?'teams':'directory');
@@ -815,7 +814,29 @@ async function finishGoogleSignIn(search){
     if(!Number.isFinite(state?.until)||state.until<=Date.now()||
        typeof state.verifier!=='string'||!/^[A-Za-z0-9_-]{64}$/.test(state.verifier)||
        codes.length!==1||!codes[0])throw Error('Restart Google sign-in from this browser.');
+    if(state.review===true){
+      reviewMode=true;
+      history.replaceState(null,'','/review');
+    }
     await enter(await request('/auth/v1/token?grant_type=pkce','POST',{auth_code:codes[0],code_verifier:state.verifier}));
   })();
 }
+let reviewMode=location.pathname==='/review';
+async function openSources(){
+  const root=$('sourceReview');
+  root.hidden=false;
+  $('gate').hidden=true;
+  $('review').href='/workspace';
+  $('review').textContent='Workspace';
+  try{
+    const {reviewPage}=await import('./source-review.mjs');
+    await reviewPage(root,token?request:null,()=>{
+      $('gate').hidden=false;
+      $('auth').scrollIntoView({block:'start'});
+    });
+  }catch{
+    root.textContent='Could not load the review queue. Refresh to retry.';
+  }
+}
+if(reviewMode)openSources();
 finishGoogleSignIn(location.search);

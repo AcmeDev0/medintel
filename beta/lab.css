@@ -130,3 +130,13 @@ main>.welcome{margin-top:26px}main>.welcome h2{font:500 40px var(--display)}
 #business [role=status]:empty{display:none}
 .businessNav{display:flex;flex-wrap:wrap}
 #siteWrap[hidden],#industryWrap[hidden],#purposeWrap[hidden]{display:none}
+
+#sourceReview{max-width:760px;margin:32px auto;padding:clamp(18px,4vw,44px);overflow-wrap:anywhere}
+#sourceReview h1{font-size:clamp(33px,5vw,52px);letter-spacing:-.035em;margin:12px 0}
+#sourceReview h2{font-size:24px;line-height:1.25}
+#sourceReview label{display:block;margin:20px 0}
+#sourceReview a{display:inline-block;margin:10px 12px 10px 0;color:#115c47;text-decoration:underline}
+#sourceReview select,#sourceReview textarea,#sourceReview input:not([type=checkbox]){display:block;width:100%;margin-top:7px}
+#sourceReview input[type=checkbox]{float:left;margin:5px 10px 6px 0;width:18px;height:18px}
+#sourceReview form{border-top:1px solid #cbdacf}
+#sourceReview [role=status]{color:#86500b}
